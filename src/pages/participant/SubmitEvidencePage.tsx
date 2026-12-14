@@ -1,0 +1,112 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, ImagePlus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { endpoints } from "../../api/endpoints";
+import { errorMessage } from "../../api/errors";
+import { Alert, Async, Badge, Button, Card, Note, TextArea } from "../../components/ui";
+import { Page, useReadOnly } from "../../layouts/Shell";
+import { formatWhen } from "../../lib/time";
+import { canSubmit } from "./SpecialPage";
+
+const MAX_FILES = 5;
+const MAX_BYTES = 10 * 1024 * 1024;
+const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+
+export function SubmitEvidencePage() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
+  const query = useQuery({ queryKey: ["special", "detail", id], queryFn: ({ signal }) => endpoints.specialActivity(id, signal) });
+  const [files, setFiles] = useState<File[]>([]);
+  const [text, setText] = useState("");
+  const [fileError, setFileError] = useState("");
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
+  const submit = useMutation({
+    mutationFn: () => {
+      const form = new FormData();
+      if (text.trim()) form.set("text", text.trim());
+      files.forEach((f) => form.append("images", f));
+      return endpoints.submitEvidence(id, form);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["special"] });
+      navigate("/special", { replace: true });
+    },
+  });
+
+  const pick = (list: FileList | null) => {
+    if (!list) return;
+    const next = [...files, ...Array.from(list)].slice(0, MAX_FILES);
+    const bad = next.find((f) => !TYPES.includes(f.type) || f.size > MAX_BYTES);
+    setFileError(bad ? "รองรับเฉพาะรูป JPG, PNG, WEBP หรือ HEIC ไม่เกิน 10 MB" : "");
+    setFiles(next.filter((f) => TYPES.includes(f.type) && f.size <= MAX_BYTES));
+  };
+
+  return (
+    <Page title="ส่งหลักฐาน" back="/special">
+      <Async query={query}>
+        {(a) => {
+          const needImage = a.evidenceTypes?.includes("IMAGE");
+          const needText = a.evidenceTypes?.includes("TEXT");
+          const ready = (!needImage || files.length > 0) && (!needText || text.trim().length > 0 || needImage);
+          const onSubmit = (e: FormEvent) => { e.preventDefault(); if (ready) submit.mutate(); };
+          if (!canSubmit(a)) {
+            return (
+              <Card pad>
+                <strong>{a.title}</strong>
+                <p className="muted">{a.status !== "open" ? "กิจกรรมนี้ปิดรับแล้ว" : "กลุ่มของน้องส่งหลักฐานกิจกรรมนี้แล้ว"}</p>
+              </Card>
+            );
+          }
+          return (
+            <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
+              <Card pad>
+                <Badge tone="pink">+{a.points} คะแนนเข้ากลุ่ม</Badge>
+                <strong style={{ fontSize: 18 }}>{a.title}</strong>
+                {a.details && <p>{a.details}</p>}
+                <p className="muted" style={{ fontSize: 13 }}>ส่งได้ถึง {formatWhen(a.closesAt)}</p>
+              </Card>
+              <Note tone="pink" icon={<CircleCheck size={16} />}>ส่งได้ครั้งเดียวต่อกลุ่ม ใครในกลุ่มก็ส่งแทนได้ ตรวจรูปให้ดีก่อนส่งนะ</Note>
+              {needImage && (
+                <>
+                  <label className="dropzone">
+                    <ImagePlus size={28} className="accent-text" aria-hidden="true" />
+                    <strong>แตะเพื่อถ่ายรูปหรือเลือกรูป</strong>
+                    <span className="muted" style={{ fontSize: 12 }}>JPG หรือ PNG ไม่เกิน 10 MB · สูงสุด {MAX_FILES} รูป</span>
+                    <input type="file" accept="image/*" multiple onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+                  </label>
+                  {fileError && <Alert>{fileError}</Alert>}
+                  {previews.length > 0 && (
+                    <div className="thumbs">
+                      {previews.map((src, i) => (
+                        <button key={src} type="button" style={{ border: 0, padding: 0, background: "none" }} onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`ลบรูปที่ ${i + 1}`}>
+                          <img src={src} alt={`รูปหลักฐาน ${i + 1}`} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {(needText || needImage) && (
+                <TextArea
+                  label={needText && !needImage ? "ข้อความ" : "เล่าสั้น ๆ (ไม่บังคับ)"}
+                  value={text}
+                  maxLength={2000}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="เช่น ถ่ายตอนพระอาทิตย์ตก ทุกคนอยู่ครบ"
+                />
+              )}
+              {submit.error && <Alert>{errorMessage(submit.error)}</Alert>}
+              <Button type="submit" loading={submit.isPending} disabled={!ready || readOnly}>ส่งหลักฐานของกลุ่ม</Button>
+            </form>
+          );
+        }}
+      </Async>
+    </Page>
+  );
+}

@@ -9,8 +9,9 @@ if (!token || !liffId) {
   throw new Error("LINE_CHANNEL_ACCESS_TOKEN and LINE_LIFF_ID (or VITE_LIFF_ID) are required");
 }
 
-const labels = ["Home", "My Group", "Scoreboard", "Buddy / Budder", "Activities", "My Profile"];
-const paths = ["home", "group", "scoreboard", "buddy", "activities", "profile"];
+const labels = ["หน้าหลัก", "กิจกรรมพิเศษ", "อันดับกลุ่ม", "กลุ่มของฉัน", "ฉัน", "ฉุกเฉิน"];
+// Staff/admin who tap these are redirected to their own home by RoleGuard.
+const paths = ["home", "special", "scoreboard", "group", "me", "emergency"];
 const columns = [0, 833, 1666, 2500];
 const rows = [0, 843, 1686];
 const areas = paths.map((path, index) => {
@@ -45,8 +46,8 @@ const createResponse = await lineRequest("https://api.line.me/v2/bot/richmenu", 
   body: JSON.stringify({
     size: { width: 2500, height: 1686 },
     selected: true,
-    name: "Chula Chiang Mai Camp 2026",
-    chatBarText: "Camp menu",
+    name: "Chula Chiang Mai Camp 26",
+    chatBarText: "เมนูค่าย",
     areas,
   }),
 });

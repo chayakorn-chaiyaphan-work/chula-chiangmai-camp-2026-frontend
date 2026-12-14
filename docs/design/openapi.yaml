@@ -1,0 +1,980 @@
+openapi: 3.1.0
+info:
+  title: CUCM 26 Camp API
+  version: 0.2.0-design
+  description: |
+    สัญญา API ตามดีไซน์ Figma "v2 · แยกตาม Role" (ค่ายจุฬาฯ-เชียงใหม่ ครั้งที่ 26)
+    - ทุก response สำเร็จห่อด้วย `{ data, meta: { serverTime } }`, ผิดพลาดด้วย `{ error: { code, message, requestId, details } }`
+    - Auth ด้วย cookie `camp_session` (HttpOnly) จาก `POST /auth/line`
+    - สิทธิ์ทั้งหมดตรวจที่ server (ดู `x-roles` ในแต่ละ operation)
+    - รายละเอียดกฎธุรกิจ: BACKEND_HANDOFF.md
+servers:
+  - url: /api
+security:
+  - session: []
+tags:
+  - { name: auth }
+  - { name: participant }
+  - { name: staff }
+  - { name: activity-staff }
+  - { name: admin }
+
+paths:
+  # ---------------- auth ----------------
+  /auth/line:
+    post:
+      tags: [auth]
+      security: []
+      summary: แลก LINE ID token เป็น session cookie
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [idToken], properties: { idToken: { type: string } } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/LoginOk" }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post: { tags: [auth], summary: "ออกจากระบบ", responses: { "204": { description: ok } } }
+  /me:
+    get:
+      tags: [auth]
+      x-roles: [participant, staff, admin]
+      summary: ข้อมูลผู้ใช้ปัจจุบัน (ใช้ตัดสิน shell/แท็บ)
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/MeEnvelope" } } } } }
+  /link/preview:
+    post:
+      tags: [auth]
+      x-roles: [participant]
+      summary: ตรวจรหัสประจำตัวก่อนผูก LINE (หน้า 0.2 → 0.3)
+      description: จำกัดการลองผิด (เช่น 5 ครั้ง/15 นาที ต่อบัญชีและ IP) ไม่คืนข้อมูลอ่อนไหว
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequest" } } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/LinkPreview" }, meta: { $ref: "#/components/schemas/Meta" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /link/confirm:
+    post:
+      tags: [auth]
+      x-roles: [participant]
+      summary: ผูกบัญชี LINE กับข้อมูลลูกค่าย (หน้า 0.3)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequest" } } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/MeEnvelope" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+
+  # ---------------- participant ----------------
+  /me/faculty-results:
+    get:
+      tags: [participant]
+      x-roles: [participant]
+      summary: ผลคณะ 3 คณะของตัวเอง (การ์ดหน้าหลัก 1.1 / 1.1b)
+      description: ก่อนถึง faculty_reveal_at ต้องไม่มี results ใน response
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/MyFacultyResults" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /groups/me:
+    get:
+      tags: [participant]
+      x-roles: [participant]
+      summary: กลุ่มของฉัน + พี่กลุ่ม (เบอร์สำหรับปุ่มฉุกเฉิน) + เพื่อน (ข้อมูลทั่วไป)
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/MyGroup" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /groups/me/members/{userId}:
+    get:
+      tags: [participant]
+      x-roles: [participant]
+      summary: ข้อมูลเพื่อนในกลุ่ม (1.5) — ไม่มีเบอร์ สุขภาพ หรือรหัส
+      parameters: [{ $ref: "#/components/parameters/UserId" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/FriendProfile" } } } } } }, "404": { $ref: "#/components/responses/Error" } }
+  /special-activities:
+    get:
+      tags: [participant]
+      x-roles: [participant, staff, admin]
+      summary: กิจกรรมพิเศษ — participant ได้เฉพาะ open/closed (ไม่มี draft) + สถานะการส่งของกลุ่มตัวเอง
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/SpecialActivity" } }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /special-activities/{id}:
+    get:
+      tags: [participant]
+      x-roles: [participant, staff, admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } }, "404": { $ref: "#/components/responses/Error" } }
+  /special-activities/{id}/submissions:
+    post:
+      tags: [participant]
+      x-roles: [participant]
+      summary: ส่งหลักฐานแทนกลุ่ม (1.3) — กลุ่มละ 1 ครั้ง, ตรวจ closesAt ที่ server
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                text: { type: string, maxLength: 2000 }
+                images: { type: array, maxItems: 5, items: { type: string, format: binary } }
+      responses:
+        "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Submission" } } } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /scoreboard:
+    get:
+      tags: [participant]
+      x-roles: [participant, staff, admin]
+      summary: อันดับกลุ่ม — participant ได้ visible=false และ entries ว่างเมื่อ admin ซ่อน
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Scoreboard" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /announcements:
+    get:
+      tags: [participant]
+      x-roles: [participant, staff, admin]
+      summary: ประกาศที่ audience ครอบคลุมผู้เรียก (ปักหมุดก่อน)
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } } } } }
+
+  # ---------------- staff ----------------
+  /staff/home:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: หน้าหลักพี่กลุ่ม (2.1) / พี่กิจกรรม (3.3)
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/StaffHome" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /schedule:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: ตารางกิจกรรมหลัก (ลูกค่ายเรียกไม่ได้)
+      parameters: [{ name: day, in: query, schema: { type: integer, minimum: 1 } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/MainActivity" } } } } } } } }
+  /staff/my-group/participants:
+    get:
+      tags: [staff]
+      x-roles: [staff:GROUP]
+      summary: น้องในกลุ่มที่ตัวเองดูแล (2.3)
+      parameters: [{ $ref: "#/components/parameters/Q" }, { name: attention, in: query, schema: { type: boolean }, description: เฉพาะน้องที่มีเรื่องสุขภาพ/อาหาร }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/DirectoryItem" } } } } } } } }
+  /directory:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: รายชื่อรวม (2.7–2.9, 4.22) — ไม่มีเบอร์ในรายการ
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [all, participant, staff], default: all } }
+        - { name: tags, in: query, style: form, explode: false, schema: { type: array, items: { $ref: "#/components/schemas/DirectoryTag" } } }
+        - { name: groupId, in: query, schema: { type: string } }
+        - { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }
+        - { $ref: "#/components/parameters/Q" }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/DirectoryList" } } } } } } }
+  /directory/participants/{id}:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: ข้อมูลน้องเต็ม (2.4) — บันทึก audit kind=view ทุกครั้ง
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/ParticipantDetail" } } } } } }, "403": { $ref: "#/components/responses/Error" } }
+  /directory/staff/{id}:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: ข้อมูล staff เต็ม (2.10) — บันทึก audit kind=view
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/StaffDetail" } } } } } } }
+  /presence:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: สถานะในค่าย (2.5, 2.6, 4.5) พร้อมตัวกรอง
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [participant, staff] } }
+        - { name: groupId, in: query, schema: { type: string } }
+        - { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PresenceStatus" } }
+        - { $ref: "#/components/parameters/Q" }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/PresenceList" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+
+  # ---------------- activity staff ----------------
+  /staff/special-activities:
+    get:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      summary: กิจกรรมพิเศษทั้งหมดรวม draft (3.1)
+      parameters: [{ name: status, in: query, schema: { $ref: "#/components/schemas/SpecialStatus" } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/SpecialActivity" } } } } } } } }
+    post:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      summary: สร้างกิจกรรมพิเศษ (3.2) — เริ่มเป็น draft
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SpecialActivityInput" } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } }, "422": { $ref: "#/components/responses/Error" } }
+  /staff/special-activities/{id}:
+    patch:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SpecialActivityInput" } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } } }
+  /staff/special-activities/{id}/open:
+    post:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      summary: เปิดให้น้องเห็น — openedAt=now(), closesAt=openedAt+durationMinutes
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } }, "409": { $ref: "#/components/responses/Error" } }
+  /staff/special-activities/{id}/close:
+    post:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } } }
+
+  # ---------------- admin ----------------
+  /admin/dashboard:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: หน้าหลัก Admin (4.10)
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/AdminDashboard" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /admin/search:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ค้นหาในหน้าจัดการ (4.1) — คน กลุ่ม (เมนูค้นฝั่งหน้าเว็บ)
+      parameters: [{ $ref: "#/components/parameters/Q" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/SearchHit" } } } } } } } }
+  /admin/submissions:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: คิวตรวจหลักฐาน (4.2)
+      parameters: [{ name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Submission" } } } } } } } }
+  /admin/submissions/{id}:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Submission" } } } } } } }
+  /admin/submissions/{id}/approve:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: อนุมัติ → สร้าง score event = points ของกิจกรรม
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Submission" } } } } } }, "423": { $ref: "#/components/responses/Error" } }
+  /admin/submissions/{id}/reject:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1 } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Submission" } } } } } } }
+  /admin/submissions/{id}/allow-resubmit:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok } }
+  /admin/checkin-rounds:
+    get: { tags: [admin], x-roles: [admin], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/CheckinRound" } } } } } } } } }
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [campDay, label], properties: { campDay: { type: integer }, label: { type: string, examples: ["เช้า"] }, startsAt: { type: string, format: date-time } } } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CheckinRound" } } } } } } }
+  /admin/checkin-rounds/current:
+    get: { tags: [admin], x-roles: [admin], summary: "รอบปัจจุบัน + ตัวเลข (4.4)", responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CheckinRound" } } } } } } } }
+  /admin/checkin-rounds/{id}/missing:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { name: type, in: query, schema: { type: string, enum: [participant, staff], default: participant } }, { name: groupId, in: query, schema: { type: string } }, { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/PersonRef" } } } } } } } }
+  /admin/checkins:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: เช็คชื่อลูกค่ายหรือ staff ด้วยรหัส/สแกน QR (4.4, 4.4b) — สำเร็จแล้วตั้งสถานะ in_camp อัตโนมัติ
+      description: รหัส CC- = ลูกค่าย, ST- = staff
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { code: { type: string }, participantId: { type: string }, staffId: { type: string }, roundId: { type: string } } } } } }
+      responses:
+        "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Checkin" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/checkins/{id}:
+    delete: { tags: [admin], x-roles: [admin], summary: "ยกเลิกการเช็คชื่อที่ผิด", parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "204": { description: ok } } }
+  /admin/presence:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: แก้สถานะในค่าย (4.6) — temporarily_out/left_camp ต้องมี note
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PresenceUpdate" } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/PresenceItem" } } } } } }, "422": { $ref: "#/components/responses/Error" } }
+  /admin/presence/{type}/{id}/history:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ name: type, in: path, required: true, schema: { type: string, enum: [participant, staff] } }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/PresenceEvent" } } } } } } } }
+  /admin/score-batches:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: บันทึกคะแนนหลายกลุ่มครั้งเดียว (4.7 → 4.8) — points พิมพ์เอง ลบ=หัก
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScoreBatchInput" } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ScoreEvent" } } } } } } }, "423": { $ref: "#/components/responses/Error" } }
+  /admin/scores:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ประวัติคะแนน (4.9)
+      parameters: [{ name: groupId, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string, enum: [add, deduct, reversed] } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ScoreEvent" } } } } } } } }
+  /admin/scores/{id}/reverse:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ยกเลิกรายการ (สร้างรายการกลับ ไม่ลบ)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/ScoreEvent" } } } } } }, "409": { $ref: "#/components/responses/Error" }, "423": { $ref: "#/components/responses/Error" } }
+  /admin/groups/{id}/score-adjustments:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ปรับคะแนนกลุ่มโดยตรง (4.31) — แก้คะแนนที่ให้ผิด ไม่ผูกกิจกรรม
+      description: ส่ง newTotal หรือ delta อย่างใดอย่างหนึ่ง; server บันทึก score event source=adjustment 1 รายการ; expectedTotal ไม่ตรง → 409 TOTAL_CHANGED
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScoreAdjustmentInput" } } } }
+      responses:
+        "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/ScoreEvent" } } } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "423": { $ref: "#/components/responses/Error" }
+  /admin/faculty-results:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ผลคณะทุกคน + สถานะการประกาศ (4.29)
+      parameters: [{ name: groupId, in: query, schema: { type: string } }, { name: has, in: query, schema: { type: string, enum: [all, with, missing] } }, { $ref: "#/components/parameters/Q" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/AdminFacultyList" } } } } } } }
+  /admin/faculty-results/{participantId}:
+    put:
+      tags: [admin]
+      x-roles: [admin]
+      summary: แก้ผลรายคน (4.30) — ถ้าประกาศแล้ว น้องเห็นทันที
+      parameters: [{ name: participantId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FacultyTriple" } } } }
+      responses: { "200": { description: ok } }
+  /admin/faculty-reveal:
+    put:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ตั้ง/เปลี่ยนเวลาประกาศผลพร้อมกันทุกคน (null = ยกเลิกการตั้งเวลา)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { revealAt: { type: [string, "null"], format: date-time } } } } } }
+      responses: { "200": { description: ok } }
+  /admin/faculty-reveal/now:
+    post: { tags: [admin], x-roles: [admin], summary: "ประกาศทันที (revealAt = now())", responses: { "200": { description: ok } } }
+  /admin/activities:
+    get: { tags: [admin], x-roles: [admin], summary: "ตารางกิจกรรมหลัก (4.11)", parameters: [{ name: day, in: query, schema: { type: integer } }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/MainActivity" } } } } } } } } }
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MainActivityInput" } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/MainActivity" } } } } } } }
+  /admin/activities/{id}:
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MainActivityInput" } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/MainActivity" } } } } } } }
+    delete: { tags: [admin], x-roles: [admin], parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "204": { description: ok } } }
+  /admin/special-activities:
+    get: { tags: [admin], x-roles: [admin], summary: "กิจกรรมพิเศษของทุกคน (4.13)", parameters: [{ name: status, in: query, schema: { $ref: "#/components/schemas/SpecialStatus" } }, { name: createdBy, in: query, schema: { type: string } }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/SpecialActivity" } } } } } } } } }
+  /admin/special-activities/{id}:
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SpecialActivityInput" } } } }
+      responses: { "200": { description: ok } }
+    delete: { tags: [admin], x-roles: [admin], summary: "ลบ (soft delete)", parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "204": { description: ok } } }
+  /admin/special-activities/{id}/extend:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [minutes], properties: { minutes: { type: integer, minimum: 1 } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } } }
+  /admin/announcements:
+    get: { tags: [admin], x-roles: [admin], parameters: [{ name: status, in: query, schema: { type: string, enum: [draft, published] } }, { name: pinned, in: query, schema: { type: boolean } }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } } } } } }
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: เขียนประกาศ (4.16) — sendLine ส่ง push แบบ async
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementInput" } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Announcement" } } } } } } }
+  /admin/announcements/{id}:
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementInput" } } } }
+      responses: { "200": { description: ok } }
+  /admin/groups:
+    get: { tags: [admin], x-roles: [admin], summary: "ทุกกลุ่ม (4.12, 4.17)", responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/AdminGroup" } } } } } } } } }
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code, name], properties: { code: { type: string }, name: { type: string }, color: { type: string } } } } } }
+      responses: { "201": { description: created } }
+  /admin/groups/{id}:
+    get: { tags: [admin], x-roles: [admin], summary: "รายละเอียดกลุ่ม (4.18)", parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/AdminGroupDetail" } } } } } } } }
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, color: { type: string } } } } } }
+      responses: { "200": { description: ok } }
+  /admin/groups/{id}/mentor:
+    put:
+      tags: [admin]
+      x-roles: [admin]
+      summary: กำหนดพี่กลุ่ม (1 กลุ่ม 1 คน)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string } } } } } }
+      responses: { "200": { description: ok }, "409": { $ref: "#/components/responses/Error" } }
+  /admin/participants/{id}/move:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [groupId], properties: { groupId: { type: string } } } } } }
+      responses: { "200": { description: ok } }
+  /admin/imports/template:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ name: type, in: query, required: true, schema: { $ref: "#/components/schemas/ImportType" } }]
+      responses: { "200": { description: xlsx file, content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {} } } }
+  /admin/imports/preview:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ตรวจไฟล์ก่อนนำเข้า (4.19) — ยังไม่เขียนข้อมูล
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [type, file], properties: { type: { $ref: "#/components/schemas/ImportType" }, file: { type: string, format: binary } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/ImportPreview" } } } } } } }
+  /admin/imports/{id}/commit:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { generateCodes: { type: boolean, default: true } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { created: { type: integer }, updated: { type: integer }, skipped: { type: integer } } } } } } } } }
+  /admin/users:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: บัญชีและสิทธิ์ (4.20)
+      parameters: [{ name: type, in: query, schema: { type: string, enum: [staff, participant] } }, { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }, { name: filter, in: query, schema: { type: string, enum: [all, admin, unlinked, suspended] } }, { $ref: "#/components/parameters/Q" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/AdminUser" } } } } } } } }
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: เพิ่ม staff
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StaffInput" } } } }
+      responses: { "201": { description: created } }
+  /admin/users/{id}:
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      summary: แก้บทบาท ฝ่าย กลุ่มที่ดูแล ระงับบัญชี (4.21)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { role: { type: string, enum: [staff, admin] }, departments: { type: array, items: { $ref: "#/components/schemas/Department" } }, groupId: { type: [string, "null"] }, suspended: { type: boolean } } } } } }
+      responses: { "200": { description: ok } }
+  /admin/users/{id}/unlink-line:
+    post: { tags: [admin], x-roles: [admin], parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: ok } } }
+  /admin/participants/{id}:
+    get: { tags: [admin], x-roles: [admin], parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/ParticipantDetail" } } } } } } } }
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      summary: แก้ข้อมูลน้อง (4.23)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PersonalInfoInput" } } } }
+      responses: { "200": { description: ok } }
+  /admin/participants/{id}/regenerate-code:
+    post: { tags: [admin], x-roles: [admin], parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { camperCode: { type: string } } } } } } } } } }
+  /admin/staff/{id}:
+    get: { tags: [admin], x-roles: [admin], parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/StaffDetail" } } } } } } } }
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PersonalInfoInput" } } } }
+      responses: { "200": { description: ok } }
+  /admin/reports/{type}:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: รายงาน (4.24) — ทุกการดาวน์โหลดบันทึก audit kind=export
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string, enum: [meals, medical, scores, roster, checkins] } }
+        - { name: format, in: query, schema: { type: string, enum: [json, xlsx], default: json } }
+      responses: { "200": { description: ok } }
+  /admin/view-as:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ดูในมุมมองของ user (4.25) — อ่านอย่างเดียว ทุก non-GET ได้ 403 READ_ONLY_IMPERSONATION
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/MeEnvelope" } } } } }
+    delete: { tags: [admin], x-roles: [admin], summary: "ออกจากมุมมอง", responses: { "204": { description: ok } } }
+  /admin/audit:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      summary: บันทึกการเข้าดูและแก้ไข (4.26)
+      parameters: [{ name: kind, in: query, schema: { type: string, enum: [view, change, export, auth] } }, { name: category, in: query, schema: { type: string, enum: [health, contact, export] } }, { $ref: "#/components/parameters/Q" }, { name: cursor, in: query, schema: { type: string } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/AuditLog" } } } } } } } }
+  /admin/settings:
+    get: { tags: [admin], x-roles: [admin], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CampSettings" } } } } } } } }
+    patch:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ตั้งค่าค่าย (4.27) + scoreboardVisible / scoresLocked (4.9)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CampSettings" } } } }
+      responses: { "200": { description: ok } }
+  /admin/camp/close:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ปิดค่าย (4.28) — ต้องส่ง confirm ตรงตัว
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: string, const: "ปิดค่าย26" } } } } } }
+      responses: { "200": { description: ok }, "422": { $ref: "#/components/responses/Error" } }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: camp_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string } }
+    Q: { name: q, in: query, schema: { type: string }, description: ค้นหาชื่อ ชื่อเล่น กลุ่ม หรือฝ่าย }
+  responses:
+    Error:
+      description: error
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } }
+    LoginOk:
+      description: ok (ตั้ง cookie camp_session)
+      content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { expiresAt: { type: string, format: date-time }, user: { $ref: "#/components/schemas/User" } } } } } } }
+  schemas:
+    Meta:
+      type: object
+      required: [serverTime]
+      properties: { serverTime: { type: string, format: date-time, description: ใช้คำนวณ offset นาฬิกาฝั่งหน้าเว็บ } }
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, enum: [UNAUTHENTICATED, FORBIDDEN, READ_ONLY_IMPERSONATION, CAMP_CLOSED, NOT_FOUND, CODE_NOT_FOUND, CODE_ALREADY_LINKED, ALREADY_LINKED, ACTIVITY_CLOSED, ACTIVITY_NOT_OPEN, ALREADY_SUBMITTED, ALREADY_CHECKED_IN, ALREADY_REVERSED, TOTAL_CHANGED, VALIDATION_FAILED, NOTE_REQUIRED, SCORES_LOCKED, TOO_MANY_ATTEMPTS] }
+            message: { type: string }
+            requestId: { type: string }
+            details: { type: object, additionalProperties: { type: string }, description: "เช่น { retryAfterSeconds: '600' } หรือ field errors" }
+    Department: { type: string, enum: [GROUP, ACTIVITY, WELFARE, NURSE, ACADEMIC, ORGANIZER] }
+    PresenceStatus: { type: string, enum: [not_arrived, in_camp, temporarily_out, left_camp] }
+    SpecialStatus: { type: string, enum: [draft, open, closed] }
+    DirectoryTag: { type: string, enum: [halal, vegetarian, seafood_allergy, nut_allergy, food_allergy, medical_condition, drug_allergy] }
+    ImportType: { type: string, enum: [participants, staff, faculty_results] }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        pictureUrl: { type: string }
+        role: { type: string, enum: [participant, staff, admin] }
+    Me:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        linked: { type: boolean, description: participant ผูกรหัสแล้วหรือยัง }
+        impersonating: { type: [object, "null"], properties: { userId: { type: string }, displayName: { type: string }, role: { type: string } } }
+        participant:
+          type: [object, "null"]
+          properties:
+            id: { type: string }
+            camperCode: { type: string, description: แสดงในหน้า "ฉัน" + QR }
+            firstName: { type: string }
+            lastName: { type: string }
+            nickname: { type: string }
+            school: { type: string }
+            grade: { type: string }
+            group: { $ref: "#/components/schemas/GroupRef" }
+            info: { $ref: "#/components/schemas/PersonalInfo", description: ข้อมูลของตัวเอง (หน้า "ฉัน" 1.6 อ่านอย่างเดียว) }
+        staff:
+          type: [object, "null"]
+          properties:
+            departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+            groupId: { type: [string, "null"], description: กลุ่มที่ดูแล (ฝ่าย GROUP) }
+            staffCode: { type: string, description: รหัส staff (ST-XXXXX) สำหรับเช็คชื่อ แสดง + QR ในหน้า "ฉัน" }
+            profile: { $ref: "#/components/schemas/StaffDetail" }
+            presence: { $ref: "#/components/schemas/PresenceItem" }
+        features: { type: object, properties: { specialActivities: { type: boolean }, emergencyButton: { type: boolean }, friendProfiles: { type: boolean } } }
+    MeEnvelope:
+      type: object
+      properties: { data: { $ref: "#/components/schemas/Me" }, meta: { $ref: "#/components/schemas/Meta" } }
+    LinkRequest:
+      type: object
+      required: [code]
+      properties: { code: { type: string, pattern: "^CC-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$" } }
+    LinkPreview:
+      type: object
+      properties: { firstName: { type: string }, lastName: { type: string }, nickname: { type: string }, school: { type: string }, groupName: { type: string }, maskedCode: { type: string, examples: ["CC-7K•••"] } }
+    GroupRef:
+      type: object
+      properties: { id: { type: string }, code: { type: string }, name: { type: string }, color: { type: string } }
+    PersonRef:
+      type: object
+      properties: { id: { type: string }, type: { type: string, enum: [participant, staff] }, name: { type: string }, nickname: { type: string }, groupName: { type: string }, department: { type: string } }
+    FacultyTriple:
+      type: object
+      properties: { faculty1: { type: [string, "null"] }, faculty2: { type: [string, "null"] }, faculty3: { type: [string, "null"] } }
+    MyFacultyResults:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, revealed] }
+        revealAt: { type: [string, "null"], format: date-time, description: มีเมื่อ pending และ admin ตั้งเวลาไว้ }
+        revealedAt: { type: [string, "null"], format: date-time }
+        results: { oneOf: [{ $ref: "#/components/schemas/FacultyTriple" }, { type: "null" }], description: ไม่มี field นี้เลยตอน pending }
+    MyGroup:
+      type: object
+      properties:
+        group: { $ref: "#/components/schemas/GroupRef" }
+        totalScore: { type: integer }
+        rank: { type: [integer, "null"], description: null ถ้าซ่อนอันดับ }
+        mentor: { type: object, properties: { userId: { type: string }, name: { type: string }, nickname: { type: string }, faculty: { type: string }, academicYear: { type: integer }, phone: { type: string }, pictureUrl: { type: string } } }
+        members: { type: array, items: { $ref: "#/components/schemas/FriendProfile" } }
+    FriendProfile:
+      type: object
+      properties: { userId: { type: string }, firstName: { type: string }, nickname: { type: string }, school: { type: string }, grade: { type: string }, pictureUrl: { type: string } }
+    SpecialActivity:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        details: { type: string }
+        points: { type: integer }
+        durationMinutes: { type: integer }
+        evidenceTypes: { type: array, items: { type: string, enum: [IMAGE, TEXT] } }
+        status: { $ref: "#/components/schemas/SpecialStatus" }
+        openedAt: { type: [string, "null"], format: date-time }
+        closesAt: { type: [string, "null"], format: date-time }
+        createdBy: { type: object, properties: { id: { type: string }, name: { type: string } } }
+        submittedGroups: { type: integer, description: staff/admin เท่านั้น }
+        totalGroups: { type: integer }
+        mySubmission: { oneOf: [{ $ref: "#/components/schemas/Submission" }, { type: "null" }], description: participant — การส่งของกลุ่มตัวเอง }
+    SpecialActivityInput:
+      type: object
+      required: [title, points, durationMinutes, evidenceTypes]
+      properties:
+        title: { type: string, maxLength: 120 }
+        details: { type: string, maxLength: 2000 }
+        points: { type: integer, minimum: 1 }
+        durationMinutes: { type: integer, minimum: 1, description: "ชั่วโมง×60 + นาที" }
+        evidenceTypes: { type: array, minItems: 1, items: { type: string, enum: [IMAGE, TEXT] } }
+    Submission:
+      type: object
+      properties:
+        id: { type: string }
+        specialActivity: { type: object, properties: { id: { type: string }, title: { type: string }, points: { type: integer } } }
+        group: { $ref: "#/components/schemas/GroupRef" }
+        submittedBy: { type: object, properties: { id: { type: string }, nickname: { type: string } } }
+        text: { type: [string, "null"] }
+        imageUrls: { type: array, items: { type: string, description: signed URL อายุสั้น } }
+        status: { type: string, enum: [pending, approved, rejected] }
+        rejectReason: { type: [string, "null"] }
+        canResubmit: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: [string, "null"], format: date-time }
+    Scoreboard:
+      type: object
+      properties:
+        visible: { type: boolean }
+        entries: { type: array, items: { type: object, properties: { group: { $ref: "#/components/schemas/GroupRef" }, totalScore: { type: integer }, rank: { type: integer } } } }
+    Announcement:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        message: { type: string }
+        status: { type: string, enum: [draft, published] }
+        pinned: { type: boolean }
+        audience: { type: string, enum: [all, participants, staff, groups, departments] }
+        audienceGroupIds: { type: array, items: { type: string } }
+        audienceDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        sendLine: { type: boolean }
+        deliveryStatus: { type: string, enum: [none, pending, sent, failed] }
+        recipientCount: { type: integer }
+        createdByName: { type: string }
+        publishedAt: { type: [string, "null"], format: date-time }
+    AnnouncementInput:
+      type: object
+      required: [title, message, audience]
+      properties:
+        title: { type: string }
+        message: { type: string }
+        status: { type: string, enum: [draft, published], default: published }
+        pinned: { type: boolean, default: false }
+        audience: { type: string, enum: [all, participants, staff, groups, departments] }
+        audienceGroupIds: { type: array, items: { type: string } }
+        audienceDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        sendLine: { type: boolean, default: true }
+    StaffHome:
+      type: object
+      properties:
+        greetingName: { type: string }
+        myGroup: { type: [object, "null"], description: ฝ่าย GROUP, properties: { group: { $ref: "#/components/schemas/GroupRef" }, memberCount: { type: integer }, rank: { type: integer }, totalScore: { type: integer }, attentionCount: { type: integer } } }
+        special: { type: [object, "null"], description: ฝ่าย ACTIVITY, properties: { open: { type: integer }, draft: { type: integer }, groupsSubmitted: { type: integer } } }
+        presenceSummary: { type: object, properties: { participantsInCamp: { type: integer }, participantsTotal: { type: integer }, staffInCamp: { type: integer }, staffTotal: { type: integer } } }
+        nextActivity: { oneOf: [{ $ref: "#/components/schemas/MainActivity" }, { type: "null" }] }
+    MainActivity:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        campDay: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        location: { type: string }
+        responsibleDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        staffNotes: { type: string }
+        status: { type: string, enum: [draft, published, cancelled] }
+    MainActivityInput:
+      type: object
+      required: [name, campDay, startsAt, endsAt]
+      properties:
+        name: { type: string }
+        campDay: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        location: { type: string }
+        responsibleDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        staffNotes: { type: string }
+        status: { type: string, enum: [draft, published, cancelled] }
+    DirectoryItem:
+      type: object
+      description: ไม่มีเบอร์ ผู้ติดต่อฉุกเฉิน หรือรหัสประจำตัว
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [participant, staff] }
+        name: { type: string }
+        nickname: { type: string }
+        groupName: { type: [string, "null"] }
+        departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        tags: { type: array, items: { $ref: "#/components/schemas/DirectoryTag" } }
+        pictureUrl: { type: string }
+    DirectoryList:
+      type: object
+      properties:
+        total: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer }, description: จำนวนต่อ tag สำหรับ chip ตัวกรอง }
+        mealSummary: { type: [object, "null"], description: type=all เท่านั้น, properties: { halal: { $ref: "#/components/schemas/MealCount" }, vegetarian: { $ref: "#/components/schemas/MealCount" }, foodAllergy: { $ref: "#/components/schemas/MealCount" }, normal: { $ref: "#/components/schemas/MealCount" } } }
+        items: { type: array, items: { $ref: "#/components/schemas/DirectoryItem" } }
+    MealCount:
+      type: object
+      properties: { total: { type: integer }, participants: { type: integer }, staff: { type: integer } }
+    PersonalInfo:
+      type: object
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        nickname: { type: string }
+        phone: { type: string }
+        emergencyContactName: { type: string }
+        emergencyContactPhone: { type: string }
+        religion: { type: string }
+        dietType: { type: string, enum: [none, halal, vegetarian, jay] }
+        foodAllergies: { type: string }
+        medicalConditions: { type: string }
+        drugAllergies: { type: string }
+    PersonalInfoInput:
+      allOf:
+        - $ref: "#/components/schemas/PersonalInfo"
+        - type: object
+          properties: { school: { type: string }, grade: { type: string }, faculty: { type: string }, academicYear: { type: integer } }
+    ParticipantDetail:
+      allOf:
+        - $ref: "#/components/schemas/PersonalInfo"
+        - type: object
+          properties:
+            id: { type: string }
+            school: { type: string }
+            grade: { type: string }
+            group: { $ref: "#/components/schemas/GroupRef" }
+            camperCode: { type: string, description: admin เท่านั้น }
+            lineLinkedAt: { type: [string, "null"], format: date-time, description: admin เท่านั้น }
+            presence: { $ref: "#/components/schemas/PresenceItem" }
+    StaffDetail:
+      allOf:
+        - $ref: "#/components/schemas/PersonalInfo"
+        - type: object
+          properties:
+            id: { type: string }
+            faculty: { type: string }
+            academicYear: { type: integer }
+            departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+            staffCode: { type: string, description: admin หรือเจ้าของเท่านั้น }
+            group: { oneOf: [{ $ref: "#/components/schemas/GroupRef" }, { type: "null" }] }
+            presence: { $ref: "#/components/schemas/PresenceItem" }
+    PresenceItem:
+      type: object
+      properties:
+        subject: { $ref: "#/components/schemas/PersonRef" }
+        status: { $ref: "#/components/schemas/PresenceStatus" }
+        note: { type: [string, "null"] }
+        updatedAt: { type: string, format: date-time }
+        updatedByName: { type: string }
+        source: { type: string, enum: [admin, checkin] }
+    PresenceList:
+      type: object
+      properties:
+        summary: { type: object, properties: { in_camp: { type: integer }, temporarily_out: { type: integer }, left_camp: { type: integer }, not_arrived: { type: integer } } }
+        items: { type: array, items: { $ref: "#/components/schemas/PresenceItem" } }
+    PresenceUpdate:
+      type: object
+      required: [subjectType, subjectId, status]
+      properties:
+        subjectType: { type: string, enum: [participant, staff] }
+        subjectId: { type: string }
+        status: { $ref: "#/components/schemas/PresenceStatus" }
+        note: { type: string, description: บังคับเมื่อ temporarily_out / left_camp }
+    PresenceEvent:
+      type: object
+      properties: { status: { $ref: "#/components/schemas/PresenceStatus" }, note: { type: [string, "null"] }, source: { type: string }, createdByName: { type: string }, createdAt: { type: string, format: date-time } }
+    CheckinRound:
+      type: object
+      properties:
+        id: { type: string }
+        campDay: { type: integer }
+        label: { type: string }
+        startsAt: { type: string, format: date-time }
+        participants: { type: object, properties: { checkedIn: { type: integer }, total: { type: integer } } }
+        staff: { type: object, properties: { checkedIn: { type: integer }, total: { type: integer } } }
+    Checkin:
+      type: object
+      properties: { id: { type: string }, roundId: { type: string }, subject: { $ref: "#/components/schemas/PersonRef" }, createdAt: { type: string, format: date-time } }
+    ScoreBatchInput:
+      type: object
+      required: [entries]
+      properties:
+        activityId: { type: [string, "null"] }
+        reason: { type: string }
+        entries:
+          type: array
+          minItems: 1
+          items: { type: object, required: [groupId, points], properties: { groupId: { type: string }, points: { type: integer, not: { const: 0 }, description: ลบ = หักคะแนน } } }
+    ScoreAdjustmentInput:
+      type: object
+      required: [reason, expectedTotal]
+      properties:
+        newTotal: { type: integer, description: คะแนนรวมที่ต้องการ (ใช้อย่างใดอย่างหนึ่งกับ delta) }
+        delta: { type: integer, not: { const: 0 } }
+        expectedTotal: { type: integer, description: คะแนนรวมที่ admin เห็นตอนเปิดหน้า กันการแก้ทับกัน }
+        reason: { type: string, minLength: 1 }
+      oneOf: [{ required: [newTotal] }, { required: [delta] }]
+    ScoreEvent:
+      type: object
+      properties:
+        id: { type: string }
+        batchId: { type: [string, "null"] }
+        group: { $ref: "#/components/schemas/GroupRef" }
+        points: { type: integer }
+        reason: { type: string }
+        source: { type: string, enum: [manual, submission, reversal, adjustment] }
+        activityName: { type: [string, "null"] }
+        reversalOf: { type: [string, "null"] }
+        reversedBy: { type: [string, "null"], description: id ของรายการที่ยกเลิกรายการนี้ }
+        createdByName: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminFacultyList:
+      type: object
+      properties:
+        reveal: { type: object, properties: { revealAt: { type: [string, "null"], format: date-time }, revealed: { type: boolean } } }
+        summary: { type: object, properties: { withResults: { type: integer }, missing: { type: integer } } }
+        items: { type: array, items: { type: object, properties: { participant: { $ref: "#/components/schemas/PersonRef" }, results: { oneOf: [{ $ref: "#/components/schemas/FacultyTriple" }, { type: "null" }] }, updatedAt: { type: [string, "null"], format: date-time } } } }
+    AdminDashboard:
+      type: object
+      properties:
+        campDay: { type: integer }
+        presence: { type: object, properties: { participantsInCamp: { type: integer }, participantsTotal: { type: integer }, staffInCamp: { type: integer }, staffTotal: { type: integer }, temporarilyOut: { type: integer } } }
+        currentCheckinRound: { oneOf: [{ $ref: "#/components/schemas/CheckinRound" }, { type: "null" }] }
+        missingByGroup: { type: array, items: { type: object, properties: { group: { $ref: "#/components/schemas/GroupRef" }, count: { type: integer } } } }
+        missingStaff: { type: integer, description: staff ที่ยังไม่เช็คชื่อในรอบปัจจุบัน }
+        pendingSubmissions: { type: integer }
+        oldestPendingAt: { type: [string, "null"], format: date-time }
+        currentActivity: { oneOf: [{ $ref: "#/components/schemas/MainActivity" }, { type: "null" }] }
+    SearchHit:
+      type: object
+      properties: { type: { type: string, enum: [participant, staff, group] }, id: { type: string }, title: { type: string }, subtitle: { type: string } }
+    AdminGroup:
+      type: object
+      properties:
+        group: { $ref: "#/components/schemas/GroupRef" }
+        mentor: { type: [object, "null"], properties: { userId: { type: string }, name: { type: string } } }
+        participantCount: { type: integer }
+        inCampCount: { type: integer }
+        totalScore: { type: integer }
+        rank: { type: integer }
+    AdminGroupDetail:
+      allOf:
+        - $ref: "#/components/schemas/AdminGroup"
+        - type: object
+          properties: { members: { type: array, items: { $ref: "#/components/schemas/DirectoryItem" } } }
+    ImportPreview:
+      type: object
+      properties:
+        importId: { type: string }
+        type: { $ref: "#/components/schemas/ImportType" }
+        total: { type: integer }
+        toCreate: { type: integer }
+        toUpdate: { type: integer }
+        errors: { type: array, items: { type: object, properties: { row: { type: integer }, field: { type: string }, message: { type: string } } } }
+    AdminUser:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [participant, staff, admin] }
+        departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        group: { oneOf: [{ $ref: "#/components/schemas/GroupRef" }, { type: "null" }] }
+        lineLinked: { type: boolean }
+        lineDisplayName: { type: [string, "null"] }
+        suspended: { type: boolean }
+    StaffInput:
+      allOf:
+        - $ref: "#/components/schemas/PersonalInfo"
+        - type: object
+          required: [firstName, departments]
+          properties: { faculty: { type: string }, academicYear: { type: integer }, departments: { type: array, items: { $ref: "#/components/schemas/Department" } }, role: { type: string, enum: [staff, admin], default: staff } }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [view, change, export, auth] }
+        action: { type: string, examples: [participant.view_detail, score.reverse, user.unlink_line] }
+        actorName: { type: string }
+        actorRole: { type: string }
+        impersonatingName: { type: [string, "null"] }
+        targetType: { type: string }
+        targetName: { type: string }
+        category: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    CampSettings:
+      type: object
+      properties:
+        campName: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        emergencyPhone: { type: string }
+        checkinRoundsPerDay: { type: integer }
+        scoreboardVisible: { type: boolean }
+        scoresLocked: { type: boolean }
+        features: { type: object, properties: { specialActivities: { type: boolean }, emergencyButton: { type: boolean }, friendProfiles: { type: boolean } } }
+        personalDataRetentionDays: { type: integer }
+        closedAt: { type: [string, "null"], format: date-time, readOnly: true }

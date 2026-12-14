@@ -1,0 +1,87 @@
+import { useQuery } from "@tanstack/react-query";
+import { CalendarDays, Sparkles, TriangleAlert, UsersRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { endpoints } from "../../api/endpoints";
+import { useMe } from "../../auth/SessionProvider";
+import { Async, Avatar, Badge, Card, Row, SectionTitle, Stat } from "../../components/ui";
+import { Page } from "../../layouts/Shell";
+import { formatRemaining, formatTime } from "../../lib/time";
+
+export function StaffHomePage() {
+  const me = useMe();
+  const query = useQuery({ queryKey: ["staff", "home"], queryFn: ({ signal }) => endpoints.staffHome(signal), refetchInterval: 60_000, refetchOnWindowFocus: true });
+  const profile = me.staff?.profile;
+  return (
+    <Page title="หน้าหลัก">
+      <Async query={query}>
+        {(h) => (
+          <>
+            <div className="hello">
+              <Avatar src={me.user?.pictureUrl} name={h.greetingName || me.user?.displayName} size="large" />
+              <div>
+                <h2>สวัสดี, {h.greetingName || `พี่${profile?.nickname ?? ""}`}</h2>
+                <p className="muted" style={{ fontSize: 13 }}>
+                  {h.myGroup ? `พี่กลุ่ม · ${h.myGroup.group?.name}` : h.special ? "พี่กิจกรรม · ฝ่ายกิจกรรม" : "staff"}
+                </p>
+              </div>
+            </div>
+
+            {h.myGroup && (
+              <Card pad tone="dark">
+                <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{h.myGroup.group?.name} · {h.myGroup.group?.code}</span>
+                <div className="stats">
+                  <Stat tone="dark" value={h.myGroup.memberCount ?? 0} label="น้องในกลุ่ม" />
+                  <Stat tone="dark" value={h.myGroup.rank ? `#${h.myGroup.rank}` : "-"} label="อันดับ" />
+                  <Stat tone="dark" value={h.myGroup.totalScore ?? 0} label="คะแนน" />
+                </div>
+              </Card>
+            )}
+            {h.myGroup && (h.myGroup.attentionCount ?? 0) > 0 && (
+              <Link to="/staff/my-group?attention=1" className="note note--pink" style={{ fontSize: 13 }}>
+                <TriangleAlert size={16} aria-hidden="true" />
+                <span style={{ flex: 1 }}>น้อง {h.myGroup.attentionCount} คนมีเรื่องสุขภาพหรืออาหารที่ต้องระวัง</span> ›
+              </Link>
+            )}
+            {h.special && (
+              <Link to="/staff/special" className="card card--pad card--dark">
+                <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>กิจกรรมพิเศษ · ภาพรวม</span>
+                <div className="stats">
+                  <Stat tone="dark" value={h.special.open ?? 0} label="เปิดอยู่" />
+                  <Stat tone="dark" value={h.special.draft ?? 0} label="ฉบับร่าง" />
+                  <Stat tone="dark" value={h.special.groupsSubmitted ?? 0} label="กลุ่มส่งแล้ว" />
+                </div>
+              </Link>
+            )}
+
+            {h.presenceSummary && (
+              <div className="card list">
+                <Row
+                  lead={<UsersRound size={20} className="accent-text" aria-hidden="true" />}
+                  title="สถานะในค่าย"
+                  sub={`ลูกค่ายในค่าย ${h.presenceSummary.participantsInCamp}/${h.presenceSummary.participantsTotal} · Staff ${h.presenceSummary.staffInCamp}/${h.presenceSummary.staffTotal}`}
+                  to="/staff/status"
+                />
+              </div>
+            )}
+
+            <SectionTitle title="กิจกรรมถัดไป" action={<Link to="/staff/schedule">ตารางทั้งหมด</Link>} />
+            {h.nextActivity ? (
+              <Link to="/staff/schedule" className="card card--pad">
+                <span><Badge tone="dark">{formatRemaining(h.nextActivity.startsAt)}</Badge></span>
+                <strong style={{ font: "600 18px var(--font-heading)" }}>{h.nextActivity.name}</strong>
+                <span className="muted" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+                  <CalendarDays size={14} aria-hidden="true" /> {formatTime(h.nextActivity.startsAt)}–{formatTime(h.nextActivity.endsAt)} · {h.nextActivity.location}
+                </span>
+              </Link>
+            ) : <p className="muted">ไม่มีกิจกรรมถัดไปวันนี้</p>}
+            {h.special && (h.special.open ?? 0) > 0 && (
+              <div className="card list">
+                <Row lead={<Sparkles size={18} className="accent-text" />} title="ดูกิจกรรมพิเศษที่เปิดอยู่" to="/staff/special" />
+              </div>
+            )}
+          </>
+        )}
+      </Async>
+    </Page>
+  );
+}

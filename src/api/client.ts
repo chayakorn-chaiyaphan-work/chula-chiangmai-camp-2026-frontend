@@ -1,5 +1,8 @@
+import { recordServerTime } from "../lib/time";
+
 interface SuccessEnvelope<T> {
   data: T;
+  meta?: { serverTime?: string };
 }
 
 interface ErrorEnvelope {
@@ -9,6 +12,7 @@ interface ErrorEnvelope {
     requestId?: string;
     details?: Record<string, string>;
   };
+  meta?: { serverTime?: string };
 }
 
 export class ApiError extends Error {
@@ -47,16 +51,32 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   const payload = (await response.json().catch(() => ({}))) as SuccessEnvelope<T> & ErrorEnvelope;
+  if (payload.meta?.serverTime) recordServerTime(payload.meta.serverTime);
   if (!response.ok) {
     throw new ApiError(response.status, payload.error);
   }
   return payload.data;
 }
 
+/** Build a query string, skipping empty values. Arrays become comma lists. */
+export function qs(params: Record<string, string | number | boolean | string[] | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length)) continue;
+    search.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path, { method: "GET", signal }),
   post: <T>(path: string, body?: unknown) =>
-    apiRequest<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
-  patch: <T>(path: string, body: unknown) =>
-    apiRequest<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
+    apiRequest<T>(path, {
+      method: "POST",
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  put: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: "PUT", body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
+  delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
 };

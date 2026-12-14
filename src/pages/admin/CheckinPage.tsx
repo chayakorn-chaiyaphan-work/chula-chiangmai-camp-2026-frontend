@@ -1,0 +1,140 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Camera, CircleCheck, Undo2 } from "lucide-react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { endpoints } from "../../api/endpoints";
+import { errorMessage } from "../../api/errors";
+import type { Checkin, SubjectType } from "../../api/types";
+import { Alert, Async, Avatar, Button, Card, IconTile, Pill, Row, SectionTitle, Segmented, Sheet } from "../../components/ui";
+import { Page, useReadOnly } from "../../layouts/Shell";
+import { formatTime } from "../../lib/time";
+import { isCompleteCode, normalizeCode } from "../../lib/code";
+
+const loadLiff = async () => (await import("@line/liff")).default;
+
+/** 4.4 / 4.4b — check in campers (CC-) or staff (ST-) by code or QR scan. */
+export function CheckinPage() {
+  const [params, setParams] = useSearchParams();
+  const type: SubjectType = params.get("type") === "staff" ? "staff" : "participant";
+  const prefix = type === "staff" ? ("ST" as const) : ("CC" as const);
+  const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
+  const [code, setCode] = useState("");
+  const [recent, setRecent] = useState<Checkin[]>([]);
+  const [showMissing, setShowMissing] = useState(false);
+  const [scanError, setScanError] = useState("");
+
+  const round = useQuery({ queryKey: ["admin", "round"], queryFn: ({ signal }) => endpoints.admin.currentRound(signal), refetchInterval: 30_000 });
+  const missing = useQuery({
+    queryKey: ["admin", "missing", round.data?.id, type],
+    queryFn: ({ signal }) => endpoints.admin.missing(round.data!.id!, type, signal),
+    enabled: showMissing && Boolean(round.data?.id),
+  });
+  const checkin = useMutation({
+    mutationFn: (value: string) => endpoints.admin.checkin({ code: value, roundId: round.data?.id }),
+    onSuccess: async (c) => {
+      setRecent((list) => [c, ...list].slice(0, 20));
+      setCode("");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "round"] });
+      await queryClient.invalidateQueries({ queryKey: ["presence"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+    },
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => endpoints.admin.cancelCheckin(id),
+    onSuccess: async (_d, id) => {
+      setRecent((list) => list.filter((c) => c.id !== id));
+      await queryClient.invalidateQueries({ queryKey: ["admin", "round"] });
+    },
+  });
+
+  const valid = isCompleteCode(code, prefix);
+  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) checkin.mutate(code); };
+
+  const scan = async () => {
+    setScanError("");
+    try {
+      const liff = await loadLiff();
+      if (!liff.isApiAvailable?.("scanCodeV2")) throw new Error("สแกนได้เฉพาะในแอป LINE");
+      const result = await liff.scanCodeV2();
+      if (result.value) {
+        const next = normalizeCode(result.value, prefix);
+        setCode(next);
+        if (next.startsWith(prefix)) checkin.mutate(next);
+      }
+    } catch (error) {
+      setScanError(error instanceof Error ? error.message : "สแกนไม่สำเร็จ");
+    }
+  };
+
+  const counts = type === "staff" ? round.data?.staff : round.data?.participants;
+  const percent = counts?.total ? Math.round(((counts.checkedIn ?? 0) / counts.total) * 100) : 0;
+  const mine = recent.filter((c) => c.subject?.type === type);
+
+  return (
+    <Page title="เช็คชื่อ" back="/admin/manage">
+      <Segmented label="ประเภท" value={type} onChange={(v) => { setParams(v === "staff" ? { type: v } : {}, { replace: true }); setCode(""); checkin.reset(); }} options={[{ value: "participant", label: "ลูกค่าย" }, { value: "staff", label: "Staff" }]} />
+      <Async query={round} skeletons={1}>
+        {(r) => (
+          <Card pad tone="dark">
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--text-on-dark-muted)" }}>
+              <span>เช็คชื่อ{type === "staff" ? " staff" : ""} วันที่ {r.campDay} · {r.label}</span>
+              <button type="button" onClick={() => setShowMissing(true)} style={{ border: 0, background: "none", color: "var(--pink-300)", fontWeight: 600 }}>
+                ยังไม่มา {(counts?.total ?? 0) - (counts?.checkedIn ?? 0)} ›
+              </button>
+            </div>
+            <strong className="big-number">{counts?.checkedIn ?? 0} / {counts?.total ?? 0} คน</strong>
+            <div className="progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+          </Card>
+        )}
+      </Async>
+      <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            className="input input--code"
+            aria-label={type === "staff" ? "รหัส staff" : "รหัสน้อง"}
+            placeholder={`${prefix}-XXXXX`}
+            value={code}
+            onChange={(e) => { setCode(normalizeCode(e.target.value, prefix)); checkin.reset(); }}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="button" className="icon-tile" style={{ width: 52, height: 52, border: 0 }} onClick={scan} aria-label="สแกน QR"><Camera size={22} /></button>
+        </div>
+        <span className="muted" style={{ fontSize: 12 }}>พิมพ์รหัส{type === "staff" ? " staff" : "น้อง"} หรือกดปุ่มกล้องเพื่อสแกน QR จากหน้า “ฉัน” ของ{type === "staff" ? "พี่" : "น้อง"}</span>
+        {scanError && <Alert>{scanError}</Alert>}
+        {checkin.error && <Alert>{errorMessage(checkin.error)}</Alert>}
+        {checkin.data && !checkin.isPending && !checkin.error && (
+          <Alert ok>เช็คชื่อ {checkin.data.subject?.nickname || checkin.data.subject?.name} แล้ว · {formatTime(checkin.data.createdAt)}</Alert>
+        )}
+        <Button type="submit" icon={<CircleCheck size={18} />} loading={checkin.isPending} disabled={!valid || readOnly}>เช็คชื่อเข้า</Button>
+      </form>
+      {mine.length > 0 && (
+        <>
+          <SectionTitle title="เช็คชื่อล่าสุด (เครื่องนี้)" />
+          <div className="card list">
+            {mine.map((c) => (
+              <Row
+                key={c.id}
+                lead={<IconTile><CircleCheck size={18} /></IconTile>}
+                title={`${type === "staff" ? "พี่" : "น้อง"}${c.subject?.nickname || c.subject?.name}`}
+                sub={[c.subject?.groupName, c.subject?.department].filter(Boolean).join(" · ")}
+                trail={<><span className="muted" style={{ fontSize: 12 }}>{formatTime(c.createdAt)}</span><Pill danger onClick={() => c.id && cancel.mutate(c.id)} aria-label="ยกเลิกการเช็คชื่อ"><Undo2 size={14} /> ยกเลิก</Pill></>}
+              />
+            ))}
+          </div>
+        </>
+      )}
+      <Sheet open={showMissing} onClose={() => setShowMissing(false)} title={`ยังไม่เช็คชื่อ (${type === "staff" ? "staff" : "น้อง"})`}>
+        {missing.isPending ? <p className="muted">กำลังโหลด…</p> : missing.error ? <Alert>{errorMessage(missing.error)}</Alert> : (
+          <div className="card list">
+            {(missing.data ?? []).map((p) => <Row key={p.id} lead={<Avatar name={p.nickname || p.name} size="small" />} title={p.nickname || p.name} sub={p.groupName || p.department} />)}
+            {!(missing.data ?? []).length && <Row title="ทุกคนเช็คชื่อแล้ว" />}
+          </div>
+        )}
+      </Sheet>
+    </Page>
+  );
+}

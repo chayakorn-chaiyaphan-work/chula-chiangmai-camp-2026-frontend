@@ -1,0 +1,174 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, FileSpreadsheet, Trophy, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { endpoints } from "../../api/endpoints";
+import { errorMessage } from "../../api/errors";
+import type { DirectoryItem, ImportPreview, ImportType } from "../../api/types";
+import { Alert, Async, Avatar, Button, Card, IconTile, Pill, Row, SectionTitle, Segmented, Sheet, Stat, TextInput, Toggle } from "../../components/ui";
+import { Page, useReadOnly } from "../../layouts/Shell";
+import { PersonRow } from "../shared/people";
+
+/** 4.17 */
+export function PeoplePage() {
+  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const staff = useQuery({ queryKey: ["admin", "users", "staff-count"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff" }, signal) });
+  const [adding, setAdding] = useState(false);
+  const participants = (groups.data ?? []).reduce((s, g) => s + (g.participantCount ?? 0), 0);
+  return (
+    <Page title="คนและกลุ่ม" back="/admin/manage">
+      <div className="stats">
+        <Stat value={participants} label="ลูกค่าย" />
+        <Stat value={staff.data?.length ?? "-"} label="staff" />
+        <Stat value={groups.data?.length ?? "-"} label="กลุ่ม" />
+      </div>
+      <div className="card list"><Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="นำเข้าข้อมูลจาก Excel" sub="ลูกค่าย / staff / ผลคณะ" to="/admin/import" /></div>
+      <SectionTitle title="กลุ่ม" action={<span className="muted" style={{ fontSize: 12 }}>1 กลุ่ม = พี่กลุ่ม 1 คน</span>} />
+      <Async query={groups}>
+        {(list) => (
+          <div className="card list">
+            {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/groups/${g.group?.id}`} />)}
+          </div>
+        )}
+      </Async>
+      <Button variant="secondary" onClick={() => setAdding(true)}>+ เพิ่มกลุ่ม</Button>
+      <AddGroupSheet open={adding} onClose={() => setAdding(false)} />
+    </Page>
+  );
+}
+
+function AddGroupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const save = useMutation({ mutationFn: () => endpoints.admin.createGroup({ code: code.trim(), name: name.trim() }), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "groups"] }); onClose(); } });
+  return (
+    <Sheet open={open} onClose={onClose} title="เพิ่มกลุ่ม">
+      <TextInput label="รหัสกลุ่ม" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="เช่น GREEN-02" />
+      <TextInput label="ชื่อกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น กลุ่มดอยสุเทพ" />
+      {save.error && <Alert>{errorMessage(save.error)}</Alert>}
+      <Button loading={save.isPending} disabled={!code.trim() || !name.trim()} onClick={() => save.mutate()}>เพิ่มกลุ่ม</Button>
+    </Sheet>
+  );
+}
+
+/** 4.18 */
+export function GroupDetailPage() {
+  const { id = "" } = useParams();
+  const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
+  const query = useQuery({ queryKey: ["admin", "group", id], queryFn: ({ signal }) => endpoints.admin.group(id, signal) });
+  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const staff = useQuery({ queryKey: ["admin", "users", "group-staff"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff", department: "GROUP" }, signal) });
+  const [moving, setMoving] = useState<DirectoryItem | null>(null);
+  const [mentorOpen, setMentorOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["admin", "group"] }), queryClient.invalidateQueries({ queryKey: ["admin", "groups"] })]);
+  const setMentor = useMutation({ mutationFn: (userId: string) => endpoints.admin.setMentor(id, userId), onSuccess: async () => { await refresh(); setMentorOpen(false); } });
+  const move = useMutation({ mutationFn: (groupId: string) => endpoints.admin.moveParticipant(moving!.id!, groupId), onSuccess: async () => { await refresh(); setMoving(null); } });
+  const [name, setName] = useState("");
+  const rename = useMutation({ mutationFn: () => endpoints.admin.updateGroup(id, { name: name.trim() }), onSuccess: async () => { await refresh(); setRenaming(false); } });
+
+  return (
+    <Page title={query.data?.group?.name ?? "รายละเอียดกลุ่ม"} back="/admin/people">
+      <Async query={query}>
+        {(g) => (
+          <>
+            <Card pad>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <strong style={{ flex: 1, fontSize: 16 }}>อันดับ {g.rank} · {g.totalScore} คะแนน</strong>
+                {!readOnly && <Link className="pill" to={`/admin/scores/adjust?groupId=${id}`}><Trophy size={14} aria-hidden="true" /> ปรับคะแนน</Link>}
+                {!readOnly && <Pill onClick={() => { setName(g.group?.name ?? ""); setRenaming(true); }}>แก้ชื่อกลุ่ม</Pill>}
+              </div>
+              <span className="muted" style={{ fontSize: 12 }}>น้อง {g.participantCount} คน · อยู่ในค่าย {g.inCampCount} · รหัสกลุ่ม {g.group?.code}</span>
+            </Card>
+            <SectionTitle title="พี่กลุ่ม" />
+            <div className="card list">
+              <Row lead={<Avatar name={g.mentor?.name} />} title={g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} trail={!readOnly ? <Pill onClick={() => setMentorOpen(true)}>{g.mentor ? "เปลี่ยน" : "กำหนด"}</Pill> : undefined} />
+            </div>
+            <SectionTitle title={`น้องในกลุ่ม (${g.members?.length ?? 0})`} />
+            <div className="card list">
+              {(g.members ?? []).map((m) => (
+                <div key={m.id} style={{ display: "flex", alignItems: "center" }}>
+                  <div style={{ flex: 1 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit`} /></div>
+                  {!readOnly && <Pill onClick={() => setMoving(m)} style={{ marginRight: 12 }}>ย้ายกลุ่ม</Pill>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </Async>
+      <Sheet open={mentorOpen} onClose={() => setMentorOpen(false)} title="เลือกพี่กลุ่ม">
+        {setMentor.error && <Alert>{errorMessage(setMentor.error)}</Alert>}
+        <div className="card list">
+          {(staff.data ?? []).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && setMentor.mutate(u.id)} />)}
+        </div>
+      </Sheet>
+      <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={`ย้ายน้อง${moving?.nickname ?? ""}ไปกลุ่ม`}>
+        {move.error && <Alert>{errorMessage(move.error)}</Alert>}
+        <div className="card list">
+          {(groups.data ?? []).filter((x) => x.group?.id !== id).map((x) => <Row key={x.group?.id} title={x.group?.name} sub={`น้อง ${x.participantCount} คน`} onClick={() => x.group?.id && move.mutate(x.group.id)} />)}
+        </div>
+      </Sheet>
+      <Sheet open={renaming} onClose={() => setRenaming(false)} title="แก้ชื่อกลุ่ม">
+        <TextInput label="ชื่อกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} />
+        {rename.error && <Alert>{errorMessage(rename.error)}</Alert>}
+        <Button loading={rename.isPending} disabled={!name.trim()} onClick={() => rename.mutate()}>บันทึก</Button>
+      </Sheet>
+    </Page>
+  );
+}
+
+const IMPORT_LABEL: Record<ImportType, string> = { participants: "ลูกค่าย", staff: "Staff", faculty_results: "ผลคณะ" };
+
+/** 4.19 — preview first, then commit only the valid rows. */
+export function ImportPage() {
+  const [params] = useSearchParams();
+  const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
+  const [type, setType] = useState<ImportType>((params.get("type") as ImportType) || "participants");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [generateCodes, setGenerateCodes] = useState(true);
+  const check = useMutation({ mutationFn: (f: File) => endpoints.admin.importPreview(type, f), onSuccess: setPreview });
+  const commit = useMutation({ mutationFn: () => endpoints.admin.importCommit(preview!.importId!, generateCodes), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin"] }) });
+  const reset = () => { setFile(null); setPreview(null); check.reset(); commit.reset(); };
+  const ok = (preview?.total ?? 0) - (preview?.errors?.length ?? 0);
+
+  return (
+    <Page title="นำเข้าข้อมูล" back="/admin/people">
+      <Segmented label="ประเภทข้อมูล" value={type} onChange={(v) => { setType(v); reset(); }} options={(Object.keys(IMPORT_LABEL) as ImportType[]).map((k) => ({ value: k, label: IMPORT_LABEL[k] }))} />
+      <div className="card list">
+        <Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="1. ดาวน์โหลดแม่แบบ" sub="ใช้คอลัมน์ตามแม่แบบเท่านั้น" trail={<a className="pill" href={endpoints.admin.importTemplateUrl(type)}>ดาวน์โหลด</a>} />
+      </div>
+      <label className="dropzone">
+        <FileSpreadsheet size={28} className="accent-text" aria-hidden="true" />
+        <strong>{file ? file.name : "2. แตะเพื่อเลือกไฟล์ Excel"}</strong>
+        <span className="muted" style={{ fontSize: 12 }}>{file ? `${Math.ceil(file.size / 1024)} KB · แตะเพื่อเปลี่ยนไฟล์` : ".xlsx เท่านั้น"}</span>
+        <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); commit.reset(); check.mutate(f); } e.target.value = ""; }} />
+      </label>
+      {check.isPending && <p className="muted">กำลังตรวจไฟล์…</p>}
+      {check.error && <Alert>{errorMessage(check.error)}</Alert>}
+      {preview && (
+        <>
+          <SectionTitle title="3. ตรวจผลก่อนนำเข้า" />
+          <div className="card list">
+            <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`พร้อมนำเข้า ${ok} แถว`} sub={`ใหม่ ${preview.toCreate ?? 0} · อัปเดตข้อมูลเดิม ${preview.toUpdate ?? 0}`} />
+            {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><TriangleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
+          </div>
+          {type !== "faculty_results" && (
+            <div className="card list"><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub="สุ่ม เดายาก ไม่มีตัว O/0 I/1/L" trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></div>
+          )}
+          {commit.error && <Alert>{errorMessage(commit.error)}</Alert>}
+          {commit.data ? (
+            <Alert ok>นำเข้าแล้ว · ใหม่ {commit.data.created ?? 0} · อัปเดต {commit.data.updated ?? 0} · ข้าม {commit.data.skipped ?? 0}</Alert>
+          ) : (
+            <Button loading={commit.isPending} disabled={!ok || readOnly} onClick={() => commit.mutate()}>นำเข้า {ok} แถว</Button>
+          )}
+          <Button variant="secondary" onClick={reset}>แก้ไฟล์แล้วอัปโหลดใหม่</Button>
+        </>
+      )}
+    </Page>
+  );
+}
+

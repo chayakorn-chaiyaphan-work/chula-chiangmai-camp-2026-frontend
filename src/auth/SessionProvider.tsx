@@ -2,15 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { ApiError } from "../api/client";
 import { endpoints } from "../api/endpoints";
-import type { Profile } from "../api/types";
+import type { Me } from "../api/types";
 
 type SessionStatus = "loading" | "authenticated" | "error";
 
 interface SessionContextValue {
   status: SessionStatus;
-  profile: Profile | null;
+  profile: Me | null;
   error: Error | null;
-  refreshProfile: () => Promise<Profile>;
+  refreshProfile: () => Promise<Me>;
+  setProfile: (me: Me) => void;
   retry: () => void;
   logout: () => Promise<void>;
 }
@@ -19,7 +20,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 const loadLiff = async () => (await import("@line/liff")).default;
 
-async function establishSession(): Promise<Profile> {
+async function establishSession(): Promise<Me> {
   try {
     return await endpoints.me();
   } catch (error) {
@@ -30,19 +31,19 @@ async function establishSession(): Promise<Profile> {
 
   const liffId = import.meta.env.VITE_LIFF_ID?.trim();
   if (!liffId) {
-    throw new Error("VITE_LIFF_ID is not configured for this environment.");
+    throw new Error("ยังไม่ได้ตั้งค่า VITE_LIFF_ID สำหรับสภาพแวดล้อมนี้");
   }
 
   const liff = await loadLiff();
   await liff.init({ liffId, withLoginOnExternalBrowser: true });
   if (!liff.isLoggedIn()) {
     liff.login({ redirectUri: window.location.href });
-    return new Promise<Profile>(() => undefined);
+    return new Promise<Me>(() => undefined);
   }
 
   const idToken = liff.getIDToken();
   if (!idToken) {
-    throw new Error("LINE did not return an ID token. Check the LIFF OpenID scope.");
+    throw new Error("LINE ไม่ส่ง ID token กลับมา ตรวจสอบ scope openid ของ LIFF");
   }
 
   await endpoints.login(idToken);
@@ -51,7 +52,7 @@ async function establishSession(): Promise<Profile> {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("loading");
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Me | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -63,7 +64,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-
     establishSession()
       .then((next) => {
         if (!active) return;
@@ -72,10 +72,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
       .catch((reason: unknown) => {
         if (!active) return;
-        setError(reason instanceof Error ? reason : new Error("Unable to start the app"));
+        setError(reason instanceof Error ? reason : new Error("เปิดแอปไม่สำเร็จ"));
         setStatus("error");
       });
-
     return () => {
       active = false;
     };
@@ -86,6 +85,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setError(null);
     setAttempt((value) => value + 1);
   }, []);
+
   const logout = useCallback(async () => {
     await endpoints.logout();
     const liffId = import.meta.env.VITE_LIFF_ID?.trim();
@@ -102,7 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, profile, error, refreshProfile, retry, logout }),
+    () => ({ status, profile, error, refreshProfile, setProfile, retry, logout }),
     [status, profile, error, refreshProfile, retry, logout],
   );
 
@@ -115,4 +115,12 @@ export function useSession(): SessionContextValue {
   const context = useContext(SessionContext);
   if (!context) throw new Error("useSession must be used inside SessionProvider");
   return context;
+}
+
+/** The signed-in user; only call inside AuthGate. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useMe(): Me {
+  const { profile } = useSession();
+  if (!profile) throw new Error("useMe must be used after sign-in");
+  return profile;
 }

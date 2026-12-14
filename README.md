@@ -1,29 +1,55 @@
-# Chula Chiang Mai Camp 2026 Frontend
+# Chula Chiang Mai Camp 26 — Frontend (LINE LIFF)
 
-English-first LINE LIFF web app for camp participants, staff, and administrators. It uses the Go Fiber API in the sibling backend repository and keeps authentication in a backend-issued `HttpOnly` cookie.
+เว็บแอปในค่ายแนะแนวการศึกษาจุฬาฯ-เชียงใหม่ ครั้งที่ 26 · เปิดผ่าน LINE (LIFF) บนมือถือ · คุยกับ backend Go Fiber (monolith)
+
+- ดีไซน์: Figma `85V7Ra2mQ2BDjmvlebkceN` หน้า “v2 · แยกตาม Role”
+- สเปก: [`docs/design/`](docs/design) — `openapi.yaml` (สัญญา API), `FRONTEND_HANDOFF.md`, `SCREEN_FEATURES.md`, `API_REFERENCE.md`
+- กติกาสำหรับ AI agent / คนเขียนโค้ด: [`AGENTS.md`](AGENTS.md)
 
 ## Stack
 
-- React 19, TypeScript, and Vite
-- React Router with History API routes
-- TanStack Query for API state
-- React Hook Form and Zod for registration validation
-- LINE LIFF SDK for login only
-- Lucide icons and a custom responsive CSS system
+React 19 · TypeScript (strict) · Vite · React Router 7 · TanStack Query 5 · `@line/liff` · lucide-react · Vitest
 
-## Security Model
+## Roles → shell
 
-The frontend never sends or stores a LINE user ID as identity. When no backend session exists, it initializes LIFF, obtains the raw LINE ID token, and sends only that token to `POST /auth/line`. The backend verifies it with LINE and sets `camp_session` as an `HttpOnly` cookie.
+| role | เงื่อนไข (`/me`) | เส้นทาง | แท็บล่าง |
+|---|---|---|---|
+| ลูกค่าย | `user.role = participant` | `/home` … | หน้าหลัก · กิจกรรมพิเศษ · อันดับ · กลุ่ม · ฉัน (+ ปุ่มฉุกเฉิน) |
+| พี่กลุ่ม | staff ไม่มีฝ่าย ACTIVITY | `/staff` … | หน้าหลัก · ตาราง · น้องในกลุ่ม · รายชื่อ · ฉัน |
+| พี่กิจกรรม | staff มีฝ่าย ACTIVITY | `/staff` … | หน้าหลัก · ตาราง · กิจกรรมพิเศษ · รายชื่อ · ฉัน |
+| admin | `user.role = admin` | `/admin` … | หน้าหลัก · ตาราง · ทุกกลุ่ม · จัดการ |
 
-- API requests use `credentials: "include"`.
-- No JWT is exposed to JavaScript, local storage, or console output.
-- Bearer authentication is not used.
-- Admin routes are hidden in the UI and independently enforced by the backend.
-- Production frontend and API hosts should be same-site, for example `camp.example.org` and `api.camp.example.org`, because the session cookie uses `SameSite=Lax`.
+`src/auth/role.ts` ตัดสิน role · `RoleGuard` พาคนที่เข้าผิดหน้าไปหน้าหลักของตัวเอง · ซ่อนเมนูเป็นแค่ UX — สิทธิ์จริงตรวจที่ backend
+
+## โครงโค้ด
+
+```
+src/api/        client (envelope {data, meta.serverTime}), endpoints, errors (ข้อความไทย), schema.d.ts (gen จาก openapi)
+src/auth/       SessionProvider (LIFF → POST /auth/line → cookie), role, guards
+src/layouts/    Shell (แท็บตาม role, ปุ่มฉุกเฉิน, แถบ “ดูในมุมมอง”), Page
+src/components/ ui.tsx — ชิ้นส่วนตาม Figma
+src/lib/        time (เวลาเซิร์ฟเวอร์), code (รหัส CC-/ST-), score (ช่องคะแนน), format
+src/pages/      link · participant · staff · shared (ใช้ร่วม staff/admin) · admin
+```
+
+สร้าง type ใหม่หลังแก้ `docs/design/openapi.yaml`: `npm run api:types`
+
+## Run กับ mock (ไม่ต้องมี backend)
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local        # แล้วแก้ VITE_BACKEND_PROXY_TARGET=http://127.0.0.1:8787
+npm run mock                              # terminal 1 — mock API (ข้อมูลตัวอย่าง ชื่อสมมติทั้งหมด)
+npm run dev                               # terminal 2 — http://localhost:5173
+```
+
+สลับ role: เปิด `http://localhost:5173/api/__mock/role/<role>` แล้วกลับไป `/`
+role ที่มี: `participant` · `unlinked` (ยังไม่ยืนยันรหัส → หน้า 0.2) · `mentor` · `activity` · `admin`
+หรือเริ่มด้วย `$env:MOCK_ROLE="admin"; npm run mock`
+
+mock เก็บข้อมูลในหน่วยความจำ รีสตาร์ตแล้วกลับค่าเริ่มต้น · ตอน “ดูในมุมมอง” mock จะปฏิเสธการแก้ (`READ_ONLY_IMPERSONATION`) เหมือน backend จริง
 
 ## Environment
-
-Copy `.env.example` to `.env.local`:
 
 ```env
 VITE_LIFF_ID=1234567890-AbCdEfGh
@@ -31,97 +57,47 @@ VITE_API_BASE_URL=/api
 VITE_BACKEND_PROXY_TARGET=http://localhost:8080
 ```
 
-`VITE_BACKEND_PROXY_TARGET` is used only by the Vite development proxy. In production, set `VITE_API_BASE_URL` to the public API origin, such as `https://api.camp.example.org`, or route `/api` to the backend at the load balancer/CDN.
+ค่า `VITE_*` เปิดเผยในเบราว์เซอร์ — ห้ามใส่ channel secret, access token, JWT secret หรือรหัสฐานข้อมูล
 
-Do not put a LINE channel access token, channel secret, JWT secret, or database credential in a `VITE_*` variable. Vite values are public browser configuration.
+## กติกาสำคัญ (สรุปจาก AGENTS.md)
 
-## Local Development
+- session อยู่ใน cookie `camp_session` (HttpOnly) เท่านั้น — ไม่เก็บ token/ข้อมูลส่วนตัวใน localStorage, URL หรือ log
+- เวลาใช้ของเซิร์ฟเวอร์ (`serverNow()`) · การเปิด/ปิดกิจกรรมและการประกาศผลคณะ ตัดสินที่ backend — frontend แค่ refetch เมื่อถึงเวลา
+- รายชื่อไม่แสดงเบอร์ · เบอร์และข้อมูลสุขภาพอยู่ในหน้ารายละเอียดเท่านั้น (backend บันทึก log การเปิดดู)
+- คะแนนพิมพ์ตัวเลขเอง (ติดลบ = หัก, ว่าง = ไม่ให้) · ปรับคะแนนรวมส่ง `expectedTotal` และรับมือ `409 TOTAL_CHANGED`
+- เช็คชื่อ: น้อง `CC-XXXXX` / staff `ST-XXXXX` · สแกน QR ใช้ `liff.scanCodeV2` (ใช้ได้เฉพาะในแอป LINE — นอก LINE ให้พิมพ์รหัส) · nginx เปิด `camera=(self)` แล้ว
 
-Start the backend on port `8080`, then run:
+## LINE setup
 
-```powershell
-npm ci
-Copy-Item .env.example .env.local
-npm run dev
-```
+1. LIFF app ขนาด `Full`, scope `openid profile`, Endpoint `https://YOUR_FRONTEND_HOST/`
+2. ผูก LINE Login channel กับ OA ของค่าย
+3. ใส่ LIFF ID ตอน build (`VITE_LIFF_ID`)
+4. เว็บเซิร์ฟเวอร์ต้องตอบ `index.html` ทุก path (nginx.conf ในนี้ทำแล้ว)
 
-Open `http://localhost:5173`. The dev server proxies `/api/*` to the backend and removes the `/api` prefix.
+### Rich menu (สำหรับลูกค่าย)
 
-For local LIFF testing, expose port `5173` through an HTTPS tunnel and add that exact tunnel origin to the backend `CORS_ALLOWED_ORIGINS`. Keep the backend private on port `8080`; requests reach it through the Vite proxy.
-
-## LINE LIFF Setup
-
-Create one LIFF app in the LINE Login channel:
-
-1. Set the Endpoint URL to `https://YOUR_FRONTEND_HOST/`.
-2. Use the `Full` LIFF app size.
-3. Enable the `openid` and `profile` scopes.
-4. Link the LINE Login channel to the Official Account used by the Messaging API.
-5. Put the LIFF ID in `VITE_LIFF_ID` at frontend build time.
-
-The app uses History API routes. Rich Menu links append these paths to the same LIFF ID:
-
-- `/home`
-- `/group`
-- `/scoreboard`
-- `/buddy`
-- `/activities`
-- `/profile`
-
-Your CDN or web server must return `index.html` for unknown paths. The included Nginx configuration already does this.
-
-## Screens
-
-Participant experience:
-
-- Home summary, latest announcement, and next activity
-- Registration and profile editing
-- Group members and mentors
-- Live scoreboard
-- Latest Buddy/Budder pairing
-- Published activity schedule
-
-Admin workspace:
-
-- Operational dashboard
-- Group creation and member assignment
-- Append-only score events
-- Separate participant and staff/admin buddy generation
-- Activity drafting, publishing, and cancellation
-- Targeted LINE announcements and delivery history
-
-## Rich Menu
-
-The production-ready image is [public/rich-menu.png](public/rich-menu.png), exactly `2500x1686` and split into a 2x3 action grid. Its editable renderer is `rich-menu.html` with `src/rich-menu.tsx` and `src/styles/rich-menu.css`.
-
-To create, upload, and set the menu as the OA default after reviewing the image:
+รูป [`public/rich-menu.png`](public/rich-menu.png) 2500 × 1686 แบ่ง 3 × 2 → `/home` `/special` `/scoreboard` `/group` `/me` `/emergency`
+(staff/admin ที่กดจะถูกพาไปหน้าหลักของตัวเองอัตโนมัติ) · แก้หน้าตาที่ `rich-menu.html`, `src/rich-menu.tsx`, `src/styles/rich-menu.css`
 
 ```powershell
-$env:LINE_CHANNEL_ACCESS_TOKEN = "YOUR_MESSAGING_API_TOKEN"
-$env:LINE_LIFF_ID = "YOUR_LIFF_ID"
+$env:LINE_CHANNEL_ACCESS_TOKEN = "..."   # อ่านจาก environment เท่านั้น ไม่เก็บใน repo
+$env:LINE_LIFF_ID = "..."
 npm run rich-menu:publish
 ```
-
-The publishing script reads secrets only from the process environment. It does not store them in the repository.
 
 ## Checks
 
 ```powershell
-npm run build
-npm test
 npm run lint
+npm test
+npm run build
 ```
 
-## Container Deployment
-
-Build the Nginx image with public build-time configuration:
+## Deploy (container)
 
 ```powershell
-docker build `
-  --build-arg VITE_LIFF_ID="YOUR_LIFF_ID" `
-  --build-arg VITE_API_BASE_URL="https://api.camp.example.org" `
-  -t chula-camp-frontend .
+docker build --build-arg VITE_LIFF_ID="YOUR_LIFF_ID" --build-arg VITE_API_BASE_URL="https://api.camp.example.org" -t chula-camp-frontend .
 docker run --rm -p 5173:8080 chula-camp-frontend
 ```
 
-The container listens on `8080` and works with AWS App Runner. Static hosting on S3 and CloudFront is also suitable; configure a fallback from 403/404 to `/index.html` for SPA routes.
+container ฟังพอร์ต 8080 · ถ้าใช้ S3 + CloudFront ให้ตั้ง fallback 403/404 → `/index.html`

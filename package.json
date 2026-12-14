@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "rich-menu:publish": "node tools/publish-rich-menu.mjs"
+    "rich-menu:publish": "node tools/publish-rich-menu.mjs",
+    "api:types": "openapi-typescript docs/design/openapi.yaml -o src/api/schema.d.ts",
+    "mock": "node tools/mock-api.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -19,6 +21,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.47.0",
+    "qrcode-generator": "^1.4.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-hook-form": "^7.88.0",

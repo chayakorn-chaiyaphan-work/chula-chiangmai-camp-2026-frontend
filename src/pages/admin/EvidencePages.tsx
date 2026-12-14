@@ -1,0 +1,100 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Camera } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { endpoints } from "../../api/endpoints";
+import { errorMessage } from "../../api/errors";
+import { Alert, Async, Badge, Button, Chip, Chips, EmptyState, KeyValues, Row, TextArea } from "../../components/ui";
+import { Page, useReadOnly } from "../../layouts/Shell";
+import { formatWhen } from "../../lib/time";
+
+type Status = "pending" | "approved" | "rejected";
+const LABEL: Record<Status, string> = { pending: "รอตรวจ", approved: "อนุมัติ", rejected: "ไม่อนุมัติ" };
+
+/** 4.2 */
+export function EvidenceQueuePage() {
+  const [params, setParams] = useSearchParams();
+  const status = (["approved", "rejected"].includes(params.get("status") ?? "") ? params.get("status") : "pending") as Status;
+  const query = useQuery({ queryKey: ["admin", "submissions", status], queryFn: ({ signal }) => endpoints.admin.submissions(status, signal), refetchInterval: 30_000, refetchOnWindowFocus: true });
+  return (
+    <Page title="ตรวจหลักฐาน" back="/admin/manage">
+      <Chips>
+        {(Object.keys(LABEL) as Status[]).map((s) => (
+          <Chip key={s} on={s === status} onClick={() => setParams(s === "pending" ? {} : { status: s }, { replace: true })}>{LABEL[s]}{s === status && query.data ? ` ${query.data.length}` : ""}</Chip>
+        ))}
+      </Chips>
+      <Async query={query}>
+        {(list) => list.length ? (
+          <div className="card list">
+            {list.map((s) => (
+              <Row
+                key={s.id}
+                lead={s.imageUrls?.[0] ? <img src={s.imageUrls[0]} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: "cover" }} /> : <span className="icon-tile"><Camera size={18} /></span>}
+                title={s.specialActivity?.title}
+                sub={`${s.group?.name ?? ""} · ส่งโดย น้อง${s.submittedBy?.nickname ?? ""} · ${formatWhen(s.createdAt)}`}
+                to={`/admin/evidence/${s.id}`}
+              />
+            ))}
+          </div>
+        ) : <EmptyState title={status === "pending" ? "ไม่มีหลักฐานรอตรวจ" : "ยังไม่มีรายการ"} />}
+      </Async>
+    </Page>
+  );
+}
+
+/** 4.3 */
+export function EvidenceReviewPage() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
+  const [reason, setReason] = useState("");
+  const query = useQuery({ queryKey: ["admin", "submission", id], queryFn: ({ signal }) => endpoints.admin.submission(id, signal) });
+  const done = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "submissions"] });
+    await queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+    navigate("/admin/evidence", { replace: true });
+  };
+  const approve = useMutation({ mutationFn: () => endpoints.admin.approve(id), onSuccess: done });
+  const reject = useMutation({ mutationFn: () => endpoints.admin.reject(id, reason.trim()), onSuccess: done });
+  const resubmit = useMutation({ mutationFn: () => endpoints.admin.allowResubmit(id), onSuccess: done });
+  const error = approve.error || reject.error || resubmit.error;
+
+  return (
+    <Page title="ตรวจหลักฐาน" back="/admin/evidence">
+      <Async query={query}>
+        {(s) => (
+          <>
+            {(s.imageUrls ?? []).map((src, i) => (
+              <a key={src} href={src} target="_blank" rel="noreferrer"><img className="evidence-img" src={src} alt={`รูปหลักฐาน ${i + 1} (แตะเพื่อขยาย)`} /></a>
+            ))}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <strong style={{ fontSize: 17 }}>{s.specialActivity?.title}</strong>
+              <Badge tone={s.status === "approved" ? "dark" : s.status === "rejected" ? "danger" : "gold"}>{LABEL[s.status as Status]}</Badge>
+            </div>
+            <KeyValues items={[
+              ["กลุ่ม", `${s.group?.name ?? ""} (${s.group?.code ?? ""})`],
+              ["ส่งโดย", `น้อง${s.submittedBy?.nickname ?? ""} · ${formatWhen(s.createdAt)}`],
+              ["ข้อความ", s.text || "-"],
+              ["คะแนน", `+${s.specialActivity?.points ?? 0} เข้ากลุ่ม`],
+              ["เหตุผลที่ไม่อนุมัติ", s.rejectReason || undefined],
+            ]} />
+            {error && <Alert>{errorMessage(error)}</Alert>}
+            {s.status === "pending" && !readOnly && (
+              <>
+                <TextArea label="เหตุผล (ต้องใส่ถ้าไม่อนุมัติ)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น รูปไม่ชัด เห็นสมาชิกไม่ครบ" />
+                <div className="button-row">
+                  <Button variant="secondary" loading={reject.isPending} disabled={!reason.trim()} onClick={() => reject.mutate()}>ไม่อนุมัติ</Button>
+                  <Button loading={approve.isPending} onClick={() => approve.mutate()}>อนุมัติ +{s.specialActivity?.points ?? 0}</Button>
+                </div>
+              </>
+            )}
+            {s.status === "rejected" && !s.canResubmit && !readOnly && (
+              <Button variant="secondary" loading={resubmit.isPending} onClick={() => resubmit.mutate()}>อนุญาตให้กลุ่มส่งใหม่</Button>
+            )}
+          </>
+        )}
+      </Async>
+    </Page>
+  );
+}

@@ -1,21 +1,24 @@
+/* Rendered to public/rich-menu.png (2500 × 1686, 3 × 2 grid). Camp 26 palette. */
 * { box-sizing: border-box; }
 html, body, #rich-menu-root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { font-family: Inter, Aptos, system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f4; }
-.rich-menu { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); border: 6px solid #1b201e; background: #1b201e; gap: 6px; }
-.rich-menu__item { position: relative; display: grid; grid-template-columns: 205px minmax(0, 1fr); align-items: center; gap: 54px; padding: 92px 104px; overflow: hidden; background: #fff; }
-.rich-menu__item::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: var(--tone); }
-.rich-menu__number { position: absolute; top: 52px; right: 62px; color: #d8dedb; font-size: 56px; font-weight: 800; }
-.rich-menu__icon { width: 205px; height: 205px; display: grid; place-items: center; color: var(--tone-dark); border-radius: 50%; background: var(--tone-soft); }
-.rich-menu__icon svg { width: 105px; height: 105px; }
-.rich-menu h1 { margin: 0 0 22px; color: #171b19; font-size: 70px; line-height: 1.05; letter-spacing: 0; }
-.rich-menu p { margin: 0; color: #66706a; font-size: 33px; line-height: 1.3; }
-.rich-menu__brand { position: absolute; left: 104px; bottom: 46px; color: rgba(255,255,255,.78); font-size: 22px; font-weight: 800; letter-spacing: .12em; }
-.rich-menu__item--pink { --tone: #d4145a; --tone-dark: #ffffff; --tone-soft: rgba(255,255,255,.17); background: #a90e45; }
-.rich-menu__item--pink h1 { color: #fff; }
-.rich-menu__item--pink p { color: rgba(255,255,255,.72); }
-.rich-menu__item--pink .rich-menu__number { color: rgba(255,255,255,.15); }
-.rich-menu__item--green { --tone: #237a57; --tone-dark: #185b40; --tone-soft: #e5f3ed; }
-.rich-menu__item--gold { --tone: #b57b10; --tone-dark: #855600; --tone-soft: #fff2d5; }
-.rich-menu__item--coral { --tone: #cc5d4c; --tone-dark: #963d31; --tone-soft: #fcebe8; }
-.rich-menu__item--blue { --tone: #37758b; --tone-dark: #245b73; --tone-soft: #e9f4f8; }
-.rich-menu__item--forest { --tone: #315648; --tone-dark: #24483a; --tone-soft: #e7efeb; }
+body { font-family: Anuphan, system-ui, sans-serif; background: #3A4128; }
+.rich-menu { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; padding: 8px; background: #3A4128; }
+.rich-menu__item { position: relative; display: grid; grid-template-rows: auto auto; align-content: center; justify-items: center; gap: 44px; padding: 60px 56px; overflow: hidden; border-radius: 36px; background: #FEFBE4; text-align: center; }
+.rich-menu__number { position: absolute; top: 40px; right: 52px; color: #E6E2C6; font-size: 52px; font-weight: 700; }
+.rich-menu__icon { width: 230px; height: 230px; display: grid; place-items: center; color: var(--tone-dark); border-radius: 50%; background: var(--tone-soft); }
+.rich-menu__icon svg { width: 118px; height: 118px; }
+.rich-menu h1 { margin: 0 0 16px; color: #3A4128; font-size: 84px; font-weight: 700; line-height: 1.15; }
+.rich-menu p { margin: 0; color: #6B6650; font-size: 38px; line-height: 1.35; }
+.rich-menu__brand { position: absolute; left: 0; right: 0; bottom: 30px; color: rgba(254,251,228,.6); font-size: 24px; font-weight: 700; letter-spacing: .14em; }
+.rich-menu__item--pink { background: #505A38; --tone-dark: #FFD1E2; --tone-soft: rgba(255,209,226,.16); }
+.rich-menu__item--pink h1 { color: #FEFBE4; }
+.rich-menu__item--pink p { color: rgba(254,251,228,.75); }
+.rich-menu__item--pink .rich-menu__number { color: rgba(254,251,228,.18); }
+.rich-menu__item--green { --tone-dark: #505A38; --tone-soft: #DCE5B0; }
+.rich-menu__item--gold { --tone-dark: #7D6A1E; --tone-soft: #F3E6A8; }
+.rich-menu__item--blue { --tone-dark: #505A38; --tone-soft: #F0F3CF; }
+.rich-menu__item--forest { --tone-dark: #B5577A; --tone-soft: #FFD1E2; }
+.rich-menu__item--coral { background: #C8463D; --tone-dark: #FFFFFF; --tone-soft: rgba(255,255,255,.18); }
+.rich-menu__item--coral h1 { color: #FFFFFF; }
+.rich-menu__item--coral p { color: rgba(255,255,255,.85); }
+.rich-menu__item--coral .rich-menu__number { color: rgba(255,255,255,.2); }

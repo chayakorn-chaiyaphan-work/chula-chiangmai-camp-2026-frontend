@@ -1,193 +1,97 @@
-export type UserRole = "participant" | "staff" | "admin";
+/**
+ * Friendly aliases over the generated OpenAPI types.
+ * Regenerate src/api/schema.d.ts with `npm run api:types` after docs/design/openapi.yaml changes.
+ */
+import type { components } from "./schema";
 
-export interface User {
-  id: string;
-  displayName: string;
-  pictureUrl: string;
-  role: UserRole;
-}
+type S = components["schemas"];
 
-export interface Participant {
-  id: string;
-  userId: string;
-  firstName: string;
-  lastName: string;
-  nickname: string;
-  phone: string;
-  faculty: string;
-  academicYear: number;
-  dietaryRequirements: string;
-  medicalNotes: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-  registrationStatus: "registered" | "cancelled";
-  createdAt: string;
-  updatedAt: string;
-}
+export type Department = S["Department"];
+export type PresenceStatus = S["PresenceStatus"];
+export type SpecialStatus = S["SpecialStatus"];
+export type DirectoryTag = S["DirectoryTag"];
+export type ImportType = S["ImportType"];
+export type User = S["User"];
+export type Me = S["Me"];
+export type LinkPreview = S["LinkPreview"];
+export type GroupRef = S["GroupRef"];
+export type PersonRef = S["PersonRef"];
+export type FacultyTriple = S["FacultyTriple"];
+export type MyFacultyResults = S["MyFacultyResults"];
+export type MyGroup = S["MyGroup"];
+export type FriendProfile = S["FriendProfile"];
+export type SpecialActivity = S["SpecialActivity"];
+export type SpecialActivityInput = S["SpecialActivityInput"];
+export type Submission = S["Submission"];
+export type Scoreboard = S["Scoreboard"];
+export type Announcement = S["Announcement"];
+export type AnnouncementInput = S["AnnouncementInput"];
+export type StaffHome = S["StaffHome"];
+export type MainActivity = S["MainActivity"];
+export type MainActivityInput = S["MainActivityInput"];
+export type DirectoryItem = S["DirectoryItem"];
+export type DirectoryList = S["DirectoryList"];
+export type PersonalInfo = S["PersonalInfo"];
+export type PersonalInfoInput = S["PersonalInfoInput"];
+export type ParticipantDetail = S["ParticipantDetail"];
+export type StaffDetail = S["StaffDetail"];
+export type PresenceItem = S["PresenceItem"];
+export type PresenceList = S["PresenceList"];
+export type PresenceUpdate = S["PresenceUpdate"];
+export type PresenceEvent = S["PresenceEvent"];
+export type CheckinRound = S["CheckinRound"];
+export type Checkin = S["Checkin"];
+export type ScoreBatchInput = S["ScoreBatchInput"];
+export type ScoreAdjustmentInput = S["ScoreAdjustmentInput"];
+export type ScoreEvent = S["ScoreEvent"];
+export type AdminFacultyList = S["AdminFacultyList"];
+export type AdminDashboard = S["AdminDashboard"];
+export type SearchHit = S["SearchHit"];
+export type AdminGroup = S["AdminGroup"];
+export type AdminGroupDetail = S["AdminGroupDetail"];
+export type ImportPreview = S["ImportPreview"];
+export type AdminUser = S["AdminUser"];
+export type StaffInput = S["StaffInput"];
+export type AuditLog = S["AuditLog"];
+export type CampSettings = S["CampSettings"];
 
-export interface StaffRole {
-  id: string;
-  userId: string;
-  departmentId: string;
-  departmentCode: string;
-  departmentName: string;
-  canJoinGroup: boolean;
-  position: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type SubjectType = "participant" | "staff";
 
-export interface GroupSummary {
-  id: string;
-  code: string;
-  name: string;
-  memberType: "participant" | "mentor";
-}
+export const DEPARTMENT_LABEL: Record<Department, string> = {
+  GROUP: "ฝ่ายกลุ่ม",
+  ACTIVITY: "ฝ่ายกิจกรรม",
+  WELFARE: "ฝ่ายสวัสดิการ",
+  NURSE: "ฝ่ายพยาบาล",
+  ACADEMIC: "ฝ่ายวิชาการ",
+  ORGANIZER: "ทีมจัดค่าย",
+};
 
-export interface Profile {
-  user: User;
-  participant: Participant | null;
-  staffRoles: StaffRole[];
-  group: GroupSummary | null;
-}
+export const PRESENCE_LABEL: Record<PresenceStatus, string> = {
+  in_camp: "อยู่ในค่าย",
+  temporarily_out: "ออกชั่วคราว",
+  left_camp: "ออกจากค่ายแล้ว",
+  not_arrived: "ยังไม่มา",
+};
 
-export interface Group {
-  id: string;
-  code: string;
-  name: string;
-  color: string;
-  description: string;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export const SPECIAL_STATUS_LABEL: Record<SpecialStatus, string> = {
+  draft: "ฉบับร่าง",
+  open: "เปิดอยู่",
+  closed: "ปิดแล้ว",
+};
 
-export interface GroupMember {
-  userId: string;
-  memberType: "participant" | "mentor";
-  role: UserRole;
-  displayName: string;
-  pictureUrl: string;
-  nickname: string;
-}
+export const TAG_LABEL: Record<DirectoryTag, string> = {
+  halal: "อิสลาม (ฮาลาล)",
+  vegetarian: "มังสวิรัติ",
+  seafood_allergy: "แพ้กุ้ง/อาหารทะเล",
+  nut_allergy: "แพ้ถั่ว",
+  food_allergy: "แพ้อาหาร",
+  medical_condition: "โรคประจำตัว",
+  drug_allergy: "แพ้ยา",
+};
 
-export interface GroupDetail {
-  group: Group;
-  participants: GroupMember[];
-  mentors: GroupMember[];
-}
-
-export interface ScoreboardEntry {
-  id: string;
-  code: string;
-  name: string;
-  color: string;
-  totalScore: number;
-  rank: number;
-}
-
-export interface BuddyMember {
-  userId: string;
-  role: UserRole;
-  displayName: string;
-  pictureUrl: string;
-  nickname: string;
-}
-
-export interface BuddyGroup {
-  generationId: string;
-  scope: "participant" | "staff";
-  members: BuddyMember[];
-}
-
-export interface Activity {
-  id: string;
-  name: string;
-  description: string;
-  location: string;
-  startsAt: string;
-  endsAt: string;
-  status: "draft" | "published" | "cancelled";
-  createdBy: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Announcement {
-  id: string;
-  title: string;
-  message: string;
-  audience: "all" | "participants" | "staff" | "group";
-  targetGroupId: string | null;
-  deliveryStatus: "pending" | "sent" | "failed";
-  deliveryError: string;
-  createdBy: string;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface RegistrationInput {
-  firstName: string;
-  lastName: string;
-  nickname: string;
-  phone: string;
-  faculty: string;
-  academicYear: number;
-  dietaryRequirements: string;
-  medicalNotes: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-}
-
-export interface AdminGroup extends Group {
-  participantCount: number;
-  mentorCount: number;
-}
-
-export interface AdminUser {
-  id: string;
-  displayName: string;
-  pictureUrl: string;
-  role: UserRole;
-  isActive: boolean;
-  nickname: string;
-  fullName: string;
-  isRegisteredParticipant: boolean;
-  isEligibleMentor: boolean;
-  groupId: string | null;
-  groupCode: string;
-  groupName: string;
-  memberType: "participant" | "mentor" | "";
-}
-
-export interface ScoreEventView {
-  id: string;
-  groupId: string;
-  groupCode: string;
-  groupName: string;
-  points: number;
-  reason: string;
-  activityId: string | null;
-  activityName: string;
-  createdBy: string;
-  createdByName: string;
-  reversalOf: string | null;
-  createdAt: string;
-}
-
-export interface BuddyGeneration {
-  generationId: string;
-  scope: "participant" | "staff";
-  createdAt: string;
-  generatedByName: string;
-  groups: Array<{
-    buddyGroupId: string;
-    members: BuddyMember[];
-  }>;
-}
-
-export interface LoginResult {
-  expiresAt: string;
-  user: User;
-}
+export const DIET_LABEL: Record<string, string> = {
+  none: "ไม่มีข้อจำกัด",
+  halal: "ฮาลาล",
+  vegetarian: "มังสวิรัติ",
+  jay: "เจ",
+};

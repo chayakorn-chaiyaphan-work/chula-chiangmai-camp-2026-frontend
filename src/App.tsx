@@ -1,51 +1,159 @@
 import { lazy, Suspense } from "react";
+import type { ComponentType } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { AdminGuard, AuthGate, RegistrationGuard } from "./auth/AuthGate";
+import { AuthGate, LinkGuard, RoleGuard, RoleHome } from "./auth/AuthGate";
 import { LoadingState } from "./components/ui";
-import { AdminShell } from "./layouts/AdminShell";
-import { AppShell } from "./layouts/AppShell";
+import { Shell } from "./layouts/Shell";
 
-const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
-const RegistrationPage = lazy(() => import("./pages/RegistrationPage").then((module) => ({ default: module.RegistrationPage })));
-const GroupPage = lazy(() => import("./pages/GroupPage").then((module) => ({ default: module.GroupPage })));
-const ScoreboardPage = lazy(() => import("./pages/ScoreboardPage").then((module) => ({ default: module.ScoreboardPage })));
-const BuddyPage = lazy(() => import("./pages/BuddyPage").then((module) => ({ default: module.BuddyPage })));
-const ActivitiesPage = lazy(() => import("./pages/ActivitiesPage").then((module) => ({ default: module.ActivitiesPage })));
-const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
-const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })));
-const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage").then((module) => ({ default: module.AdminDashboardPage })));
-const AdminGroupsPage = lazy(() => import("./pages/admin/AdminGroupsPage").then((module) => ({ default: module.AdminGroupsPage })));
-const AdminScoresPage = lazy(() => import("./pages/admin/AdminScoresPage").then((module) => ({ default: module.AdminScoresPage })));
-const AdminBuddyPage = lazy(() => import("./pages/admin/AdminBuddyPage").then((module) => ({ default: module.AdminBuddyPage })));
-const AdminActivitiesPage = lazy(() => import("./pages/admin/AdminActivitiesPage").then((module) => ({ default: module.AdminActivitiesPage })));
-const AdminAnnouncementsPage = lazy(() => import("./pages/admin/AdminAnnouncementsPage").then((module) => ({ default: module.AdminAnnouncementsPage })));
+/** Lazy-load a named export so each role only downloads its own pages. */
+function page<M extends Record<string, unknown>>(loader: () => Promise<M>, name: keyof M) {
+  return lazy(async () => ({ default: (await loader())[name] as ComponentType }));
+}
+function pageWith<M extends Record<string, unknown>, P extends object>(loader: () => Promise<M>, name: keyof M, props: P) {
+  return lazy(async () => {
+    const C = (await loader())[name] as ComponentType<P>;
+    return { default: () => <C {...props} /> };
+  });
+}
+
+const participant = () => import("./pages/participant/index");
+const staff = () => import("./pages/staff/index");
+const shared = () => import("./pages/shared/index");
+const admin = () => import("./pages/admin/index");
+
+const LinkPage = page(() => import("./pages/link/LinkPage"), "LinkPage");
+const NotFoundPage = page(() => import("./pages/NotFoundPage"), "NotFoundPage");
+
+const HomePage = page(participant, "HomePage");
+const SpecialPage = page(participant, "SpecialPage");
+const SubmitEvidencePage = page(participant, "SubmitEvidencePage");
+const ScoreboardPage = page(participant, "ScoreboardPage");
+const GroupPage = page(participant, "GroupPage");
+const FriendPage = page(participant, "FriendPage");
+const MePage = page(participant, "MePage");
+const EmergencyPage = page(participant, "EmergencyPage");
+
+const StaffHomePage = page(staff, "StaffHomePage");
+const MyGroupPage = page(staff, "MyGroupPage");
+const StaffMePage = page(staff, "StaffMePage");
+const StaffSchedule = pageWith(shared, "SchedulePage", { admin: false });
+const StaffPresence = pageWith(shared, "PresencePage", { admin: false });
+const StaffDirectory = pageWith(shared, "DirectoryPage", { admin: false });
+const ParticipantDetailPage = page(shared, "ParticipantDetailPage");
+const StaffDetailPage = page(shared, "StaffDetailPage");
+const StaffSpecial = pageWith(shared, "SpecialManagePage", { admin: false });
+const StaffSpecialForm = pageWith(shared, "SpecialFormPage", { admin: false });
+
+const AdminHomePage = page(admin, "AdminHomePage");
+const AdminGroupsPage = page(admin, "AdminGroupsPage");
+const ManagePage = page(admin, "ManagePage");
+const EvidenceQueuePage = page(admin, "EvidenceQueuePage");
+const EvidenceReviewPage = page(admin, "EvidenceReviewPage");
+const CheckinPage = page(admin, "CheckinPage");
+const ScoreGivePage = page(admin, "ScoreGivePage");
+const ScoreHistoryPage = page(admin, "ScoreHistoryPage");
+const ScoreAdjustPage = page(admin, "ScoreAdjustPage");
+const FacultyPage = page(admin, "FacultyPage");
+const FacultyEditPage = page(admin, "FacultyEditPage");
+const MainActivityFormPage = page(admin, "MainActivityFormPage");
+const AnnouncementsPage = page(admin, "AnnouncementsPage");
+const AnnouncementFormPage = page(admin, "AnnouncementFormPage");
+const PeoplePage = page(admin, "PeoplePage");
+const GroupDetailPage = page(admin, "GroupDetailPage");
+const ImportPage = page(admin, "ImportPage");
+const AccountsPage = page(admin, "AccountsPage");
+const AccountEditPage = page(admin, "AccountEditPage");
+const ParticipantEdit = pageWith(admin, "PersonEditPage", { kind: "participant" });
+const StaffEdit = pageWith(admin, "PersonEditPage", { kind: "staff" });
+const ReportsPage = page(admin, "ReportsPage");
+const ViewAsPage = page(admin, "ViewAsPage");
+const AuditPage = page(admin, "AuditPage");
+const SettingsPage = page(admin, "SettingsPage");
+const CloseCampPage = page(admin, "CloseCampPage");
+const AdminSchedule = pageWith(shared, "SchedulePage", { admin: true });
+const AdminPresence = pageWith(shared, "PresencePage", { admin: true });
+const AdminDirectory = pageWith(shared, "DirectoryPage", { admin: true });
+const AdminSpecial = pageWith(shared, "SpecialManagePage", { admin: true });
+const AdminSpecialForm = pageWith(shared, "SpecialFormPage", { admin: true });
 
 export default function App() {
   return (
     <AuthGate>
-      <Suspense fallback={<LoadingState label="Opening page" />}>
-        <Routes>
-          <Route element={<RegistrationGuard><AppShell /></RegistrationGuard>}>
-            <Route index element={<Navigate to="/home" replace />} />
-            <Route path="home" element={<HomePage />} />
-            <Route path="register" element={<RegistrationPage />} />
-            <Route path="group" element={<GroupPage />} />
-            <Route path="scoreboard" element={<ScoreboardPage />} />
-            <Route path="buddy" element={<BuddyPage />} />
-            <Route path="activities" element={<ActivitiesPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-          </Route>
-          <Route path="admin" element={<AdminGuard><AdminShell /></AdminGuard>}>
-            <Route index element={<AdminDashboardPage />} />
-            <Route path="groups" element={<AdminGroupsPage />} />
-            <Route path="scores" element={<AdminScoresPage />} />
-            <Route path="buddy" element={<AdminBuddyPage />} />
-            <Route path="activities" element={<AdminActivitiesPage />} />
-            <Route path="announcements" element={<AdminAnnouncementsPage />} />
-          </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
+      <LinkGuard>
+        <Suspense fallback={<LoadingState label="กำลังเปิดหน้า…" />}>
+          <Routes>
+            <Route index element={<RoleHome />} />
+            <Route path="link" element={<LinkPage />} />
+
+            {/* ลูกค่าย */}
+            <Route element={<RoleGuard allow={["participant"]}><Shell /></RoleGuard>}>
+              <Route path="home" element={<HomePage />} />
+              <Route path="special" element={<SpecialPage />} />
+              <Route path="special/:id/submit" element={<SubmitEvidencePage />} />
+              <Route path="scoreboard" element={<ScoreboardPage />} />
+              <Route path="group" element={<GroupPage />} />
+              <Route path="group/friends/:userId" element={<FriendPage />} />
+              <Route path="me" element={<MePage />} />
+              <Route path="emergency" element={<EmergencyPage />} />
+            </Route>
+
+            {/* พี่กลุ่ม + พี่กิจกรรม */}
+            <Route path="staff" element={<RoleGuard allow={["mentor", "activity"]}><Shell /></RoleGuard>}>
+              <Route index element={<StaffHomePage />} />
+              <Route path="schedule" element={<StaffSchedule />} />
+              <Route path="my-group" element={<MyGroupPage />} />
+              <Route path="participants/:id" element={<ParticipantDetailPage />} />
+              <Route path="staff/:id" element={<StaffDetailPage />} />
+              <Route path="status" element={<StaffPresence />} />
+              <Route path="directory" element={<StaffDirectory />} />
+              <Route path="me" element={<StaffMePage />} />
+              <Route path="special" element={<RoleGuard allow={["activity"]}><StaffSpecial /></RoleGuard>} />
+              <Route path="special/new" element={<RoleGuard allow={["activity"]}><StaffSpecialForm /></RoleGuard>} />
+              <Route path="special/:id/edit" element={<RoleGuard allow={["activity"]}><StaffSpecialForm /></RoleGuard>} />
+            </Route>
+
+            {/* Admin */}
+            <Route path="admin" element={<RoleGuard allow={["admin"]}><Shell /></RoleGuard>}>
+              <Route index element={<AdminHomePage />} />
+              <Route path="schedule" element={<AdminSchedule />} />
+              <Route path="groups" element={<AdminGroupsPage />} />
+              <Route path="groups/:id" element={<GroupDetailPage />} />
+              <Route path="manage" element={<ManagePage />} />
+              <Route path="evidence" element={<EvidenceQueuePage />} />
+              <Route path="evidence/:id" element={<EvidenceReviewPage />} />
+              <Route path="checkin" element={<CheckinPage />} />
+              <Route path="status" element={<AdminPresence />} />
+              <Route path="scores" element={<Navigate to="/admin/scores/new" replace />} />
+              <Route path="scores/new" element={<ScoreGivePage />} />
+              <Route path="scores/history" element={<ScoreHistoryPage />} />
+              <Route path="scores/adjust" element={<ScoreAdjustPage />} />
+              <Route path="faculty" element={<FacultyPage />} />
+              <Route path="faculty/:participantId" element={<FacultyEditPage />} />
+              <Route path="activities" element={<AdminSpecial />} />
+              <Route path="activities/special/new" element={<AdminSpecialForm />} />
+              <Route path="activities/special/:id" element={<AdminSpecialForm />} />
+              <Route path="activities/main/new" element={<MainActivityFormPage />} />
+              <Route path="activities/main/:id" element={<MainActivityFormPage />} />
+              <Route path="announcements" element={<AnnouncementsPage />} />
+              <Route path="announcements/new" element={<AnnouncementFormPage />} />
+              <Route path="people" element={<PeoplePage />} />
+              <Route path="import" element={<ImportPage />} />
+              <Route path="accounts" element={<AccountsPage />} />
+              <Route path="accounts/:userId" element={<AccountEditPage />} />
+              <Route path="directory" element={<AdminDirectory />} />
+              <Route path="participants/:id/edit" element={<ParticipantEdit />} />
+              <Route path="staff/:id/edit" element={<StaffEdit />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="view-as" element={<ViewAsPage />} />
+              <Route path="audit" element={<AuditPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="close" element={<CloseCampPage />} />
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </LinkGuard>
     </AuthGate>
   );
 }
