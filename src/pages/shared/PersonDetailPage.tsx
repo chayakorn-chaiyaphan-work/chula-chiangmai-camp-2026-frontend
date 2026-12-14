@@ -1,15 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { Lock, Phone } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
 import type { PersonalInfo } from "../../api/types";
 import { Async, Avatar, KeyValues, Note, SectionTitle } from "../../components/ui";
-import { Page } from "../../layouts/Shell";
+import { Page, useShell } from "../../layouts/Shell";
 
 function tel(phone?: string) {
   if (!phone) return "-";
   return <a className="accent-text" href={`tel:${phone.replace(/[^\d+]/g, "")}`} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><Phone size={14} aria-hidden="true" />{phone}</a>;
+}
+
+function ViewNote() {
+  const admin = useShell().role === "admin";
+  return <Note icon={<Lock size={16} />}>{admin ? "การเปิดดูเบอร์และข้อมูลสุขภาพถูกบันทึกในบันทึกการเข้าดู" : "ดูได้อย่างเดียว แก้ไขข้อมูลได้ที่ทีมจัดค่าย"}</Note>;
+}
+
+function AdminEdit({ to }: { to: string }) {
+  const admin = useShell().role === "admin";
+  return admin ? <Link className="button button--primary" to={to}>แก้ไขข้อมูล</Link> : null;
 }
 
 function HealthAndContact({ info }: { info: PersonalInfo }) {
@@ -29,7 +39,7 @@ export function ParticipantDetailPage() {
   const query = useQuery({ queryKey: ["directory", "participant", id], queryFn: ({ signal }) => endpoints.participantDetail(id, signal) });
   return (
     <Page title="ข้อมูลน้อง" back>
-      <Note icon={<Lock size={16} />}>ดูได้อย่างเดียว แก้ไขข้อมูลได้ที่ทีมจัดค่าย</Note>
+      <ViewNote />
       <Async query={query}>
         {(p) => (
           <>
@@ -42,6 +52,7 @@ export function ParticipantDetailPage() {
             </div>
             {p.presence?.status && <Note>สถานะ: {PRESENCE_LABEL[p.presence.status]}{p.presence.note ? ` · ${p.presence.note}` : ""}</Note>}
             <HealthAndContact info={p} />
+            <AdminEdit to={`/admin/participants/${id}/edit`} />
           </>
         )}
       </Async>
@@ -55,7 +66,7 @@ export function StaffDetailPage() {
   const query = useQuery({ queryKey: ["directory", "staff", id], queryFn: ({ signal }) => endpoints.staffDetail(id, signal) });
   return (
     <Page title="ข้อมูล Staff" back>
-      <Note icon={<Lock size={16} />}>ดูได้อย่างเดียว แก้ไขข้อมูลได้ที่ทีมจัดค่าย</Note>
+      <ViewNote />
       <Async query={query}>
         {(s) => (
           <>
@@ -68,6 +79,7 @@ export function StaffDetailPage() {
             </div>
             <KeyValues items={[["ฝ่าย", (s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")], ["กลุ่มที่ดูแล", s.group?.name], ["คณะ / ชั้นปี", [s.faculty, s.academicYear && `ปี ${s.academicYear}`].filter(Boolean).join(" ")]]} />
             <HealthAndContact info={s} />
+            <AdminEdit to={`/admin/staff/${id}/edit`} />
           </>
         )}
       </Async>

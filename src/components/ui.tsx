@@ -3,7 +3,7 @@ import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, Refr
 import qrcode from "qrcode-generator";
 import { useEffect, useId, useMemo } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { errorMessage } from "../api/errors";
 import { initials } from "../lib/format";
 
@@ -94,7 +94,7 @@ export function Row({ title, sub, lead, trail, to, onClick, chevron, muted }: Ro
     </>
   );
   const cls = clsx("row", muted && "row--muted");
-  if (to) return <Link className={cls} to={to}>{inner}</Link>;
+  if (to) return <NavLink end className={({ isActive }) => clsx(cls, isActive && "row--active")} to={to}>{inner}</NavLink>;
   if (onClick) return <button type="button" className={cls} onClick={onClick}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
 }

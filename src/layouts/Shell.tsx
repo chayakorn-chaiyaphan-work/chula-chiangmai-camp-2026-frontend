@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { CalendarDays, ClipboardCheck, House, Phone, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound } from "lucide-react";
-import { createContext, useContext, useState } from "react";
+import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, Phone, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
+import { createContext, Suspense, useContext, useState } from "react";
 import type { ReactNode } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { endpoints } from "../api/endpoints";
 import { errorMessage } from "../api/errors";
 import { resolveRole, type AppRole } from "../auth/role";
 import { useMe, useSession } from "../auth/SessionProvider";
-import { Avatar, Button, Note, Sheet, TopBar } from "../components/ui";
+import { Avatar, Button, LoadingState, Note, Sheet, TopBar } from "../components/ui";
+import { useIsDesktop } from "../lib/media";
 
 interface Tab { to: string; label: string; icon: typeof House; end?: boolean }
 
@@ -42,7 +43,25 @@ const TABS: Record<AppRole, Tab[]> = {
   ],
 };
 
-const ShellContext = createContext<{ role: AppRole; openEmergency: () => void }>({ role: "participant", openEmergency: () => undefined });
+/** Desktop sidebar for admin (Figma "v3 · Desktop · Admin"). `match` = path prefixes that keep the item highlighted. */
+const DESK_NAV: Array<{ to: string; label: string; icon: typeof House; match: string[]; end?: boolean }> = [
+  { to: "/admin", label: "หน้าหลัก", icon: House, match: [], end: true },
+  { to: "/admin/checkin", label: "เช็คชื่อ", icon: CircleCheck, match: ["/admin/checkin"] },
+  { to: "/admin/status", label: "สถานะในค่าย", icon: MapPin, match: ["/admin/status"] },
+  { to: "/admin/scores/new", label: "คะแนนกลุ่ม", icon: Trophy, match: ["/admin/scores"] },
+  { to: "/admin/evidence", label: "ตรวจหลักฐาน", icon: ClipboardCheck, match: ["/admin/evidence"] },
+  { to: "/admin/faculty", label: "ผลคณะ", icon: Hourglass, match: ["/admin/faculty"] },
+  { to: "/admin/schedule", label: "ตาราง & กิจกรรม", icon: CalendarDays, match: ["/admin/schedule", "/admin/activities"] },
+  { to: "/admin/announcements", label: "ประกาศ", icon: Bell, match: ["/admin/announcements"] },
+  { to: "/admin/directory", label: "รายชื่อทั้งค่าย", icon: UsersRound, match: ["/admin/directory", "/admin/participants", "/admin/staff"] },
+  { to: "/admin/people", label: "คนและกลุ่ม", icon: HeartHandshake, match: ["/admin/people", "/admin/groups", "/admin/import"] },
+  { to: "/admin/manage", label: "จัดการระบบ", icon: Settings, match: ["/admin/manage", "/admin/accounts", "/admin/reports", "/admin/view-as", "/admin/audit", "/admin/settings", "/admin/close"] },
+];
+
+const ShellContext = createContext<{ role: AppRole; openEmergency: () => void; desk: boolean }>({ role: "participant", openEmergency: () => undefined, desk: false });
+
+/** Set by <Split> around the right-hand pane: pages rendered inside it draw as a pane, not a full page. */
+const PaneContext = createContext<{ closeTo?: string } | null>(null);
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useShell() {
@@ -52,9 +71,17 @@ export function useShell() {
 export function Shell() {
   const me = useMe();
   const role = resolveRole(me);
+  const isDesktop = useIsDesktop();
   const [emergency, setEmergency] = useState(false);
+  if (role === "admin" && isDesktop) {
+    return (
+      <ShellContext.Provider value={{ role, openEmergency: () => undefined, desk: true }}>
+        <DeskShell />
+      </ShellContext.Provider>
+    );
+  }
   return (
-    <ShellContext.Provider value={{ role, openEmergency: () => setEmergency(true) }}>
+    <ShellContext.Provider value={{ role, openEmergency: () => setEmergency(true), desk: false }}>
       <div className="app">
         <ViewAsBar />
         <Outlet />
@@ -72,10 +99,104 @@ export function Shell() {
   );
 }
 
-/** Page frame: top bar + main content. Shows the SOS button on participant pages. */
-export function Page({ title, back, action, children }: { title: string; back?: boolean | string; action?: ReactNode; children: ReactNode }) {
-  const { role, openEmergency } = useShell();
+function DeskShell() {
   const me = useMe();
+  const { logout } = useSession();
+  const { pathname } = useLocation();
+  const name = me.staff?.profile?.nickname ? `พี่${me.staff.profile.nickname}` : me.user?.displayName ?? "Admin";
+  const isActive = (item: (typeof DESK_NAV)[number]) => (item.end ? pathname === item.to || pathname === `${item.to}/` : item.match.some((p) => pathname === p || pathname.startsWith(`${p}/`)));
+  return (
+    <div className="desk">
+      <aside className="desk__side">
+        <div className="desk__brand"><strong>CUCM 26</strong><span>ค่ายจุฬาฯ-เชียงใหม่ · Admin</span></div>
+        <nav className="desk__nav" aria-label="เมนูหลัก">
+          {DESK_NAV.map((item) => {
+            const active = isActive(item);
+            const Icon = item.icon;
+            return (
+              <Link key={item.to} to={item.to} className={clsx("desk__link", active && "is-active")} aria-current={active ? "page" : undefined}>
+                <Icon size={20} aria-hidden="true" /><span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="desk__me">
+          <Avatar src={me.user?.pictureUrl} name={name} tone="pink" />
+          <div><strong>{name}</strong><span>ทีมจัดค่าย · admin</span></div>
+          <button type="button" onClick={() => void logout()} aria-label="ออกจากระบบ" title="ออกจากระบบ"><LogOut size={18} aria-hidden="true" /></button>
+        </div>
+      </aside>
+      <div className="desk__content">
+        <ViewAsBar />
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Desktop list + detail. On desktop the list stays on the left and `detail` (selected item) or `aside`
+ * (default pane, e.g. a compose form) shows on the right. On mobile only one page shows: detail, else list.
+ */
+export function Split({ list, detail, aside, empty, closeTo }: { list: ReactNode; detail?: ReactNode; aside?: ReactNode; empty?: string; closeTo?: string }) {
+  const { desk } = useShell();
+  if (!desk) return <>{detail ?? list}</>;
+  const pane = detail ?? aside;
+  return (
+    <div className="desk-split">
+      <div className="desk-split__list"><Suspense fallback={<LoadingState />}>{list}</Suspense></div>
+      <aside className="desk-split__pane">
+        <PaneContext.Provider value={{ closeTo: detail ? closeTo : undefined }}>
+          <Suspense fallback={<div className="pane"><LoadingState /></div>}>
+            {pane ?? <div className="pane pane--empty"><p>{empty ?? "เลือกรายการทางซ้ายเพื่อดูรายละเอียด"}</p></div>}
+          </Suspense>
+        </PaneContext.Provider>
+      </aside>
+    </div>
+  );
+}
+
+function DeskBack({ back }: { back: boolean | string }) {
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="topbar__back" aria-label="ย้อนกลับ" onClick={() => (typeof back === "string" ? navigate(back) : navigate(-1))}>
+      <ChevronLeft size={22} />
+    </button>
+  );
+}
+
+/** Page frame: top bar + main content (mobile), header + wide main (admin desktop), or a side pane inside <Split>. */
+export function Page({ title, subtitle, back, action, children }: { title: string; subtitle?: ReactNode; back?: boolean | string; action?: ReactNode; children: ReactNode }) {
+  const { role, openEmergency, desk } = useShell();
+  const pane = useContext(PaneContext);
+  const me = useMe();
+  const { pathname } = useLocation();
+  // On desktop the sidebar replaces "back" for top-level admin pages; detail/edit pages keep it.
+  const deskBack = back && !DESK_NAV.some((i) => i.to === pathname || i.match.includes(pathname)) && !["/admin/groups", "/admin/accounts", "/admin/scores/history", "/admin/scores/adjust", "/admin/import", "/admin/reports", "/admin/view-as", "/admin/audit", "/admin/settings", "/admin/close"].includes(pathname);
+  if (pane) {
+    return (
+      <section className="pane" aria-label={title}>
+        <header className="pane__head">
+          <h2>{title}</h2>
+          {action}
+          {pane.closeTo && <Link to={pane.closeTo} className="topbar__back" aria-label="ปิด"><X size={20} /></Link>}
+        </header>
+        {children}
+      </section>
+    );
+  }
+  if (desk) {
+    return (
+      <>
+        <header className="desk-head">
+          {deskBack && <DeskBack back={back} />}
+          <div className="desk-head__title"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
+          {action}
+        </header>
+        <main className="desk-main">{children}</main>
+      </>
+    );
+  }
   const sos = role === "participant" && me.features?.emergencyButton !== false;
   return (
     <>
@@ -86,7 +207,10 @@ export function Page({ title, back, action, children }: { title: string; back?: 
           <button type="button" className="sos-button" onClick={openEmergency}><PhoneCall size={16} aria-hidden="true" /> ฉุกเฉิน</button>
         ) : undefined)}
       />
-      <main className="app__main">{children}</main>
+      <main className="app__main">
+        {subtitle && <p className="muted" style={{ fontSize: 13 }}>{subtitle}</p>}
+        {children}
+      </main>
     </>
   );
 }

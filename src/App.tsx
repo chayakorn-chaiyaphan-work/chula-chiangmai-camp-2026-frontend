@@ -1,9 +1,9 @@
 import { lazy, Suspense } from "react";
 import type { ComponentType } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { AuthGate, LinkGuard, RoleGuard, RoleHome } from "./auth/AuthGate";
 import { LoadingState } from "./components/ui";
-import { Shell } from "./layouts/Shell";
+import { Shell, Split } from "./layouts/Shell";
 
 /** Lazy-load a named export so each role only downloads its own pages. */
 function page<M extends Record<string, unknown>>(loader: () => Promise<M>, name: keyof M) {
@@ -76,6 +76,32 @@ const AdminDirectory = pageWith(shared, "DirectoryPage", { admin: true });
 const AdminSpecial = pageWith(shared, "SpecialManagePage", { admin: true });
 const AdminSpecialForm = pageWith(shared, "SpecialFormPage", { admin: true });
 
+// Admin desktop (≥1024px): list on the left, selected item / default pane on the right. Mobile shows one page.
+function EvidenceRoute() {
+  const { id } = useParams();
+  return <Split list={<EvidenceQueuePage />} detail={id ? <EvidenceReviewPage /> : undefined} closeTo="/admin/evidence" empty="เลือกหลักฐานทางซ้ายเพื่อตรวจ" />;
+}
+function FacultyRoute() {
+  const { participantId } = useParams();
+  return <Split list={<FacultyPage />} detail={participantId ? <FacultyEditPage /> : undefined} closeTo="/admin/faculty" empty="เลือกน้องทางซ้ายเพื่อแก้ผลคณะ" />;
+}
+function GroupsRoute() {
+  const { id } = useParams();
+  return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage /> : undefined} closeTo="/admin/groups" empty="เลือกกลุ่มทางซ้ายเพื่อดูรายละเอียด" />;
+}
+function AccountsRoute() {
+  const { userId } = useParams();
+  return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" empty="เลือกบัญชีทางซ้ายเพื่อแก้ไขสิทธิ์" />;
+}
+function DirectoryRoute() {
+  const { kind, id } = useParams();
+  const detail = id ? (kind === "staff" ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined;
+  return <Split list={<AdminDirectory />} detail={detail} closeTo="/admin/directory" empty="เลือกชื่อทางซ้ายเพื่อดูข้อมูล เบอร์ และสุขภาพ" />;
+}
+const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} aside={<AnnouncementFormPage />} closeTo="/admin/announcements" />;
+const PeopleRoute = () => <Split list={<PeoplePage />} aside={<ImportPage />} />;
+const ScoresRoute = () => <Split list={<ScoreGivePage />} aside={<ScoreHistoryPage />} />;
+
 export default function App() {
   return (
     <AuthGate>
@@ -116,31 +142,27 @@ export default function App() {
             <Route path="admin" element={<RoleGuard allow={["admin"]}><Shell /></RoleGuard>}>
               <Route index element={<AdminHomePage />} />
               <Route path="schedule" element={<AdminSchedule />} />
-              <Route path="groups" element={<AdminGroupsPage />} />
-              <Route path="groups/:id" element={<GroupDetailPage />} />
+              <Route path="groups/:id?" element={<GroupsRoute />} />
               <Route path="manage" element={<ManagePage />} />
-              <Route path="evidence" element={<EvidenceQueuePage />} />
-              <Route path="evidence/:id" element={<EvidenceReviewPage />} />
+              <Route path="evidence/:id?" element={<EvidenceRoute />} />
               <Route path="checkin" element={<CheckinPage />} />
               <Route path="status" element={<AdminPresence />} />
               <Route path="scores" element={<Navigate to="/admin/scores/new" replace />} />
-              <Route path="scores/new" element={<ScoreGivePage />} />
+              <Route path="scores/new" element={<ScoresRoute />} />
               <Route path="scores/history" element={<ScoreHistoryPage />} />
               <Route path="scores/adjust" element={<ScoreAdjustPage />} />
-              <Route path="faculty" element={<FacultyPage />} />
-              <Route path="faculty/:participantId" element={<FacultyEditPage />} />
+              <Route path="faculty/:participantId?" element={<FacultyRoute />} />
               <Route path="activities" element={<AdminSpecial />} />
               <Route path="activities/special/new" element={<AdminSpecialForm />} />
               <Route path="activities/special/:id" element={<AdminSpecialForm />} />
               <Route path="activities/main/new" element={<MainActivityFormPage />} />
               <Route path="activities/main/:id" element={<MainActivityFormPage />} />
-              <Route path="announcements" element={<AnnouncementsPage />} />
-              <Route path="announcements/new" element={<AnnouncementFormPage />} />
-              <Route path="people" element={<PeoplePage />} />
+              <Route path="announcements" element={<AnnouncementsRoute />} />
+              <Route path="announcements/new" element={<AnnouncementsRoute compose />} />
+              <Route path="people" element={<PeopleRoute />} />
               <Route path="import" element={<ImportPage />} />
-              <Route path="accounts" element={<AccountsPage />} />
-              <Route path="accounts/:userId" element={<AccountEditPage />} />
-              <Route path="directory" element={<AdminDirectory />} />
+              <Route path="accounts/:userId?" element={<AccountsRoute />} />
+              <Route path="directory/:kind?/:id?" element={<DirectoryRoute />} />
               <Route path="participants/:id/edit" element={<ParticipantEdit />} />
               <Route path="staff/:id/edit" element={<StaffEdit />} />
               <Route path="reports" element={<ReportsPage />} />
