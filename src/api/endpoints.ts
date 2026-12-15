@@ -102,7 +102,7 @@ export const endpoints = {
       form.set("file", file);
       return api.post<ImportPreview>("/admin/imports/preview", form);
     },
-    importCommit: (id: string, generateCodes: boolean) => api.post<{ created?: number; updated?: number; skipped?: number }>(`/admin/imports/${encodeURIComponent(id)}/commit`, { generateCodes }),
+    importCommit: (id: string, generateCodes: boolean) => api.post<{ imported?: number; created?: number; updated?: number; skipped?: number }>(`/admin/imports/${encodeURIComponent(id)}/commit`, { generateCodes }),
 
     users: (params: { type?: SubjectType; department?: Department; filter?: "all" | "admin" | "unlinked" | "suspended"; q?: string }, signal?: Sig) => api.get<AdminUser[]>(`/admin/users${qs(params)}`, signal),
     createStaff: (input: StaffInput) => api.post<void>("/admin/users", input),

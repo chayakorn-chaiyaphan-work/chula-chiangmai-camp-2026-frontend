@@ -161,7 +161,7 @@ export function ImportPage() {
           )}
           {commit.error && <Alert>{errorMessage(commit.error)}</Alert>}
           {commit.data ? (
-            <Alert ok>นำเข้าแล้ว · ใหม่ {commit.data.created ?? 0} · อัปเดต {commit.data.updated ?? 0} · ข้าม {commit.data.skipped ?? 0}</Alert>
+            commit.data.imported != null ? <Alert ok>นำเข้าแล้ว {commit.data.imported} รายการ</Alert> : <Alert ok>นำเข้าแล้ว · ใหม่ {commit.data.created ?? 0} · อัปเดต {commit.data.updated ?? 0} · ข้าม {commit.data.skipped ?? 0}</Alert>
           ) : (
             <Button loading={commit.isPending} disabled={!ok || readOnly} onClick={() => commit.mutate()}>นำเข้า {ok} แถว</Button>
           )}
@@ -171,4 +171,3 @@ export function ImportPage() {
     </Page>
   );
 }
-

@@ -13,11 +13,11 @@ import { isCompleteCode, normalizeCode } from "../../lib/code";
 
 const loadLiff = async () => (await import("@line/liff")).default;
 
-/** 4.4 / 4.4b — check in campers (CC-) or staff (ST-) by code or QR scan. */
+/** 4.4 / 4.4b — check in campers (N) or staff (P) by code or QR scan. */
 export function CheckinPage() {
   const [params, setParams] = useSearchParams();
   const type: SubjectType = params.get("type") === "staff" ? "staff" : "participant";
-  const prefix = type === "staff" ? ("ST" as const) : ("CC" as const);
+  const prefix = type === "staff" ? ("P" as const) : ("N" as const);
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const [code, setCode] = useState("");
@@ -61,7 +61,7 @@ export function CheckinPage() {
       if (result.value) {
         const next = normalizeCode(result.value, prefix);
         setCode(next);
-        if (next.startsWith(prefix)) checkin.mutate(next);
+        if (isCompleteCode(next, prefix)) checkin.mutate(next);
       }
     } catch (error) {
       setScanError(error instanceof Error ? error.message : "สแกนไม่สำเร็จ");
@@ -94,7 +94,7 @@ export function CheckinPage() {
           <input
             className="input input--code"
             aria-label={type === "staff" ? "รหัส staff" : "รหัสน้อง"}
-            placeholder={`${prefix}-XXXXX`}
+            placeholder={`${prefix}001`}
             value={code}
             onChange={(e) => { setCode(normalizeCode(e.target.value, prefix)); checkin.reset(); }}
             autoCapitalize="characters"

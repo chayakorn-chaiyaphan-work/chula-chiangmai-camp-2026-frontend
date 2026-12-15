@@ -18,7 +18,7 @@ export function LinkPage() {
   const [code, setCode] = useState("");
   const [preview, setPreview] = useState<LinkPreview | null>(null);
 
-  const check = useMutation({ mutationFn: (value: string) => endpoints.linkPreview(value), onSuccess: setPreview });
+  const check = useMutation({ mutationFn: (value: string) => endpoints.linkPreview(value), onSuccess: (data, value) => { setCode(value); setPreview(data); } });
   const confirm = useMutation({
     mutationFn: () => endpoints.linkConfirm(code),
     onSuccess: (me) => {
@@ -29,7 +29,7 @@ export function LinkPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (isCompleteCode(code)) check.mutate(code);
+    if (isCompleteCode(code, "N")) check.mutate(code);
   };
 
   const notFound = errorCode(check.error) === "CODE_NOT_FOUND";
@@ -59,7 +59,7 @@ export function LinkPage() {
       <h1 style={{ font: "600 24px/1.2 var(--font-heading)", marginTop: 12 }}>{notFound ? "ไม่พบข้อมูลนี้" : "ยืนยันตัวตนครั้งแรก"}</h1>
       <p className="muted">
         {notFound
-          ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น ตัว O กับเลข 0"
+          ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น N001"
           : "กรอกรหัสประจำตัวที่ได้รับตอนสมัครค่าย ระบบจะผูกบัญชี LINE นี้กับข้อมูลของน้อง ทำแค่ครั้งเดียว"}
       </p>
       <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
@@ -68,14 +68,14 @@ export function LinkPage() {
           className="input--code"
           value={code}
           onChange={(e) => { setCode(normalizeCode(e.target.value)); check.reset(); }}
-          placeholder="CC-XXXXX"
+          placeholder="N001"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
           inputMode="text"
           error={check.error && !notFound ? errorMessage(check.error) : undefined}
         />
-        <Button type="submit" icon={<KeyRound size={18} />} loading={check.isPending} disabled={!isCompleteCode(code)}>
+        <Button type="submit" icon={<KeyRound size={18} />} loading={check.isPending} disabled={!isCompleteCode(code, "N")}>
           {notFound ? "ลองอีกครั้ง" : "ตรวจสอบรหัส"}
         </Button>
       </form>

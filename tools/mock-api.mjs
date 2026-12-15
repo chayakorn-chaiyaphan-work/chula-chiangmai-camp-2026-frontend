@@ -22,7 +22,7 @@ const groupRef = (id) => groups.find((g) => g.id === id);
 
 const NICK = ["ต้นกล้า", "มายด์", "ข้าวหอม", "ภูมิ", "ใบเตย", "ปลื้ม", "ฟ้าใส", "ปัณณ์", "เอิร์น", "ข้าวปั้น", "อาลีฟ", "นูรีน", "แพรวา", "เจได", "ปาล์ม", "มินนี่", "ต้นข้าว", "ไอซ์"];
 const participants = NICK.map((nick, i) => ({
-  id: `p${i + 1}`, userId: `u-p${i + 1}`, camperCode: `CC-${"7K4Q2M3X8RH9T2WP5N7D".slice(i % 15, i % 15 + 5).replace(/[01IOL]/g, "Z")}`,
+  id: `p${i + 1}`, userId: `u-p${i + 1}`, camperCode: "N" + String(i + 1).padStart(3, "0"),
   firstName: `ชื่อ${i + 1}`, lastName: "ตัวอย่าง", nickname: nick, school: ["ยุพราชวิทยาลัย", "ดาราวิทยาลัย", "มงฟอร์ต", "วัฒโนทัยพายัพ"][i % 4], grade: `ม.${4 + (i % 3)}`,
   groupId: groups[i % 6].id, phone: `08${i}-000-0${String(i).padStart(3, "0")}`, emergencyContactName: "ผู้ปกครอง (ตัวอย่าง)", emergencyContactPhone: `09${i}-111-2222`,
   religion: i % 6 === 2 ? "อิสลาม" : "พุทธ", dietType: i % 6 === 2 ? "halal" : i % 7 === 3 ? "vegetarian" : "none",
@@ -31,7 +31,7 @@ const participants = NICK.map((nick, i) => ({
 }));
 const STAFF = [["ต้น", ["GROUP", "ACTIVITY"], "g1"], ["มิ้นท์", ["GROUP"], "g2"], ["บอส", ["GROUP"], "g3"], ["แพร", ["NURSE"], null], ["ภูมิ", ["GROUP"], "g4"], ["ฝ้าย", ["GROUP"], "g5"], ["โอม", ["WELFARE"], null], ["เจ", ["ORGANIZER"], null], ["ฟาร์", ["ACTIVITY"], null], ["แอดมิน", ["ORGANIZER"], null]];
 const staff = STAFF.map(([nick, departments, groupId], i) => ({
-  id: `s${i + 1}`, userId: `u-s${i + 1}`, staffCode: `ST-${"8M2KDR4K9PW2N6TJ7H3M".slice(i, i + 5)}`, firstName: `พี่${nick}`, lastName: "ตัวอย่าง", nickname: nick,
+  id: `s${i + 1}`, userId: `u-s${i + 1}`, staffCode: "P" + String(i + 1).padStart(3, "0"), firstName: `พี่${nick}`, lastName: "ตัวอย่าง", nickname: nick,
   faculty: ["วิศวะ", "อักษรฯ", "สถาปัตย์", "พยาบาล", "บัญชี"][i % 5], academicYear: 2 + (i % 3), departments, groupId,
   phone: `089-555-${String(1000 + i)}`, emergencyContactName: "ผู้ปกครอง (ตัวอย่าง)", emergencyContactPhone: `081-222-${String(3000 + i)}`,
   religion: i === 8 ? "อิสลาม" : "พุทธ", dietType: i === 8 ? "halal" : "none", foodAllergies: i === 1 ? "ถั่วลิสง" : "", medicalConditions: "", drugAllergies: "",
@@ -183,7 +183,7 @@ on("GET", "/me", ({ v }) => meOf(v));
 on("POST", "/link/preview", ({ body }) => {
   const p = participants.find((x) => x.camperCode === body.code);
   if (!p) fail(404, "CODE_NOT_FOUND");
-  return { firstName: p.firstName, lastName: p.lastName, nickname: p.nickname, school: `${p.school} ${p.grade}`, groupName: `${groupRef(p.groupId).name} · ${groupRef(p.groupId).code}`, maskedCode: `${p.camperCode.slice(0, 5)}•••` };
+  return { firstName: p.firstName, lastName: p.lastName, nickname: p.nickname, school: `${p.school} ${p.grade}`, groupName: `${groupRef(p.groupId).name} · ${groupRef(p.groupId).code}`, maskedCode: `N**${p.camperCode.slice(-1)}` };
 });
 on("POST", "/link/confirm", ({ v }) => ({ ...meOf({ ...v, linked: true }) }));
 
@@ -399,12 +399,12 @@ on("GET", "/admin/users", ({ v, url }) => {
     : participants.map((p) => ({ id: p.id, name: `น้อง${p.nickname} · ${p.firstName}`, role: "participant", departments: [], group: groupRef(p.groupId), lineLinked: Boolean(p.lineLinkedAt), lineDisplayName: null, suspended: false }));
   return list.filter((u) => match(u.name, q(url, "q")) && (!q(url, "department") || u.departments.includes(q(url, "department"))) && (filter === "all" || (filter === "admin" && u.role === "admin") || (filter === "unlinked" && !u.lineLinked) || (filter === "suspended" && u.suspended)));
 });
-on("POST", "/admin/users", ({ v, body }) => { needAdmin(v); staff.push({ id: nextId("s"), userId: nextId("u"), staffCode: "ST-NEW00", ...body, lastName: body.lastName ?? "", groupId: null, role: body.role ?? "staff", suspended: false, lineLinked: false, faculty: "", academicYear: 1, emergencyContactName: "", emergencyContactPhone: "", religion: "", dietType: "none", foodAllergies: "", medicalConditions: "", drugAllergies: "" }); }, 201);
+on("POST", "/admin/users", ({ v, body }) => { needAdmin(v); staff.push({ id: nextId("s"), userId: nextId("u"), staffCode: "P" + String(staff.length + 1).padStart(3, "0"), ...body, lastName: body.lastName ?? "", groupId: null, role: body.role ?? "staff", suspended: false, lineLinked: false, faculty: "", academicYear: 1, emergencyContactName: "", emergencyContactPhone: "", religion: "", dietType: "none", foodAllergies: "", medicalConditions: "", drugAllergies: "" }); }, 201);
 on("PATCH", "/admin/users/:id", ({ v, params, body }) => { needAdmin(v); const s = staff.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); Object.assign(s, body); });
 on("POST", "/admin/users/:id/unlink-line", ({ v, params }) => { needAdmin(v); const s = staff.find((x) => x.id === params.id); if (s) s.lineLinked = false; const p = participants.find((x) => x.id === params.id); if (p) p.lineLinkedAt = null; });
 on("GET", "/admin/participants/:id", ({ v, params }) => { needAdmin(v); return participantDetail(participants.find((p) => p.id === params.id) ?? fail(404, "NOT_FOUND"), true); });
 on("PATCH", "/admin/participants/:id", ({ v, params, body }) => { needAdmin(v); Object.assign(participants.find((p) => p.id === params.id) ?? fail(404, "NOT_FOUND"), body); });
-on("POST", "/admin/participants/:id/regenerate-code", ({ v, params }) => { needAdmin(v); const p = participants.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); p.camperCode = `CC-${Math.random().toString(36).slice(2, 7).toUpperCase().replace(/[01IOL]/g, "Z")}`; return { camperCode: p.camperCode }; });
+on("POST", "/admin/participants/:id/regenerate-code", ({ v, params }) => { needAdmin(v); const p = participants.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); p.camperCode = "N" + String(Math.max(...participants.map(x => Number(x.camperCode.slice(1)))) + 1).padStart(3, "0"); return { camperCode: p.camperCode }; });
 on("GET", "/admin/staff/:id", ({ v, params }) => { needAdmin(v); return staffDetail(staff.find((s) => s.id === params.id) ?? fail(404, "NOT_FOUND")); });
 on("PATCH", "/admin/staff/:id", ({ v, params, body }) => { needAdmin(v); Object.assign(staff.find((s) => s.id === params.id) ?? fail(404, "NOT_FOUND"), body); });
 on("POST", "/admin/view-as", ({ v, body }) => {
@@ -451,4 +451,3 @@ createServer(async (req, res) => {
     send(500, { error: { code: "INTERNAL", message: String(error) }, meta });
   }
 }).listen(8787, "127.0.0.1", () => console.log(`CUCM 26 mock API on http://127.0.0.1:8787 (role: ${process.env.MOCK_ROLE || "participant"})`));
-
