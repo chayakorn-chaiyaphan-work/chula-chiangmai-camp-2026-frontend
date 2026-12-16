@@ -576,7 +576,7 @@ components:
             message: { type: string }
             requestId: { type: string }
             details: { type: object, additionalProperties: { type: string }, description: "เช่น { retryAfterSeconds: '600' } หรือ field errors" }
-    Department: { type: string, enum: [GROUP, ACTIVITY, WELFARE, NURSE, ACADEMIC, ORGANIZER] }
+    Department: { type: string, enum: [GROUP, ACTIVITY, WELFARE, NURSE, ACADEMIC, ORGANIZER, REGISTRATION, CREATIVE, RECREATION, FUNDRAISING, PR, PRODUCTION, CEREMONY, VENUE, AV, CHAIR, MC, SECRETARY, TREASURER] }
     PresenceStatus: { type: string, enum: [not_arrived, in_camp, temporarily_out, left_camp] }
     SpecialStatus: { type: string, enum: [draft, open, closed] }
     DirectoryTag: { type: string, enum: [halal, vegetarian, seafood_allergy, nut_allergy, food_allergy, medical_condition, drug_allergy] }

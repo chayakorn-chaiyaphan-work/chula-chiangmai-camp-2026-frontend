@@ -58,12 +58,25 @@ export type CampSettings = S["CampSettings"];
 export type SubjectType = "participant" | "staff";
 
 export const DEPARTMENT_LABEL: Record<Department, string> = {
-  GROUP: "ฝ่ายกลุ่ม",
+  GROUP: "พี่กลุ่ม",
   ACTIVITY: "ฝ่ายกิจกรรม",
-  WELFARE: "ฝ่ายสวัสดิการ",
+  WELFARE: "สวัสดิการ-พัสดุ",
   NURSE: "ฝ่ายพยาบาล",
   ACADEMIC: "ฝ่ายวิชาการ",
   ORGANIZER: "ทีมจัดค่าย",
+  REGISTRATION: "ทะเบียน",
+  CREATIVE: "Creative",
+  RECREATION: "สันทนาการ",
+  FUNDRAISING: "หาทุน",
+  PR: "PR",
+  PRODUCTION: "Production",
+  CEREMONY: "พิธีการ",
+  VENUE: "สถานที่",
+  AV: "แสงเสียง",
+  CHAIR: "ประธานค่าย",
+  MC: "พิธีกรกลาง",
+  SECRETARY: "เลขา",
+  TREASURER: "เหรัญญิก",
 };
 
 export const PRESENCE_LABEL: Record<PresenceStatus, string> = {

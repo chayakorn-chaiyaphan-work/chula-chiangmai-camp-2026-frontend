@@ -3254,7 +3254,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        Department: "GROUP" | "ACTIVITY" | "WELFARE" | "NURSE" | "ACADEMIC" | "ORGANIZER";
+        Department: "GROUP" | "ACTIVITY" | "WELFARE" | "NURSE" | "ACADEMIC" | "ORGANIZER" | "REGISTRATION" | "CREATIVE" | "RECREATION" | "FUNDRAISING" | "PR" | "PRODUCTION" | "CEREMONY" | "VENUE" | "AV" | "CHAIR" | "MC" | "SECRETARY" | "TREASURER";
         /** @enum {string} */
         PresenceStatus: "not_arrived" | "in_camp" | "temporarily_out" | "left_camp";
         /** @enum {string} */
