@@ -1,3 +1,4 @@
+import { ActivityTabs } from "../admin/ActivityTabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { SpecialActivity, SpecialStatus } from "../../api/types";
 import { SPECIAL_STATUS_LABEL } from "../../api/types";
-import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, Note, Pill, Segmented, Sheet, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, Note, Pill, Sheet, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatDuration, formatWhen } from "../../lib/time";
 
@@ -53,8 +54,8 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
   const [confirmDelete, setConfirmDelete] = useState<SpecialActivity | null>(null);
 
   return (
-    <Page title={admin ? "จัดการกิจกรรม" : "กิจกรรมพิเศษ"} back={admin ? "/admin/manage" : undefined}>
-      {admin && <Segmented label="ประเภทกิจกรรม" value="special" onChange={(v) => v === "main" && navigate("/admin/schedule")} options={[{ value: "main", label: "กิจกรรมหลัก" }, { value: "special", label: "กิจกรรมพิเศษ" }]} />}
+    <Page title={admin ? "จัดการกิจกรรม" : "กิจกรรมพิเศษ"}>
+      {admin && <ActivityTabs value="special" />}
       {!readOnly && <Link className="button button--primary" to={admin ? "/admin/activities/special/new" : "/staff/special/new"}><Plus size={20} aria-hidden="true" /><span>สร้างกิจกรรมพิเศษ</span></Link>}
       {!admin && <Note tone="pink" icon={<Sparkles size={16} />}>สร้างเก็บไว้เป็นฉบับร่างก่อนได้ น้องเห็นเฉพาะกิจกรรมที่เปิดแล้ว</Note>}
       {!admin && <Button variant="secondary" onClick={() => navigate("/staff/evidence")}>ตรวจดูหลักฐาน</Button>}

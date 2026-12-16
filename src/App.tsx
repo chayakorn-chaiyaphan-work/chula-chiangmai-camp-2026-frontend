@@ -79,6 +79,7 @@ const CloseCampPage = page(admin, "CloseCampPage");
 const AdminSchedule = pageWith(shared, "SchedulePage", { admin: true });
 const AdminPresence = pageWith(shared, "PresencePage", { admin: true });
 const AdminDirectory = pageWith(shared, "DirectoryPage", { admin: true });
+const AdminMain = pageWith(shared, "SchedulePage", { admin: true, manage: true });
 const AdminSpecial = pageWith(shared, "SpecialManagePage", { admin: true });
 const AdminSpecialForm = pageWith(shared, "SpecialFormPage", { admin: true });
 
@@ -161,7 +162,8 @@ export default function App() {
               <Route path="scores/history" element={<ScoreHistoryPage />} />
               <Route path="scores/adjust" element={<ScoreAdjustPage />} />
               <Route path="faculty/:participantId?" element={<FacultyRoute />} />
-              <Route path="activities" element={<AdminSpecial />} />
+              <Route path="activities" element={<AdminMain />} />
+              <Route path="activities/special" element={<AdminSpecial />} />
               <Route path="activities/special/new" element={<AdminSpecialForm />} />
               <Route path="activities/special/:id" element={<AdminSpecialForm />} />
               <Route path="activities/main/new" element={<MainActivityFormPage />} />

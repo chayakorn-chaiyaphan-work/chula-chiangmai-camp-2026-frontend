@@ -31,7 +31,7 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
-  const backTo = admin ? "/admin/activities" : "/staff/special";
+  const backTo = admin ? "/admin/activities/special" : "/staff/special";
   const [title, setTitle] = useState(current?.title ?? "");
   const [details, setDetails] = useState(current?.details ?? "");
   const [points, setPoints] = useState(String(current?.points ?? ""));

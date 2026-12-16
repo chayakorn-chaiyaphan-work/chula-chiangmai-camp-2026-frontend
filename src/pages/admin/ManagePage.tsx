@@ -17,7 +17,7 @@ const SECTIONS: Array<[string, Item[]]> = [
     { title: "สถานะในค่าย", sub: "แก้สถานะทุกคน · ประวัติย้อนหลัง", to: "/admin/status", icon: <UsersRound size={18} /> },
     { title: "คะแนนกลุ่ม", sub: "ให้ / หัก / ยกเลิก · ปรับคะแนน · ซ่อนอันดับ · ล็อก", to: "/admin/scores/new", icon: <Trophy size={18} /> },
     { title: "ผลคณะของน้อง", sub: "ประกาศพร้อมกันทุกคน · นำเข้า / แก้ไขผล 3 คณะ", to: "/admin/faculty", icon: <Sparkles size={18} /> },
-    { title: "กิจกรรม", sub: "ตารางกิจกรรมหลัก · กิจกรรมพิเศษทุกคน", to: "/admin/activities", icon: <CalendarDays size={18} /> },
+    { title: "กิจกรรม", sub: "กิจกรรมหลัก · กิจกรรมพิเศษ", to: "/admin/activities", icon: <CalendarDays size={18} /> },
     { title: "ประกาศและแจ้งเตือน", sub: "ปักหมุด · ส่ง LINE ทุกคน / กลุ่ม / ฝ่าย", to: "/admin/announcements", icon: <Bell size={18} /> },
   ]],
   ["ข้อมูล", [

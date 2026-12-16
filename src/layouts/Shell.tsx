@@ -48,6 +48,7 @@ const TABS: Record<AppRole, Tab[]> = {
   admin: [
     { to: "/admin", label: "หน้าหลัก", icon: House, end: true },
     { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays },
+    { to: "/admin/activities", label: "กิจกรรม", icon: Sparkles },
     { to: "/admin/groups", label: "ทุกกลุ่ม", icon: UsersRound },
     { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/admin/manage", label: "จัดการ", icon: Settings },
@@ -63,7 +64,8 @@ const DESK_NAV: Array<{ to: string; label: string; icon: typeof House; match: st
   { to: "/admin/scores/new", label: "คะแนนกลุ่ม", icon: Trophy, match: ["/admin/scores"] },
   { to: "/admin/evidence", label: "ตรวจหลักฐาน", icon: ClipboardCheck, match: ["/admin/evidence"] },
   { to: "/admin/faculty", label: "ผลคณะ", icon: Hourglass, match: ["/admin/faculty"] },
-  { to: "/admin/schedule", label: "ตาราง & กิจกรรม", icon: CalendarDays, match: ["/admin/schedule", "/admin/activities"] },
+  { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays, match: ["/admin/schedule"] },
+  { to: "/admin/activities", label: "กิจกรรม", icon: Sparkles, match: ["/admin/activities"] },
   { to: "/admin/announcements", label: "ประกาศ", icon: Bell, match: ["/admin/announcements"] },
   { to: "/admin/directory", label: "รายชื่อทั้งค่าย", icon: UsersRound, match: ["/admin/directory", "/admin/participants", "/admin/staff"] },
   { to: "/admin/people", label: "คนและกลุ่ม", icon: HeartHandshake, match: ["/admin/people", "/admin/groups", "/admin/import"] },

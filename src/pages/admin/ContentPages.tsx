@@ -45,7 +45,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   const [notes, setNotes] = useState(current?.staffNotes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const valid = name.trim() && date && from && to && to > from && Number(campDay) > 0;
-  const done = async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "schedule"] }); navigate("/admin/schedule", { replace: true }); };
+  const done = async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "schedule"] }); navigate("/admin/activities", { replace: true }); };
   const save = useMutation({
     mutationFn: () => {
       const input = { name: name.trim(), campDay: Number(campDay), startsAt: partsToIso(date, from), endsAt: partsToIso(date, to), location: location.trim(), responsibleDepartments: depts, staffNotes: notes.trim(), status: current?.status ?? ("published" as const) };
@@ -56,7 +56,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   const remove = useMutation({ mutationFn: () => endpoints.admin.deleteActivity(current!.id!), onSuccess: done });
 
   return (
-    <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/schedule">
+    <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="field-pair">
         <TextInput label="วันที่ของค่าย" type="number" min={1} inputMode="numeric" value={campDay} onChange={(e) => setCampDay(e.target.value)} />
