@@ -580,7 +580,7 @@ components:
     PresenceStatus: { type: string, enum: [not_arrived, in_camp, temporarily_out, left_camp] }
     SpecialStatus: { type: string, enum: [draft, open, closed] }
     DirectoryTag: { type: string, enum: [halal, vegetarian, seafood_allergy, nut_allergy, food_allergy, medical_condition, drug_allergy] }
-    ImportType: { type: string, enum: [participants, staff, faculty_results] }
+    ImportType: { type: string, enum: [participants, staff, faculty_results, groups] }
     User:
       type: object
       properties:

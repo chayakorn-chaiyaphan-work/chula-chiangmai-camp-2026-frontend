@@ -119,7 +119,7 @@ export function GroupDetailPage() {
   );
 }
 
-const IMPORT_LABEL: Record<ImportType, string> = { participants: "ลูกค่าย", staff: "Staff", faculty_results: "ผลคณะ" };
+const IMPORT_LABEL: Record<ImportType, string> = { participants: "ลูกค่าย", staff: "Staff", faculty_results: "ผลคณะ", groups: "กลุ่ม" };
 
 /** 4.19 — preview first, then commit only the valid rows. */
 export function ImportPage() {
@@ -137,15 +137,15 @@ export function ImportPage() {
 
   return (
     <Page title="นำเข้าข้อมูล" back="/admin/people">
-      <Segmented label="ประเภทข้อมูล" value={type} onChange={(v) => { setType(v); reset(); }} options={(Object.keys(IMPORT_LABEL) as ImportType[]).map((k) => ({ value: k, label: IMPORT_LABEL[k] }))} />
+      <Segmented label="ประเภทข้อมูล" value={type} onChange={(v) => { if (check.isPending || commit.isPending) return; setType(v); reset(); }} options={(Object.keys(IMPORT_LABEL) as ImportType[]).map((k) => ({ value: k, label: IMPORT_LABEL[k] }))} />
       <div className="card list">
         <Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="1. ดาวน์โหลดแม่แบบ" sub="ใช้คอลัมน์ตามแม่แบบเท่านั้น" trail={<a className="pill" href={endpoints.admin.importTemplateUrl(type)}>ดาวน์โหลด</a>} />
       </div>
       <label className="dropzone">
         <FileSpreadsheet size={28} className="accent-text" aria-hidden="true" />
-        <strong>{file ? file.name : "2. แตะเพื่อเลือกไฟล์ Excel"}</strong>
-        <span className="muted" style={{ fontSize: 12 }}>{file ? `${Math.ceil(file.size / 1024)} KB · แตะเพื่อเปลี่ยนไฟล์` : ".xlsx เท่านั้น"}</span>
-        <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); commit.reset(); check.mutate(f); } e.target.value = ""; }} />
+        <strong>{file ? file.name : "2. แตะเพื่อเลือกไฟล์ Excel หรือ CSV"}</strong>
+        <span className="muted" style={{ fontSize: 12 }}>{file ? `${Math.ceil(file.size / 1024)} KB · แตะเพื่อเปลี่ยนไฟล์` : ".xlsx หรือ .csv (UTF-8)"}</span>
+        <input type="file" disabled={check.isPending || commit.isPending} accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); commit.reset(); check.mutate(f); } e.target.value = ""; }} />
       </label>
       {check.isPending && <p className="muted">กำลังตรวจไฟล์…</p>}
       {check.error && <Alert>{errorMessage(check.error)}</Alert>}
@@ -156,7 +156,7 @@ export function ImportPage() {
             <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`พร้อมนำเข้า ${ok} แถว`} sub={`ใหม่ ${preview.toCreate ?? 0} · อัปเดตข้อมูลเดิม ${preview.toUpdate ?? 0}`} />
             {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><TriangleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
           </div>
-          {type !== "faculty_results" && (
+          {type !== "faculty_results" && type !== "groups" && (
             <div className="card list"><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub="สุ่ม เดายาก ไม่มีตัว O/0 I/1/L" trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></div>
           )}
           {commit.error && <Alert>{errorMessage(commit.error)}</Alert>}

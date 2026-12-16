@@ -3262,7 +3262,7 @@ export interface components {
         /** @enum {string} */
         DirectoryTag: "halal" | "vegetarian" | "seafood_allergy" | "nut_allergy" | "food_allergy" | "medical_condition" | "drug_allergy";
         /** @enum {string} */
-        ImportType: "participants" | "staff" | "faculty_results";
+        ImportType: "participants" | "staff" | "faculty_results" | "groups";
         User: {
             id?: string;
             displayName?: string;
