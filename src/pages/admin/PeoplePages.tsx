@@ -157,7 +157,7 @@ export function ImportPage() {
             {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><TriangleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
           </div>
           {type !== "faculty_results" && type !== "groups" && (
-            <div className="card list"><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub="สุ่ม เดายาก ไม่มีตัว O/0 I/1/L" trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></div>
+            <div className="card list"><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub={type === "staff" ? "ใช้รหัสว่างถัดไปตั้งแต่ P001 ถึง P999" : "ใช้รหัสว่างถัดไปตั้งแต่ N001 ถึง N999"} trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></div>
           )}
           {commit.error && <Alert>{errorMessage(commit.error)}</Alert>}
           {commit.data ? (
