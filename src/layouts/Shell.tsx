@@ -50,6 +50,7 @@ const TABS: Record<AppRole, Tab[]> = {
     { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays },
     { to: "/admin/activities", label: "กิจกรรม", icon: Sparkles },
     { to: "/admin/groups", label: "ทุกกลุ่ม", icon: UsersRound },
+    { to: "/admin/directory", label: "รายชื่อ", icon: ClipboardCheck },
     { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/admin/manage", label: "จัดการ", icon: Settings },
   ],
