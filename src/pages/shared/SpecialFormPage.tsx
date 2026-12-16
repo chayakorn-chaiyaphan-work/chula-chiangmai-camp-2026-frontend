@@ -41,9 +41,10 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
   const [touched, setTouched] = useState(false);
 
   const duration = (Number(hours) || 0) * 60 + (Number(mins) || 0);
+  const pointsLocked = !admin && !!current && current.status !== "draft";
   const errors = {
     title: !title.trim() ? "กรอกชื่อกิจกรรม" : "",
-    points: !admin ? "" : !(Number(points) > 0) || !Number.isInteger(Number(points)) ? "คะแนนต้องเป็นจำนวนเต็มมากกว่า 0" : "",
+    points: pointsLocked ? "" : !(Number(points) > 0) || Number(points) > 1000000 || !Number.isInteger(Number(points)) ? "กรอกคะแนนเป็นจำนวนเต็ม 1 ถึง 1,000,000" : "",
     duration: duration <= 0 ? "ระยะเวลาต้องมากกว่า 0" : Number(mins) >= 60 ? "นาทีต้องน้อยกว่า 60" : "",
     evidence: !evidence.length ? "เลือกอย่างน้อย 1 อย่าง" : "",
   };
@@ -76,7 +77,8 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
       <form onSubmit={submit(false)} style={{ display: "grid", gap: 12 }}>
         <TextInput label="ชื่อกิจกรรม" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} error={show("title")} placeholder="เช่น สัมภาษณ์คนท้องถิ่นเรื่องล้านนา" />
         <TextArea label="รายละเอียด / เงื่อนไข" value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} placeholder="น้องต้องทำอะไร ส่งหลักฐานแบบไหน" />
-        {admin ? <TextInput label="คะแนนที่กลุ่มจะได้" type="number" inputMode="numeric" min={1} step={1} value={points} onChange={(e) => setPoints(e.target.value)} suffix="คะแนน" error={show("points")} /> : <p className="muted">คะแนนกำหนดโดยผู้ดูแล</p>}
+        <TextInput disabled={pointsLocked} label="คะแนนที่กลุ่มจะได้" type="number" inputMode="numeric" min={1} step={1} value={points} onChange={(e) => setPoints(e.target.value)} suffix="คะแนน" error={show("points")} />
+        {!admin && <p className="muted">กำหนดคะแนนได้ก่อนเปิดกิจกรรม กลุ่มจะได้รับคะแนนเมื่อ Admin อนุมัติหลักฐาน</p>}
         <Field label="ปิดรับหลังเปิด" error={show("duration")} hint={duration > 0 ? `ถ้าเปิดตอน 13:00 จะปิดรับเวลา ${addMinutesToClock("13:00", duration)} (ตามเวลาเซิร์ฟเวอร์)` : undefined}>
           <div className="field-pair">
             <div className="input-wrap"><Clock size={16} aria-hidden="true" /><input className="input" aria-label="ชั่วโมง" type="number" inputMode="numeric" min={0} value={hours} onChange={(e) => setHours(e.target.value)} /><span className="input-suffix">ชั่วโมง</span></div>
