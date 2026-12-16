@@ -13,7 +13,7 @@ import { formatDuration, formatWhen } from "../../lib/time";
 const TONE: Record<SpecialStatus, "dark" | "muted" | "pink"> = { open: "dark", draft: "muted", closed: "pink" };
 
 function meta(a: SpecialActivity): string {
-  const parts = [`+${a.points} คะแนน`];
+  const parts = [a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน"];
   if (a.status === "draft") parts.push(`ฉบับร่าง · สร้างโดย${a.createdBy?.name ?? ""} · ยังไม่มีใครเห็น · ปิดรับหลังเปิด ${formatDuration(a.durationMinutes ?? 0)}`);
   if (a.status === "open") parts.push(`เปิด ${formatWhen(a.openedAt)} · ปิดรับ ${formatWhen(a.closesAt)}`);
   if (a.status === "closed") parts.push(`ปิดรับแล้ว ${formatWhen(a.closesAt)}`);
@@ -57,6 +57,7 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
       {admin && <Segmented label="ประเภทกิจกรรม" value="special" onChange={(v) => v === "main" && navigate("/admin/schedule")} options={[{ value: "main", label: "กิจกรรมหลัก" }, { value: "special", label: "กิจกรรมพิเศษ" }]} />}
       {!readOnly && <Link className="button button--primary" to={admin ? "/admin/activities/special/new" : "/staff/special/new"}><Plus size={20} aria-hidden="true" /><span>สร้างกิจกรรมพิเศษ</span></Link>}
       {!admin && <Note tone="pink" icon={<Sparkles size={16} />}>สร้างเก็บไว้เป็นฉบับร่างก่อนได้ น้องเห็นเฉพาะกิจกรรมที่เปิดแล้ว</Note>}
+      {!admin && <Button variant="secondary" onClick={() => navigate("/staff/evidence")}>ตรวจดูหลักฐาน</Button>}
       <Chips>
         <Chip on={!status} onClick={() => setStatus("")}>ทั้งหมด</Chip>
         {(["draft", "open", "closed"] as SpecialStatus[]).map((s) => <Chip key={s} on={status === s} onClick={() => setStatus(s)}>{SPECIAL_STATUS_LABEL[s]}</Chip>)}
@@ -72,7 +73,7 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
                   <Toggle label={a.status === "open" ? "ปิดรับ" : "เปิดให้น้องเห็น"} checked={a.status === "open"} disabled={readOnly || toggle.isPending} onChange={() => toggle.mutate(a)} />
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <Badge tone="pink">+{a.points} คะแนน</Badge>
+                  <Badge tone="pink">{a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน"}</Badge>
                   {a.status && <Badge tone={TONE[a.status]}>{SPECIAL_STATUS_LABEL[a.status]}</Badge>}
                 </div>
                 <span className="muted" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}><Clock size={12} aria-hidden="true" />{meta(a)}</span>

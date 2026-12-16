@@ -21,6 +21,12 @@ const TABS: Record<AppRole, Tab[]> = {
     { to: "/group", label: "กลุ่ม", icon: UsersRound },
     { to: "/me", label: "ฉัน", icon: UserRound },
   ],
+  staff: [
+    { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
+    { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
+    { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
+    { to: "/staff/me", label: "ฉัน", icon: UserRound },
+  ],
   mentor: [
     { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },

@@ -66,7 +66,7 @@ export function SubmitEvidencePage() {
           return (
             <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
               <Card pad>
-                <Badge tone="pink">+{a.points} คะแนนเข้ากลุ่ม</Badge>
+                <Badge tone="pink">{a.points ? `+${a.points} คะแนนเข้ากลุ่ม` : "รอกำหนดคะแนน"}</Badge>
                 <strong style={{ fontSize: 18 }}>{a.title}</strong>
                 {a.details && <p>{a.details}</p>}
                 <p className="muted" style={{ fontSize: 13 }}>ส่งได้ถึง {formatWhen(a.closesAt)}</p>

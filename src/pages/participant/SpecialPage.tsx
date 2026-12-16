@@ -21,7 +21,7 @@ export function canSubmit(a: SpecialActivity): boolean {
 
 export function SpecialRow({ activity: a }: { activity: SpecialActivity }) {
   const s = a.mySubmission;
-  let sub = `+${a.points} คะแนน`;
+  let sub = a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน";
   if (a.status === "open") sub += ` · ปิดรับ ${formatWhen(a.closesAt)} (${formatRemaining(a.closesAt)})`;
   if (s?.status === "pending") sub += ` · ส่งแล้วโดย น้อง${s.submittedBy?.nickname ?? ""}`;
   if (s?.status === "approved") sub += " · ได้คะแนนเข้ากลุ่มแล้ว";

@@ -1,6 +1,6 @@
 import type { Department, Me } from "../api/types";
 
-export type AppRole = "participant" | "mentor" | "activity" | "admin";
+export type AppRole = "participant" | "staff" | "mentor" | "activity" | "admin";
 
 /**
  * Decide which shell (tabs) a user gets. UX only — the backend enforces permissions.
@@ -12,7 +12,7 @@ export function resolveRole(me: Me): AppRole {
   if (role === "participant") return "participant";
   const departments = me.staff?.departments ?? [];
   if (departments.includes("ACTIVITY")) return "activity";
-  return "mentor";
+  return departments.includes("GROUP") ? "mentor" : "staff";
 }
 
 export function hasDepartment(me: Me, department: Department): boolean {

@@ -41,6 +41,8 @@ export const endpoints = {
   staffDetail: (id: string, signal?: Sig) => api.get<StaffDetail>(`/directory/staff/${encodeURIComponent(id)}`, signal),
   presence: (params: PresenceQuery, signal?: Sig) => api.get<PresenceList>(`/presence${qs({ ...params })}`, signal),
 
+  staffSubmissions: (status: string, signal?: Sig) => api.get<Submission[]>(`/staff/submissions${qs({status})}`, signal),
+  staffSubmission: (id: string, signal?: Sig) => api.get<Submission>(`/staff/submissions/${encodeURIComponent(id)}`, signal),
   // activity staff
   staffSpecial: (status?: SpecialStatus, signal?: Sig) => api.get<SpecialActivity[]>(`/staff/special-activities${qs({ status })}`, signal),
   createSpecial: (input: SpecialActivityInput) => api.post<SpecialActivity>("/staff/special-activities", input),

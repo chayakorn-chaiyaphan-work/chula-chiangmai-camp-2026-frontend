@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import type { ComponentType } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { useMe } from "./auth/SessionProvider";
 import { AuthGate, LinkGuard, RoleGuard, RoleHome } from "./auth/AuthGate";
 import { LoadingState } from "./components/ui";
 import { Shell, Split } from "./layouts/Shell";
@@ -20,6 +21,10 @@ const participant = () => import("./pages/participant/index");
 const staff = () => import("./pages/staff/index");
 const shared = () => import("./pages/shared/index");
 const admin = () => import("./pages/admin/index");
+
+function GroupOnly() {
+  return useMe().staff?.departments?.includes("GROUP") ? <MyGroupPage /> : <Navigate to="/staff" replace />;
+}
 
 const LinkPage = page(() => import("./pages/link/LinkPage"), "LinkPage");
 const NotFoundPage = page(() => import("./pages/NotFoundPage"), "NotFoundPage");
@@ -124,16 +129,18 @@ export default function App() {
             </Route>
 
             {/* พี่กลุ่ม + พี่กิจกรรม */}
-            <Route path="staff" element={<RoleGuard allow={["mentor", "activity"]}><Shell /></RoleGuard>}>
+            <Route path="staff" element={<RoleGuard allow={["mentor", "activity", "staff"]}><Shell /></RoleGuard>}>
               <Route index element={<StaffHomePage />} />
               <Route path="schedule" element={<StaffSchedule />} />
-              <Route path="my-group" element={<MyGroupPage />} />
+              <Route path="my-group" element={<GroupOnly />} />
               <Route path="participants/:id" element={<ParticipantDetailPage />} />
               <Route path="staff/:id" element={<StaffDetailPage />} />
               <Route path="status" element={<StaffPresence />} />
               <Route path="directory" element={<StaffDirectory />} />
               <Route path="me" element={<StaffMePage />} />
               <Route path="special" element={<RoleGuard allow={["activity"]}><StaffSpecial /></RoleGuard>} />
+              <Route path="evidence" element={<RoleGuard allow={["activity"]}><EvidenceQueuePage /></RoleGuard>} />
+              <Route path="evidence/:id" element={<RoleGuard allow={["activity"]}><EvidenceReviewPage /></RoleGuard>} />
               <Route path="special/new" element={<RoleGuard allow={["activity"]}><StaffSpecialForm /></RoleGuard>} />
               <Route path="special/:id/edit" element={<RoleGuard allow={["activity"]}><StaffSpecialForm /></RoleGuard>} />
             </Route>

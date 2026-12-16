@@ -5,6 +5,9 @@ import { homePath, resolveRole } from "./role";
 const me = (partial: Record<string, unknown>) => partial as unknown as Me;
 
 describe("resolveRole", () => {
+  it("keeps ordinary staff out of mentor tabs", () => {
+    expect(resolveRole(me({user:{role:"staff"},staff:{departments:["WELFARE"]}}))).toBe("staff");
+  });
   it("maps each user to one shell", () => {
     expect(resolveRole(me({ user: { role: "participant" } }))).toBe("participant");
     expect(resolveRole(me({ user: { role: "staff" }, staff: { departments: ["GROUP"] } }))).toBe("mentor");

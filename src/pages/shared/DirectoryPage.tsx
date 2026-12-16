@@ -7,6 +7,7 @@ import type { Department, DirectoryItem, DirectoryTag } from "../../api/types";
 import { DEPARTMENT_LABEL, TAG_LABEL } from "../../api/types";
 import { Async, Card, Chip, ChipSelect, Chips, EmptyState, Note, Pill, SearchInput, Segmented } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
+import { useMe } from "../../auth/SessionProvider";
 import { PersonRow } from "./people";
 
 type View = "all" | "participant" | "staff";
@@ -20,7 +21,9 @@ const TAGS: Record<View, DirectoryTag[]> = {
 export function DirectoryPage({ admin = false }: { admin?: boolean }) {
   const [params, setParams] = useSearchParams();
   const view = (["participant", "staff"].includes(params.get("view") ?? "") ? params.get("view") : "all") as View;
-  const tags = (params.get("tags") ?? "").split(",").filter(Boolean) as DirectoryTag[];
+  const me = useMe();
+  const detailed = admin || me.staff?.departments?.some(d => d === "GROUP" || d === "ACTIVITY");
+  const tags = !detailed ? [] : (params.get("tags") ?? "").split(",").filter(Boolean) as DirectoryTag[];
   const department = (params.get("department") || "") as Department | "";
   const q = params.get("q") ?? "";
   const deferredQ = useDeferredValue(q);
@@ -33,11 +36,12 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
   const toggleTag = (t: DirectoryTag) => set({ tags: (tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]).join(",") });
 
   const query = useQuery({
-    queryKey: ["directory", view, tags.join(","), department, deferredQ],
+    queryKey: ["directory", me.user?.id, detailed, view, tags.join(","), department, deferredQ],
     queryFn: ({ signal }) => endpoints.directory({ type: view, tags, department: view === "staff" ? department || undefined : undefined, q: deferredQ || undefined }, signal),
   });
 
   const linkFor = (item: DirectoryItem) => {
+    if (!detailed) return undefined;
     if (admin) return `/admin/directory/${item.type === "staff" ? "staff" : "participant"}/${item.id}`;
     return item.type === "staff" ? `/staff/staff/${item.id}` : `/staff/participants/${item.id}`;
   };
@@ -48,7 +52,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
       <SearchInput value={q} onChange={(v) => set({ q: v })} placeholder={view === "staff" ? "ค้นหาชื่อพี่ หรือฝ่าย" : view === "participant" ? "ค้นหาชื่อน้อง หรือกลุ่ม" : "ค้นหาชื่อ กลุ่ม หรือฝ่าย"} />
       <Chips wrap>
         <Chip on={!tags.length} onClick={() => set({ tags: "" })}>ทั้งหมด {query.data?.total ?? ""}</Chip>
-        {TAGS[view].map((t) => (
+        {detailed && TAGS[view].map((t) => (
           <Chip key={t} on={tags.includes(t)} onClick={() => toggleTag(t)}>{TAG_LABEL[t]} {query.data?.counts?.[t] ?? ""}</Chip>
         ))}
         {view === "staff" && (
@@ -81,7 +85,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
           </>
         )}
       </Async>
-      {admin
+      {!detailed ? null : admin
         ? <Note icon={<Pencil size={16} />}>Admin แตะชื่อเพื่อดูและแก้ไขข้อมูล · ระบบบันทึกทุกการแก้ไข</Note>
         : <Note icon={<ShieldCheck size={16} />}>ข้อมูลศาสนาและสุขภาพใช้เพื่อจัดอาหารและดูแลความปลอดภัยเท่านั้น · การเปิดดูรายละเอียดถูกบันทึก</Note>}
     </Page>
