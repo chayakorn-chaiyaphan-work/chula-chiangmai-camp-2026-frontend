@@ -21,9 +21,9 @@ export const endpoints = {
   linkPreview: (code: string) => api.post<LinkPreview>("/link/preview", { code }),
   linkConfirm: (code: string) => api.post<Me>("/link/confirm", { code }),
 
-  campMap: (signal?: Sig) => api.get<{imageUrl: string | null}>("/map",signal),
-  uploadMap: (form: FormData) => api.post<{imageUrl: string}>("/admin/map", form),
-  removeMap: () => api.delete<void>("/admin/map"),
+  campMap: (signal?: Sig) => api.get<{items: {id: string; category: "camp" | "activity"; imageUrl: string}[]}>("/map",signal),
+  uploadMap: (category: "camp" | "activity", form: FormData) => api.post<unknown>(`/admin/map?category=${category}`, form),
+  removeMap: (id: string) => api.delete<void>(`/admin/map?id=${encodeURIComponent(id)}`),
 
   // participant
   myFaculty: (signal?: Sig) => api.get<MyFacultyResults>("/me/faculty-results", signal),
