@@ -107,7 +107,7 @@ export function AnnouncementsPage() {
                 </div>
                 <p style={{ fontSize: 14 }}>{a.message}</p>
                 <span className="muted" style={{ fontSize: 12 }}>
-                  {audience(a)} · {a.sendLine ? (a.deliveryStatus === "sent" ? `ส่ง LINE แล้ว ${a.recipientCount ?? ""} คน` : a.deliveryStatus === "failed" ? "ส่ง LINE ไม่สำเร็จ" : "กำลังส่ง LINE") : "ไม่ส่ง LINE"} · {a.createdByName} · {formatWhen(a.publishedAt)}
+                  {audience(a)} · {a.sendLine ? (a.deliveryStatus === "sent" ? `ส่ง LINE แล้ว ${a.recipientCount ?? ""} คน` : a.deliveryStatus === "failed" ? "ส่ง LINE ไม่สำเร็จ" : "กำลังส่ง LINE") : "ประกาศบนเว็บ"} · {a.createdByName} · {formatWhen(a.publishedAt)}
                 </span>
               </Card>
             ))}
@@ -130,10 +130,9 @@ export function AnnouncementFormPage() {
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [depts, setDepts] = useState<Department[]>([]);
   const [pinned, setPinned] = useState(false);
-  const [sendLine, setSendLine] = useState(true);
   const valid = title.trim() && message.trim() && (audience !== "groups" || groupIds.length) && (audience !== "departments" || depts.length);
   const save = useMutation({
-    mutationFn: (status: "draft" | "published") => endpoints.admin.publishAnnouncement({ title: title.trim(), message: message.trim(), audience, audienceGroupIds: audience === "groups" ? groupIds : undefined, audienceDepartments: audience === "departments" ? depts : undefined, pinned, sendLine: status === "published" && sendLine, status }),
+    mutationFn: (status: "draft" | "published") => endpoints.admin.publishAnnouncement({ title: title.trim(), message: message.trim(), audience, audienceGroupIds: audience === "groups" ? groupIds : undefined, audienceDepartments: audience === "departments" ? depts : undefined, pinned, sendLine: false, status }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "announcements"] }); await queryClient.invalidateQueries({ queryKey: ["announcements"] }); navigate("/admin/announcements", { replace: true }); },
   });
   return (
@@ -149,7 +148,6 @@ export function AnnouncementFormPage() {
       {audience === "departments" && <Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips>}
       <div className="card list">
         <Row title="ปักหมุดไว้บนสุด" trail={<Toggle label="ปักหมุด" checked={pinned} onChange={setPinned} />} />
-        <Row title="ส่งแจ้งเตือนผ่าน LINE" sub="ส่งตอนเผยแพร่เท่านั้น" trail={<Toggle label="ส่งแจ้งเตือนผ่าน LINE" checked={sendLine} onChange={setSendLine} />} />
       </div>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       <Button loading={save.isPending && save.variables === "published"} disabled={!valid || readOnly} onClick={() => save.mutate("published")}>เผยแพร่ประกาศ</Button>

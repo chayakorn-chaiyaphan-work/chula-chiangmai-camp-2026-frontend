@@ -37,7 +37,7 @@ export function AdminHomePage() {
                 <Quick to="/admin/scores/new" title="ให้คะแนนกลุ่ม" sub="พิมพ์คะแนน" icon={<Trophy size={20} />} />
                 {desk
                   ? <Quick to="/admin/evidence" title="ตรวจหลักฐาน" sub={`${d.pendingSubmissions ?? 0} รายการรอตรวจ`} icon={<ClipboardCheck size={20} />} />
-                  : <Quick to="/admin/announcements/new" title="เขียนประกาศ" sub="ส่ง LINE ได้" icon={<Bell size={20} />} />}
+                  : <Quick to="/admin/announcements/new" title="เขียนประกาศ" sub="เผยแพร่บนหน้าเว็บ" icon={<Bell size={20} />} />}
               </div>
               <div className="stats stats--2 dash-stats">
                 <Stat value={`${d.presence?.participantsInCamp ?? 0}/${d.presence?.participantsTotal ?? 0}`} label="ลูกค่ายอยู่ในค่าย" />
