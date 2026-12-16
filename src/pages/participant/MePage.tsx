@@ -1,7 +1,7 @@
 import { Info, LogOut } from "lucide-react";
 import { DIET_LABEL } from "../../api/types";
 import { useMe, useSession } from "../../auth/SessionProvider";
-import { Avatar, Button, Card, KeyValues, Note, QrCode, SectionTitle } from "../../components/ui";
+import { Avatar, Button, CheckinCard, KeyValues, Note, SectionTitle } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 
 export function MePage() {
@@ -18,18 +18,7 @@ export function MePage() {
           <p className="muted" style={{ fontSize: 13 }}>{p?.group?.name} · {p?.group?.code}</p>
         </div>
       </div>
-      {p?.camperCode && (
-        <Card pad className="code-card" as="div">
-          <div className="code-card">
-            <QrCode value={p.camperCode} label={`QR รหัส ${p.camperCode}`} />
-            <div>
-              <span className="muted" style={{ fontSize: 12 }}>รหัสประจำตัวน้อง</span>
-              <strong style={{ display: "block" }}>{p.camperCode}</strong>
-              <span className="muted" style={{ fontSize: 12 }}>ใช้เช็คชื่อ แสดงให้พี่ดูหรือให้สแกน</span>
-            </div>
-          </div>
-        </Card>
-      )}
+      {p?.camperCode && <CheckinCard code={p.camperCode} />}
       <Note icon={<Info size={16} />}>ข้อมูลผิด? แจ้งพี่กลุ่มหรือทีมจัดค่ายให้แก้ไข</Note>
       <SectionTitle title="ข้อมูลส่วนตัว" />
       <KeyValues items={[["ชื่อเล่น", info?.nickname ?? p?.nickname], ["เบอร์โทร", info?.phone], ["โรงเรียน", [p?.school, p?.grade].filter(Boolean).join(" · ")], ["ศาสนา", info?.religion]]} />

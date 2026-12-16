@@ -80,7 +80,7 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
         <Field label="ปิดรับหลังเปิด" error={show("duration")} hint={duration > 0 ? `ถ้าเปิดตอน 13:00 จะปิดรับเวลา ${addMinutesToClock("13:00", duration)} (ตามเวลาเซิร์ฟเวอร์)` : undefined}>
           <div className="field-pair">
             <div className="input-wrap"><Clock size={16} aria-hidden="true" /><input className="input" aria-label="ชั่วโมง" type="number" inputMode="numeric" min={0} value={hours} onChange={(e) => setHours(e.target.value)} /><span className="input-suffix">ชั่วโมง</span></div>
-            <div className="input-wrap"><input className="input" style={{ paddingLeft: 14 }} aria-label="นาที" type="number" inputMode="numeric" min={0} max={59} value={mins} onChange={(e) => setMins(e.target.value)} /><span className="input-suffix">นาที</span></div>
+            <div className="input-wrap"><input className="input" aria-label="นาที" type="number" inputMode="numeric" min={0} max={59} value={mins} onChange={(e) => setMins(e.target.value)} /><span className="input-suffix">นาที</span></div>
           </div>
         </Field>
         <Field label="หลักฐานที่ต้องส่ง" error={show("evidence")}>

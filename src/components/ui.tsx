@@ -329,6 +329,21 @@ export function Async<T>({ query, children, skeletons = 3 }: { query: { data: T 
 
 /* ---------- QR ---------- */
 
+export function CheckinCard({ code }: { code: string }) {
+  return (
+    <Card pad as="div">
+      <div className="code-card">
+        <QrCode value={code} label={"QR รหัส " + code} />
+        <div>
+          <small>รหัสประจำตัว</small>
+          <strong>{code}</strong>
+          <small>แสดงรหัสหรือ QR ให้ผู้ดูแลเช็กชื่อ</small>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function QrCode({ value, label }: { value: string; label: string }) {
   const svg = useMemo(() => {
     const qr = qrcode(0, "M");

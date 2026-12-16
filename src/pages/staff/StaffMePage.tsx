@@ -1,7 +1,7 @@
 import { CircleCheck, Info, LogOut } from "lucide-react";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
 import { useMe, useSession } from "../../auth/SessionProvider";
-import { Avatar, Button, Card, KeyValues, Note, QrCode } from "../../components/ui";
+import { Avatar, Button, Card, KeyValues, Note, CheckinCard } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -14,8 +14,7 @@ export function StaffMePage() {
   const presence = s?.presence;
   return (
     <Page title="ฉัน">
-      <Card pad as="div">
-        <div className="hello">
+      <div className="hello">
           <Avatar src={me.user?.pictureUrl} name={p?.nickname || me.user?.displayName} size="large" />
           <div>
             <h2>พี่{p?.nickname} · {p?.firstName}</h2>
@@ -24,19 +23,7 @@ export function StaffMePage() {
             </p>
           </div>
         </div>
-      </Card>
-      {s?.staffCode && (
-        <Card pad as="div">
-          <div className="code-card">
-            <QrCode value={s.staffCode} label={`QR รหัส ${s.staffCode}`} />
-            <div>
-              <span className="muted" style={{ fontSize: 12 }}>รหัสประจำตัว staff</span>
-              <strong style={{ display: "block" }}>{s.staffCode}</strong>
-              <span className="muted" style={{ fontSize: 12 }}>ใช้เช็คชื่อ staff แสดงให้ admin ดูหรือให้สแกน</span>
-            </div>
-          </div>
-        </Card>
-      )}
+      {s?.staffCode && <CheckinCard code={s.staffCode} />}
       {presence?.status && (
         <Card pad tone="dark">
           <strong style={{ display: "flex", gap: 8, alignItems: "center" }}><CircleCheck size={18} aria-hidden="true" /> สถานะของฉัน: {PRESENCE_LABEL[presence.status]}</strong>

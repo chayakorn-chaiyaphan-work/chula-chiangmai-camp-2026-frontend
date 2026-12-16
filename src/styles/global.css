@@ -117,7 +117,7 @@ button.stat.is-active { outline: 2px solid var(--action-primary); }
 .note--danger { background: var(--bg-accent-soft); color: var(--status-danger); }
 
 /* ---------- controls ---------- */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1.5px solid var(--action-primary); font-weight: 600; font-size: 16px; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border-color: var(--action-primary); box-shadow: inset 0 0 0 1px var(--action-primary); font-weight: 600; font-size: 16px; }
 .button--primary { background: var(--action-primary); color: var(--text-on-dark); }
 .button--secondary { background: var(--bg-surface); color: var(--text-primary); }
 .button--ghost { border-color: transparent; background: none; color: var(--accent-text); min-height: 44px; }
@@ -162,11 +162,12 @@ button.pill { min-height: 32px; }
 .field__error { font-size: 12px; color: var(--status-danger); font-weight: 500; }
 .input, .select, .textarea { width: 100%; min-height: 48px; padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--border-default); background: var(--bg-surface); font-size: 16px; }
 .textarea { min-height: 88px; resize: vertical; }
-.input:focus, .select:focus, .textarea:focus { outline: none; border: 1.5px solid var(--action-primary); }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--action-primary); box-shadow: inset 0 0 0 1px var(--action-primary); }
 .input--code { font-size: 20px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .input-wrap { position: relative; display: flex; align-items: center; }
 .input-wrap > svg { position: absolute; left: 14px; color: var(--text-muted); pointer-events: none; }
-.input-wrap .input { padding-left: 42px; }
+.input-wrap > svg + .input { padding-inline-start: 42px; }
+.input-wrap:has(> .input-suffix) > .input { padding-inline-end: 68px; }
 .input-suffix { position: absolute; right: 14px; color: var(--text-muted); font-size: 12px; pointer-events: none; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
@@ -213,7 +214,9 @@ button.pill { min-height: 32px; }
 .rank { width: 28px; flex: none; text-align: center; font: 600 16px var(--font-heading); color: var(--text-muted); }
 .qr { width: 104px; height: 104px; flex: none; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid var(--border-default); }
 .qr svg { width: 100%; height: 100%; display: block; }
-.code-card { display: flex; align-items: center; gap: 14px; }
+.code-card { display: grid; align-items: center; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; }
+.code-card small { display:block; color:var(--text-muted); font-size:12px; }
+.code-card strong { display:block; }
 .code-card strong { font: 600 24px/1.2 var(--font-heading); letter-spacing: .04em; }
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border-default); font-size: 14px; }
 .kv:last-child { border-bottom: 0; }
@@ -230,7 +233,7 @@ button.pill { min-height: 32px; }
 .score-input { width: 104px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; min-height: 40px; border-radius: 10px; border: 1px solid var(--border-default); background: var(--bg-surface); }
 .score-input input { width: 100%; min-width: 0; border: 0; background: none; font-weight: 600; font-size: 16px; text-align: right; }
 .score-input input:focus { outline: none; }
-.score-input:focus-within { border: 1.5px solid var(--action-primary); }
+.score-input:focus-within { border-color: var(--action-primary); box-shadow: inset 0 0 0 1px var(--action-primary); }
 .score-input span { font-size: 11px; color: var(--text-muted);  flex: none; }
 .big-number { font: 600 30px/1.1 var(--font-heading); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
