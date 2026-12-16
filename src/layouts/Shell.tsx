@@ -16,15 +16,17 @@ interface Tab { to: string; label: string; icon: typeof House; end?: boolean }
 const TABS: Record<AppRole, Tab[]> = {
   participant: [
     { to: "/home", label: "หน้าหลัก", icon: House },
-    { to: "/special", label: "กิจกรรมพิเศษ", icon: Sparkles },
+    { to: "/special", label: "กิจกรรม", icon: Sparkles },
     { to: "/scoreboard", label: "อันดับ", icon: Trophy },
     { to: "/group", label: "กลุ่ม", icon: UsersRound },
+    { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/me", label: "ฉัน", icon: UserRound },
   ],
   staff: [
     { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
     { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
+    { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/staff/me", label: "ฉัน", icon: UserRound },
   ],
   mentor: [
@@ -32,25 +34,29 @@ const TABS: Record<AppRole, Tab[]> = {
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
     { to: "/staff/my-group", label: "น้องในกลุ่ม", icon: UsersRound },
     { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
+    { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/staff/me", label: "ฉัน", icon: UserRound },
   ],
   activity: [
     { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
-    { to: "/staff/special", label: "กิจกรรมพิเศษ", icon: Sparkles },
+    { to: "/staff/special", label: "กิจกรรม", icon: Sparkles },
     { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
+    { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/staff/me", label: "ฉัน", icon: UserRound },
   ],
   admin: [
     { to: "/admin", label: "หน้าหลัก", icon: House, end: true },
     { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays },
     { to: "/admin/groups", label: "ทุกกลุ่ม", icon: UsersRound },
+    { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/admin/manage", label: "จัดการ", icon: Settings },
   ],
 };
 
 /** Desktop sidebar for admin (Figma "v3 · Desktop · Admin"). `match` = path prefixes that keep the item highlighted. */
 const DESK_NAV: Array<{ to: string; label: string; icon: typeof House; match: string[]; end?: boolean }> = [
+  { to: "/map", label: "แผนที่", icon: MapPin, match: ["/map"] },
   { to: "/admin", label: "หน้าหลัก", icon: House, match: [], end: true },
   { to: "/admin/checkin", label: "เช็คชื่อ", icon: CircleCheck, match: ["/admin/checkin"] },
   { to: "/admin/status", label: "สถานะในค่าย", icon: MapPin, match: ["/admin/status"] },

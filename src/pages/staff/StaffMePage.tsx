@@ -14,16 +14,16 @@ export function StaffMePage() {
   const presence = s?.presence;
   return (
     <Page title="ฉัน">
+      {s?.staffCode && <CheckinCard code={s.staffCode} />}
       <div className="hello">
           <Avatar src={me.user?.pictureUrl} name={p?.nickname || me.user?.displayName} size="large" />
           <div>
             <h2>พี่{p?.nickname} · {p?.firstName}</h2>
             <p className="muted" style={{ fontSize: 13 }}>
-              {[p?.faculty, p?.academicYear && `ปี ${p.academicYear}`].filter(Boolean).join(" ")} · {(s?.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")}{p?.group?.name ? ` · ${p.group.name}` : ""}
+              {[p?.faculty, p?.academicYear && `ปี ${p.academicYear}`, (s?.departments ?? []).map(d => DEPARTMENT_LABEL[d]).join(", "), p?.group?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
-      {s?.staffCode && <CheckinCard code={s.staffCode} />}
       {presence?.status && (
         <Card pad tone="dark">
           <strong style={{ display: "flex", gap: 8, alignItems: "center" }}><CircleCheck size={18} aria-hidden="true" /> สถานะของฉัน: {PRESENCE_LABEL[presence.status]}</strong>

@@ -11,6 +11,7 @@ export function MePage() {
   const info = p?.info;
   return (
     <Page title="ฉัน">
+      {p?.camperCode && <CheckinCard code={p.camperCode} />}
       <div className="hello">
         <Avatar src={me.user?.pictureUrl} name={p?.nickname || me.user?.displayName} size="large" tone="pink" />
         <div>
@@ -18,7 +19,6 @@ export function MePage() {
           <p className="muted" style={{ fontSize: 13 }}>{p?.group?.name} · {p?.group?.code}</p>
         </div>
       </div>
-      {p?.camperCode && <CheckinCard code={p.camperCode} />}
       <Note icon={<Info size={16} />}>ข้อมูลผิด? แจ้งพี่กลุ่มหรือทีมจัดค่ายให้แก้ไข</Note>
       <SectionTitle title="ข้อมูลส่วนตัว" />
       <KeyValues items={[["ชื่อเล่น", info?.nickname ?? p?.nickname], ["เบอร์โทร", info?.phone], ["โรงเรียน", [p?.school, p?.grade].filter(Boolean).join(" · ")], ["ศาสนา", info?.religion]]} />

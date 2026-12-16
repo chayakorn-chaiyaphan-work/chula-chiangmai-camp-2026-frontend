@@ -21,6 +21,10 @@ export const endpoints = {
   linkPreview: (code: string) => api.post<LinkPreview>("/link/preview", { code }),
   linkConfirm: (code: string) => api.post<Me>("/link/confirm", { code }),
 
+  campMap: (signal?: Sig) => api.get<{imageUrl: string | null}>("/map",signal),
+  uploadMap: (form: FormData) => api.post<{imageUrl: string}>("/admin/map", form),
+  removeMap: () => api.delete<void>("/admin/map"),
+
   // participant
   myFaculty: (signal?: Sig) => api.get<MyFacultyResults>("/me/faculty-results", signal),
   myGroup: (signal?: Sig) => api.get<MyGroup>("/groups/me", signal),

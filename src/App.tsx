@@ -26,6 +26,7 @@ function GroupOnly() {
   return useMe().staff?.departments?.includes("GROUP") ? <MyGroupPage /> : <Navigate to="/staff" replace />;
 }
 
+const CampMapPage = lazy(() => import("./pages/shared/CampMapPage"));
 const LinkPage = page(() => import("./pages/link/LinkPage"), "LinkPage");
 const NotFoundPage = page(() => import("./pages/NotFoundPage"), "NotFoundPage");
 
@@ -114,6 +115,7 @@ export default function App() {
         <Suspense fallback={<LoadingState label="กำลังเปิดหน้า…" />}>
           <Routes>
             <Route index element={<RoleHome />} />
+            <Route element={<Shell />}><Route path="map" element={<CampMapPage />} /></Route>
             <Route path="link" element={<LinkPage />} />
 
             {/* ลูกค่าย */}

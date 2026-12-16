@@ -285,3 +285,14 @@ button.pill { min-height: 32px; }
 .desk .dash-body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
 .desk-head .button { width: auto; flex: none; }
 .desk-main > .button, .desk-main > form > .button, .desk-main > .card > .button { align-self: flex-start; width: auto; min-width: 240px; }
+
+.tab { min-width: 0; }
+.tab__icon { max-width: 100%; }
+.tabbar:has(.tab:nth-child(6)) .tab { font-size: clamp(10px, 2.8vw, 12px); }
+.camp-map, .camp-map-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.camp-map img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.camp-map span { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.camp-map-empty { text-align: center; padding: 38px 16px; }
+.camp-map-empty svg { color: var(--action-primary); }
+
+.topbar:has(+ .app__main .code-card) { min-height: calc(64px + env(safe-area-inset-top)); }

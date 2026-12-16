@@ -26,6 +26,7 @@ export function StaffHomePage() {
               </div>
             </div>
 
+            {h.myGroup && h.special && <Link className="button button--secondary" to="/staff/my-group">น้องในกลุ่ม</Link>}
             {h.myGroup && (
               <Card pad tone="dark">
                 <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{h.myGroup.group?.name} · {h.myGroup.group?.code}</span>
