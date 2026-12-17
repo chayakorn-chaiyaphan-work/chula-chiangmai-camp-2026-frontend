@@ -30,7 +30,7 @@ export function SpecialFormPage({ admin = false }: { admin?: boolean }) {
 function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActivity }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const readOnly = useReadOnly();
+  const readOnly = useReadOnly("activity");
   const backTo = admin ? "/admin/activities/special" : "/staff/special";
   const [title, setTitle] = useState(current?.title ?? "");
   const [details, setDetails] = useState(current?.details ?? "");
@@ -67,7 +67,7 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
   const submit = (openNow: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
     setTouched(true);
-    if (valid) save.mutate(openNow);
+    if (valid && !readOnly) save.mutate(openNow);
   };
   const toggleEvidence = (t: Evidence) => setEvidence((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]));
   const show = (key: keyof typeof errors) => (touched ? errors[key] : "") || undefined;

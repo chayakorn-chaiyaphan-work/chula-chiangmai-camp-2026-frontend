@@ -29,7 +29,7 @@ export function MyGroupPage() {
       </Chips>
       <Async query={query}>
         {(items) => items.length ? (
-          <div className="card list">{items.map((p) => <PersonRow key={p.id} item={p} to={`/staff/participants/${p.id}`} />)}</div>
+          <div className="card list">{items.map((p) => <PersonRow key={p.id} item={p} to={`/staff/my-group/${p.id}?${params.toString()}`} />)}</div>
         ) : <EmptyState title="ไม่พบน้องตามเงื่อนไขนี้" />}
       </Async>
     </Page>

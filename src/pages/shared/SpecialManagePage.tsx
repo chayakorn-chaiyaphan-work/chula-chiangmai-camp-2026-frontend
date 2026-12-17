@@ -26,7 +26,7 @@ function meta(a: SpecialActivity): string {
 export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const readOnly = useReadOnly();
+  const readOnly = useReadOnly("activity");
   const [status, setStatus] = useState<SpecialStatus | "">("");
   const [extending, setExtending] = useState<SpecialActivity | null>(null);
   const key = [admin ? "admin" : "staff", "special", status];
@@ -56,7 +56,7 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
   return (
     <Page title={admin ? "จัดการกิจกรรม" : "กิจกรรมพิเศษ"}>
       {admin && <ActivityTabs value="special" />}
-      {!readOnly && <Link className="button button--primary" to={admin ? "/admin/activities/special/new" : "/staff/special/new"}><Plus size={20} aria-hidden="true" /><span>สร้างกิจกรรมพิเศษ</span></Link>}
+      <Link className="button button--primary" to={admin ? "/admin/activities/special/new" : "/staff/special/new"}><Plus size={20} aria-hidden="true" /><span>สร้างกิจกรรมพิเศษ</span></Link>
       {!admin && <Note tone="pink" icon={<Sparkles size={16} />}>สร้างเก็บไว้เป็นฉบับร่างก่อนได้ น้องเห็นเฉพาะกิจกรรมที่เปิดแล้ว</Note>}
       {!admin && <Button variant="secondary" onClick={() => navigate("/staff/evidence")}>ตรวจดูหลักฐาน</Button>}
       <Chips>

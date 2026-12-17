@@ -18,3 +18,39 @@ it("isolates all role previews from the network and blocks writes", async () => 
     network.mockRestore();
   }
 });
+
+it("uses shared camp data while restricting participant visibility and filtering synthetic people", async () => {
+  startExample("participant", {
+    schedule: [{ name: "Camp", status: "published", staffNotes: "private" }, { status: "draft" }],
+    special: [{ status: "draft" }, { title: "Game", status: "open", createdBy: { name: "Private" } }],
+    news: [{ status: "published", audience: "staff" }],
+    board: { visible: true, entries: [{ rank: 1 }] }, settings: { scoreboardVisible: false },
+  });
+  expect(await api.get("/schedule")).toEqual([{ name: "Camp", status: "published" }]);
+  expect(await api.get("/special-activities")).toEqual([{ title: "Game", status: "open" }]);
+  expect(await api.get("/announcements")).toEqual([]);
+  expect(await api.get("/scoreboard")).toEqual({ visible: false, entries: [] });
+  startExample("mentor");
+  expect(await api.get("/directory?tags=halal")).toMatchObject({ items: [{ id: "sample-child" }] });
+  expect(await api.get("/staff/my-group/participants?attention=true")).toHaveLength(1);
+  await expect(api.post("/staff/special-activities", {})).rejects.toThrow();
+});
+
+it("keeps activity changes local to one preview", async () => {
+  const path = "/staff/special-activities";
+  startExample("activity");
+  const item = await api.post<{ id: string }>(path, { title: "Demo" });
+  await api.post(path + "/" + item.id + "/open");
+  expect(await api.get(path + "?status=open")).toMatchObject([{ title: "Demo" }]);
+  startExample("activity");
+  expect(await api.get(path)).toEqual([]);
+});
+
+it("simulates evidence submission without uploading", async () => {
+  startExample("participant", { special: [{ id: "game", status: "open" }] });
+  const form = new FormData();
+  form.set("text", "example");
+  await api.post("/special-activities/game/submissions", form);
+  expect(await api.get("/special-activities/game")).toMatchObject({ mySubmission: { status: "pending" } });
+  await expect(api.post("/special-activities/game/submissions", form)).rejects.toThrow();
+});

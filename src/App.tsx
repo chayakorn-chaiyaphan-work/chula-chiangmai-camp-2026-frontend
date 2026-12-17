@@ -23,7 +23,9 @@ const shared = () => import("./pages/shared/index");
 const admin = () => import("./pages/admin/index");
 
 function GroupOnly() {
-  return useMe().staff?.departments?.includes("GROUP") ? <MyGroupPage /> : <Navigate to="/staff" replace />;
+  const { id } = useParams();
+  const { search } = useLocation();
+  return useMe().staff?.departments?.includes("GROUP") ? <Split list={<MyGroupPage />} detail={id ? <ParticipantDetailPage /> : undefined} closeTo={"/staff/my-group" + search} /> : <Navigate to="/staff" replace />;
 }
 
 const CampMapPage = lazy(() => import("./pages/shared/CampMapPage"));
@@ -105,11 +107,11 @@ function AccountsRoute() {
   const { userId } = useParams();
   return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" />;
 }
-function DirectoryRoute() {
+function DirectoryRoute({ staffView = false }: { staffView?: boolean }) {
   const { search } = useLocation();
   const { kind, id } = useParams();
   const detail = id ? (kind === "staff" ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined;
-  return <Split list={<AdminDirectory />} detail={detail} closeTo={"/admin/directory" + search} />;
+  return <Split list={staffView ? <StaffDirectory /> : <AdminDirectory />} detail={detail} closeTo={(staffView ? "/staff/directory" : "/admin/directory") + search} />;
 }
 const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} closeTo="/admin/announcements" />;
 
@@ -139,11 +141,11 @@ export default function App() {
             <Route path="staff" element={<RoleGuard allow={["mentor", "activity", "staff"]}><Shell /></RoleGuard>}>
               <Route index element={<StaffHomePage />} />
               <Route path="schedule" element={<StaffSchedule />} />
-              <Route path="my-group" element={<GroupOnly />} />
+              <Route path="my-group/:id?" element={<GroupOnly />} />
               <Route path="participants/:id" element={<ParticipantDetailPage />} />
               <Route path="staff/:id" element={<StaffDetailPage />} />
               <Route path="status" element={<StaffPresence />} />
-              <Route path="directory" element={<StaffDirectory />} />
+              <Route path="directory/:kind?/:id?" element={<DirectoryRoute staffView />} />
               <Route path="me" element={<StaffMePage />} />
               <Route path="special" element={<RoleGuard allow={["activity"]}><StaffSpecial /></RoleGuard>} />
               <Route path="evidence" element={<RoleGuard allow={["activity"]}><EvidenceQueuePage /></RoleGuard>} />

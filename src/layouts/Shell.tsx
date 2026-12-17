@@ -2,7 +2,7 @@ import { UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, Phone, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
-import { createContext, Suspense, useContext, useState } from "react";
+import { createContext, Suspense, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { endpoints } from "../api/endpoints";
@@ -10,6 +10,7 @@ import { errorMessage } from "../api/errors";
 import { resolveRole, type AppRole } from "../auth/role";
 import { useMe, useSession } from "../auth/SessionProvider";
 import { Avatar, Button, LoadingState, Note, Sheet, TopBar } from "../components/ui";
+import { inPreview } from "../api/preview";
 import { useIsDesktop } from "../lib/media";
 
 interface Tab { to: string; label: string; icon: typeof House; end?: boolean }
@@ -153,8 +154,7 @@ function DeskShell() {
 
 /** Keep the list mounted while a selected detail opens on desktop. */
 export function Split({ list, detail, closeTo }: { list: ReactNode; detail?: ReactNode; closeTo?: string }) {
-  const { desk } = useShell();
-  if (!desk) return <>{detail ?? list}</>;
+  if (!useIsDesktop()) return <>{detail ?? list}</>;
   return (
     <div className={detail ? "desk-split" : undefined}>
       <div className="desk-split__list"><Suspense fallback={<LoadingState />}>{list}</Suspense></div>
@@ -255,10 +255,25 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
 
 function ViewAsBar() {
   const { profile } = useSession();
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = bar.current;
+    const shell = node?.parentElement;
+    if (!node || !shell) return;
+    // The banner can wrap when the viewport narrows or text is enlarged.
+    const measure = () => shell.style.setProperty("--preview-height", node.offsetHeight + "px");
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty("--preview-height");
+    };
+  }, [profile?.impersonating]);
   if (!profile?.impersonating) return null;
   return (
-    <div className="viewas-bar" role="status">
-      <span>{profile.impersonating.displayName} · ข้อมูลจำลอง อ่านอย่างเดียว</span>
+    <div ref={bar} className="viewas-bar" role="status">
+      <span>{profile.impersonating.displayName} · บุคคลจำลอง · ไม่บันทึกลงระบบจริง</span>
       <button type="button" onClick={() => window.location.replace("/admin/view-as")}>ออก</button>
     </div>
   );
@@ -266,7 +281,7 @@ function ViewAsBar() {
 
 /** Used by pages that need to know whether editing controls should be disabled. */
 // eslint-disable-next-line react-refresh/only-export-components
-export function useReadOnly(): boolean {
+export function useReadOnly(action?: "activity" | "evidence"): boolean {
   const { profile } = useSession();
-  return Boolean(profile?.impersonating);
+  return Boolean(profile?.impersonating) && !(action && inPreview());
 }

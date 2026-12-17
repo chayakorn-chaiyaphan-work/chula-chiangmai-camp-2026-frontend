@@ -18,7 +18,7 @@ export function SubmitEvidencePage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const readOnly = useReadOnly();
+  const readOnly = useReadOnly("evidence");
   const query = useQuery({ queryKey: ["special", "detail", id], queryFn: ({ signal }) => endpoints.specialActivity(id, signal) });
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");

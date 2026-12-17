@@ -44,17 +44,29 @@ export function ViewAsPage() {
   const { setProfile } = useSession();
   const navigate = useNavigate();
   const client = useQueryClient();
-  function open(key: Example) {
+  const shared = useQuery({
+    queryKey: ["admin", "preview-source"],
+    queryFn: async ({ signal }) => {
+      const [settings, board, schedule, special, map, news] = await Promise.all([
+        endpoints.admin.settings(signal), endpoints.scoreboard(signal), endpoints.schedule(undefined, signal),
+        endpoints.admin.special({}, signal), endpoints.campMap(signal), endpoints.admin.announcements({ status: "published" }, signal),
+      ]);
+      return { settings, board, schedule, special, map, news };
+    },
+  });
+  function open(key: Example, data: NonNullable<typeof shared.data>) {
     client.clear();
-    setProfile(startExample(key));
+    setProfile(startExample(key, data));
     navigate(key === "participant" ? "/home" : "/staff", { replace: true });
   }
   return (
     <Page title="ตัวอย่างตามบทบาท" back="/admin/manage">
-      <Note icon={<Navigation size={16} />}>ใช้ข้อมูลจำลองเท่านั้น อ่านได้อย่างเดียว กดออกเพื่อกลับสู่หน้าแอดมิน</Note>
+      <Note icon={<Navigation size={16} />}>ใช้ข้อมูลส่วนกลางของค่ายและบุคคลจำลอง การทดลองจะไม่เปลี่ยนข้อมูลจริง</Note>
+      <Async query={shared}>{data => (
       <div className="card list">
-        {(Object.keys(examples) as Example[]).map(key => <Row key={key} title={examples[key]} sub="เปิดตัวอย่าง" onClick={() => open(key)} />)}
+        {(Object.keys(examples) as Example[]).map(key => <Row key={key} title={examples[key]} sub="เปิดตัวอย่าง" onClick={() => open(key, data)} />)}
       </div>
+      )}</Async>
     </Page>
   );
 }

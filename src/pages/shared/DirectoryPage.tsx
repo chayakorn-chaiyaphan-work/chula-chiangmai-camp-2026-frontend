@@ -40,8 +40,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
   });
 
   const linkFor = (item: DirectoryItem) => {
-    if (admin) return `/admin/directory/${item.type === "staff" ? "staff" : "participant"}/${item.id}?${params.toString()}`;
-    return item.type === "staff" ? `/staff/staff/${item.id}` : `/staff/participants/${item.id}`;
+    return `/${admin ? "admin" : "staff"}/directory/${item.type === "staff" ? "staff" : "participant"}/${item.id}?${params.toString()}`;
   };
 
   return (
