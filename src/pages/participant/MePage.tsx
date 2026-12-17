@@ -6,7 +6,7 @@ import { Page } from "../../layouts/Shell";
 
 export function MePage() {
   const me = useMe();
-  const { logout } = useSession();
+  const { logout, profile: sessionProfile } = useSession();
   const p = me.participant;
   const info = p?.info;
   return (
@@ -27,7 +27,7 @@ export function MePage() {
       <SectionTitle title="ผู้ติดต่อฉุกเฉิน" />
       <KeyValues items={[["ผู้ปกครอง", info?.emergencyContactName], ["เบอร์", info?.emergencyContactPhone]]} />
       <Note>ข้อมูลสุขภาพเห็นได้เฉพาะพี่ทีมงานที่ดูแลความปลอดภัย</Note>
-      <Button variant="ghost" icon={<LogOut size={18} />} onClick={() => void logout()}>ออกจากระบบ</Button>
+      <Button variant="ghost" icon={<LogOut size={18} />} onClick={() => sessionProfile?.impersonating ? window.location.replace("/admin/view-as") : void logout()}>{sessionProfile?.impersonating ? "ออกจากตัวอย่าง" : "ออกจากระบบ"}</Button>
     </Page>
   );
 }

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import type { ComponentType } from "react";
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useMe } from "./auth/SessionProvider";
 import { AuthGate, LinkGuard, RoleGuard, RoleHome } from "./auth/AuthGate";
 import { LoadingState } from "./components/ui";
@@ -93,6 +93,10 @@ function FacultyRoute() {
   const { participantId } = useParams();
   return <Split list={<FacultyPage />} detail={participantId ? <FacultyEditPage /> : undefined} closeTo="/admin/faculty" />;
 }
+function PeopleRoute() {
+  const { id } = useParams();
+  return <Split list={<PeoplePage />} detail={id ? <GroupDetailPage key={id} /> : undefined} closeTo="/admin/people" />;
+}
 function GroupsRoute() {
   const { id } = useParams();
   return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage /> : undefined} closeTo="/admin/groups" />;
@@ -102,9 +106,10 @@ function AccountsRoute() {
   return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" />;
 }
 function DirectoryRoute() {
+  const { search } = useLocation();
   const { kind, id } = useParams();
   const detail = id ? (kind === "staff" ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined;
-  return <Split list={<AdminDirectory />} detail={detail} closeTo="/admin/directory" />;
+  return <Split list={<AdminDirectory />} detail={detail} closeTo={"/admin/directory" + search} />;
 }
 const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} closeTo="/admin/announcements" />;
 
@@ -170,7 +175,7 @@ export default function App() {
               <Route path="activities/main/:id" element={<MainActivityFormPage />} />
               <Route path="announcements" element={<AnnouncementsRoute />} />
               <Route path="announcements/new" element={<AnnouncementsRoute compose />} />
-              <Route path="people" element={<PeoplePage />} />
+              <Route path="people/:id?" element={<PeopleRoute />} />
               <Route path="import" element={<Split list={<PeoplePage />} detail={<ImportPage />} closeTo="/admin/people" />} />
               <Route path="accounts/:userId?" element={<AccountsRoute />} />
               <Route path="directory/:kind?/:id?" element={<DirectoryRoute />} />

@@ -64,6 +64,7 @@ export const endpoints = {
     reject: (id: string, reason: string) => api.post<Submission>(`/admin/submissions/${encodeURIComponent(id)}/reject`, { reason }),
     allowResubmit: (id: string) => api.post<void>(`/admin/submissions/${encodeURIComponent(id)}/allow-resubmit`),
 
+    openRound: (campDay: number, label: string) => api.post<CheckinRound>("/admin/checkin-rounds", { campDay, label }),
     currentRound: (signal?: Sig) => api.get<CheckinRound>("/admin/checkin-rounds/current", signal),
     missing: (roundId: string, type: SubjectType, signal?: Sig) => api.get<PersonRef[]>(`/admin/checkin-rounds/${encodeURIComponent(roundId)}/missing${qs({ type })}`, signal),
     checkin: (input: { code?: string; participantId?: string; staffId?: string; roundId?: string }) => api.post<Checkin>("/admin/checkins", input),
@@ -122,8 +123,6 @@ export const endpoints = {
     updateStaff: (id: string, input: PersonalInfoInput) => api.patch<void>(`/admin/staff/${encodeURIComponent(id)}`, input),
 
     reportUrl: (type: string, format: "json" | "xlsx") => `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "")}/admin/reports/${type}${qs({ format })}`,
-    viewAs: (userId: string) => api.post<Me>("/admin/view-as", { userId }),
-    exitViewAs: () => api.delete<void>("/admin/view-as"),
     audit: (params: { kind?: "view" | "change" | "export" | "auth"; category?: string; q?: string }, signal?: Sig) => api.get<AuditLog[]>(`/admin/audit${qs(params)}`, signal),
     settings: (signal?: Sig) => api.get<CampSettings>("/admin/settings", signal),
     updateSettings: (input: Partial<CampSettings>) => api.patch<void>("/admin/settings", input),

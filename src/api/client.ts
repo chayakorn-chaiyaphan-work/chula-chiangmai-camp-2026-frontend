@@ -1,3 +1,4 @@
+import { inPreview, previewData } from "./preview";
 import { recordServerTime } from "../lib/time";
 
 interface SuccessEnvelope<T> {
@@ -34,6 +35,7 @@ export class ApiError extends Error {
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (inPreview()) return previewData(path, init.method) as T;
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

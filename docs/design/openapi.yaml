@@ -520,9 +520,9 @@ paths:
     post:
       tags: [admin]
       x-roles: [admin]
-      summary: ดูในมุมมองของ user (4.25) — อ่านอย่างเดียว ทุก non-GET ได้ 403 READ_ONLY_IMPERSONATION
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string } } } } } }
-      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/MeEnvelope" } } } } }
+      deprecated: true
+      summary: Real account preview disabled
+      responses: { "403": { description: Disabled } }
     delete: { tags: [admin], x-roles: [admin], summary: "ออกจากมุมมอง", responses: { "204": { description: ok } } }
   /admin/audit:
     get:

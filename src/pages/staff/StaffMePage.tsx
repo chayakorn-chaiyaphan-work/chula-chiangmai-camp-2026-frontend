@@ -8,7 +8,7 @@ import { formatWhen } from "../../lib/time";
 /** 2.11 / 3.6 — staff profile with staff code + QR for check-in. Read-only. */
 export function StaffMePage() {
   const me = useMe();
-  const { logout } = useSession();
+  const { logout, profile: sessionProfile } = useSession();
   const s = me.staff;
   const p = s?.profile;
   const presence = s?.presence;
@@ -37,7 +37,7 @@ export function StaffMePage() {
         ["โรคประจำตัว", p?.medicalConditions || "-"],
       ]} />
       <Note icon={<Info size={16} />}>ข้อมูลผิด แจ้ง admin ให้แก้ไข · ไม่มีปุ่มฉุกเฉินสำหรับ staff</Note>
-      <Button variant="ghost" icon={<LogOut size={18} />} onClick={() => void logout()}>ออกจากระบบ</Button>
+      <Button variant="ghost" icon={<LogOut size={18} />} onClick={() => sessionProfile?.impersonating ? window.location.replace("/admin/view-as") : void logout()}>{sessionProfile?.impersonating ? "ออกจากตัวอย่าง" : "ออกจากระบบ"}</Button>
     </Page>
   );
 }

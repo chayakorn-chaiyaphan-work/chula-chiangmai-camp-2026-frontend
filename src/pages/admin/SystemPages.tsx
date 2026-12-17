@@ -1,11 +1,12 @@
+import { examples, startExample, type Example } from "../../api/preview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, TriangleAlert } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
-import type { CampSettings, SubjectType } from "../../api/types";
-import { Alert, Async, Avatar, Button, Card, Chip, Chips, EmptyState, Note, Row, SearchInput, Segmented, Skeletons, TextInput, Toggle } from "../../components/ui";
+import type { CampSettings } from "../../api/types";
+import { Alert, Async, Button, Card, Chip, Chips, EmptyState, Note, Row, SearchInput, Segmented, Skeletons, TextInput, Toggle } from "../../components/ui";
 import { useSession } from "../../auth/SessionProvider";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
@@ -42,28 +43,18 @@ export function ReportsPage() {
 export function ViewAsPage() {
   const { setProfile } = useSession();
   const navigate = useNavigate();
-  const [type, setType] = useState<SubjectType>("participant");
-  const [q, setQ] = useState("");
-  const deferred = useDeferredValue(q);
-  const users = useQuery({ queryKey: ["admin", "users", "view-as", type, deferred], queryFn: ({ signal }) => endpoints.admin.users({ type, q: deferred || undefined }, signal) });
-  const start = useMutation({
-    mutationFn: (userId: string) => endpoints.admin.viewAs(userId),
-    onSuccess: (me) => { setProfile(me); navigate(me.impersonating?.role === "participant" ? "/home" : "/staff", { replace: true }); },
-  });
+  const client = useQueryClient();
+  function open(key: Example) {
+    client.clear();
+    setProfile(startExample(key));
+    navigate(key === "participant" ? "/home" : "/staff", { replace: true });
+  }
   return (
-    <Page title="ดูในมุมมองของ role" back="/admin/manage">
-      <Note icon={<Navigation size={16} />}>ใช้เช็คว่าแต่ละคนเห็นอะไร · อ่านอย่างเดียว ทำรายการแทนไม่ได้ · ถูกบันทึกใน log</Note>
-      <Segmented label="role" value={type} onChange={setType} options={[{ value: "participant", label: "ลูกค่าย" }, { value: "staff", label: "พี่กลุ่ม / พี่กิจกรรม" }]} />
-      <SearchInput value={q} onChange={setQ} placeholder="ค้นหาชื่อ" />
-      {start.error && <Alert>{errorMessage(start.error)}</Alert>}
-      <Async query={users}>
-        {(list) => list.length ? (
-          <div className="card list">
-            {list.slice(0, 50).map((u) => <Row key={u.id} lead={<Avatar name={u.name} size="small" />} title={u.name} sub={[u.group?.name, ...(u.departments ?? [])].filter(Boolean).join(" · ")} onClick={() => u.id && start.mutate(u.id)} />)}
-          </div>
-        ) : <EmptyState title="ไม่พบผู้ใช้" />}
-      </Async>
-      <div className="viewas-bar" style={{ position: "static", borderRadius: 12 }}><span>ตัวอย่างแถบ: กำลังดูแบบ น้องต้นกล้า (อ่านอย่างเดียว)</span><button type="button" disabled>ออก</button></div>
+    <Page title="ตัวอย่างตามบทบาท" back="/admin/manage">
+      <Note icon={<Navigation size={16} />}>ใช้ข้อมูลจำลองเท่านั้น อ่านได้อย่างเดียว กดออกเพื่อกลับสู่หน้าแอดมิน</Note>
+      <div className="card list">
+        {(Object.keys(examples) as Example[]).map(key => <Row key={key} title={examples[key]} sub="เปิดตัวอย่าง" onClick={() => open(key)} />)}
+      </div>
     </Page>
   );
 }

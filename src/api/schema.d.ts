@@ -3034,7 +3034,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** ดูในมุมมองของ user (4.25) — อ่านอย่างเดียว ทุก non-GET ได้ 403 READ_ONLY_IMPERSONATION */
+        /**
+         * Real account preview disabled
+         * @deprecated
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3042,22 +3045,14 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        userId: string;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description ok */
-                200: {
+                /** @description Disabled */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["MeEnvelope"];
-                    };
+                    content?: never;
                 };
             };
         };

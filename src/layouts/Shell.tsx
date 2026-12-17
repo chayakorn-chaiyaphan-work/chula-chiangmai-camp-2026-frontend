@@ -254,24 +254,12 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 function ViewAsBar() {
-  const { profile, refreshProfile } = useSession();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
+  const { profile } = useSession();
   if (!profile?.impersonating) return null;
-  const exit = async () => {
-    setBusy(true);
-    try {
-      await endpoints.admin.exitViewAs();
-      await refreshProfile();
-      navigate("/admin/view-as", { replace: true });
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div className="viewas-bar" role="status">
-      <span>กำลังดูแบบ: {profile.impersonating.displayName} (อ่านอย่างเดียว)</span>
-      <button type="button" onClick={exit} disabled={busy}>ออก</button>
+      <span>{profile.impersonating.displayName} · ข้อมูลจำลอง อ่านอย่างเดียว</span>
+      <button type="button" onClick={() => window.location.replace("/admin/view-as")}>ออก</button>
     </div>
   );
 }

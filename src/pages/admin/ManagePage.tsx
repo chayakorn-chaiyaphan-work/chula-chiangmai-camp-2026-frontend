@@ -28,7 +28,7 @@ const SECTIONS: Array<[string, Item[]]> = [
     { title: "รายงานและส่งออก", sub: "คะแนน · รายชื่อ · อาหารต่อมื้อ · แพ้ยา/โรค", to: "/admin/reports", icon: <FileSpreadsheet size={18} /> },
   ]],
   ["ระบบ", [
-    { title: "ดูในมุมมองของ role", sub: "ดูแบบน้อง / พี่กลุ่ม / พี่กิจกรรม", to: "/admin/view-as", icon: <Navigation size={18} /> },
+    { title: "ตัวอย่างตามบทบาท", sub: "ดูแบบน้อง / พี่กลุ่ม / พี่กิจกรรม", to: "/admin/view-as", icon: <Navigation size={18} /> },
     { title: "บันทึกการเข้าดูและแก้ไข", sub: "ใครดูข้อมูลใคร · ใครแก้อะไร เมื่อไร", to: "/admin/audit", icon: <Clock size={18} /> },
     { title: "ตั้งค่าค่าย", sub: "วันเวลา · เบอร์ฉุกเฉิน · เปิด/ปิดฟีเจอร์", to: "/admin/settings", icon: <Settings size={18} /> },
     { title: "ปิดค่ายและข้อมูลส่วนตัว", sub: "ปิดระบบ · ลบ/ปิดการเข้าถึงข้อมูลส่วนตัว", to: "/admin/close", icon: <TriangleAlert size={18} />, tone: "danger" },

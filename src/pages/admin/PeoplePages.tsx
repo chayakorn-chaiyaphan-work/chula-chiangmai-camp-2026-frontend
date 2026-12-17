@@ -27,7 +27,7 @@ export function PeoplePage() {
       <Async query={groups}>
         {(list) => (
           <div className="card list">
-            {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/groups/${g.group?.id}`} />)}
+            {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/people/${g.group?.id}`} />)}
           </div>
         )}
       </Async>

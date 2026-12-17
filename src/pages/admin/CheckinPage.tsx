@@ -25,6 +25,12 @@ export function CheckinPage() {
   const [showMissing, setShowMissing] = useState(false);
   const [scanError, setScanError] = useState("");
 
+  const [day, setDay] = useState("1");
+  const [label, setLabel] = useState("");
+  const openRound = useMutation({
+    mutationFn: () => endpoints.admin.openRound(Number(day), label.trim()),
+    onSuccess: (value) => queryClient.setQueryData(["admin", "round"], value),
+  });
   const round = useQuery({ queryKey: ["admin", "round"], queryFn: ({ signal }) => endpoints.admin.currentRound(signal), refetchInterval: 30_000 });
   const missing = useQuery({
     queryKey: ["admin", "missing", round.data?.id, type],
@@ -49,7 +55,7 @@ export function CheckinPage() {
     },
   });
 
-  const valid = isCompleteCode(code, prefix);
+  const valid = Boolean(round.data?.id) && !readOnly && isCompleteCode(code, prefix);
   const submit = (e: FormEvent) => { e.preventDefault(); if (valid) checkin.mutate(code); };
 
   const scan = async () => {
@@ -76,7 +82,17 @@ export function CheckinPage() {
     <Page title="เช็คชื่อ" back="/admin/manage">
       <Segmented label="ประเภท" value={type} onChange={(v) => { setParams(v === "staff" ? { type: v } : {}, { replace: true }); setCode(""); checkin.reset(); }} options={[{ value: "participant", label: "ลูกค่าย" }, { value: "staff", label: "Staff" }]} />
       <Async query={round} skeletons={1}>
-        {(r) => (
+        {(r) => !r.id ? (
+          <Card pad>
+            <strong>ยังไม่มีรอบเช็กชื่อที่เปิดอยู่</strong>
+            {!readOnly && <form style={{ display: "grid", gap: 10 }} onSubmit={e => { e.preventDefault(); if (label.trim() && !openRound.isPending) openRound.mutate(); }}>
+              <label>วันที่ของค่าย<input className="input" type="number" min="1" required value={day} onChange={e => setDay(e.target.value)} /></label>
+              <label>ชื่อรอบ<input className="input" placeholder="เช่น รอบเช้า" required value={label} onChange={e => setLabel(e.target.value)} /></label>
+              <Button type="submit" disabled={!label.trim()} loading={openRound.isPending}>เปิดรอบเช็กชื่อ</Button>
+              {openRound.error && <Alert>{errorMessage(openRound.error)}</Alert>}
+            </form>}
+          </Card>
+        ) : (
           <Card pad tone="dark">
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--text-on-dark-muted)" }}>
               <span>เช็คชื่อ{type === "staff" ? " staff" : ""} วันที่ {r.campDay} · {r.label}</span>
@@ -101,7 +117,7 @@ export function CheckinPage() {
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="button" className="icon-tile" style={{ width: 52, height: 52, border: 0 }} onClick={scan} aria-label="สแกน QR"><Camera size={22} /></button>
+          <button type="button" className="icon-tile" style={{ width: 52, height: 52, border: 0 }} disabled={!round.data?.id || readOnly} onClick={scan} aria-label="สแกน QR"><Camera size={22} /></button>
         </div>
         <span className="muted" style={{ fontSize: 12 }}>พิมพ์รหัส{type === "staff" ? " staff" : "น้อง"} หรือกดปุ่มกล้องเพื่อสแกน QR จากหน้า “ฉัน” ของ{type === "staff" ? "พี่" : "น้อง"}</span>
         {scanError && <Alert>{scanError}</Alert>}
