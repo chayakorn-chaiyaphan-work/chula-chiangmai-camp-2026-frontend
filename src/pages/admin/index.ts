@@ -1,3 +1,4 @@
+export { StaffRequestsPage } from "./StaffRequestsPage";
 export { AdminHomePage, AdminGroupsPage } from "./AdminHomePage";
 export { ManagePage } from "./ManagePage";
 export { EvidenceQueuePage, EvidenceReviewPage } from "./EvidencePages";

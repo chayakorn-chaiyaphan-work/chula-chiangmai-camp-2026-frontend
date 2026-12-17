@@ -6,6 +6,7 @@ import type { components } from "./schema";
 
 type S = components["schemas"];
 
+export type StaffRequest = S["StaffRequest"];
 export type Department = S["Department"];
 export type PresenceStatus = S["PresenceStatus"];
 export type SpecialStatus = S["SpecialStatus"];

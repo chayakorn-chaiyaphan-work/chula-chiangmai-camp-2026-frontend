@@ -531,6 +531,33 @@ paths:
       summary: บันทึกการเข้าดูและแก้ไข (4.26)
       parameters: [{ name: kind, in: query, schema: { type: string, enum: [view, change, export, auth] } }, { name: category, in: query, schema: { type: string, enum: [health, contact, export] } }, { $ref: "#/components/parameters/Q" }, { name: cursor, in: query, schema: { type: string } }]
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/AuditLog" } } } } } } } }
+  /admin/link-requests:
+    get:
+      tags: [admin]
+      x-roles: [admin]
+      responses:
+        "200":
+          description: Pending staff requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/StaffRequest" }
+  /admin/link-requests/{id}/approve:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { description: Recorded }, "404": { description: Request no longer pending } }
+  /admin/link-requests/{id}/reject:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { description: Recorded }, "404": { description: Request no longer pending } }
   /admin/settings:
     get: { tags: [admin], x-roles: [admin], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CampSettings" } } } } } } } }
     patch:
@@ -562,6 +589,17 @@ components:
       description: ok (ตั้ง cookie camp_session)
       content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { expiresAt: { type: string, format: date-time }, user: { $ref: "#/components/schemas/User" } } } } } } }
   schemas:
+    StaffRequest:
+      type: object
+      required: [id, code, displayName, name, departments, role, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        displayName: { type: [string, "null"] }
+        name: { type: string }
+        departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        role: { type: string, enum: [staff, admin] }
+        createdAt: { type: string, format: date-time }
     Meta:
       type: object
       required: [serverTime]
@@ -592,6 +630,7 @@ components:
       type: object
       properties:
         user: { $ref: "#/components/schemas/User" }
+        staffRequestRef: { type: [string, "null"] }
         pendingStaffCode: { type: [string, "null"], description: Staff request awaiting verification for up to 24 hours }
         linked: { type: boolean, description: participant ผูกรหัสแล้วหรือยัง }
         impersonating: { type: [object, "null"], properties: { userId: { type: string }, displayName: { type: string }, role: { type: string } } }

@@ -248,7 +248,8 @@ button.pill { min-height: 32px; }
 .desk__brand strong { font: 700 26px/1.1 var(--font-heading); }
 .desk__brand span { font-size: 12px; font-weight: 500; color: var(--text-on-dark-muted); }
 .desk__nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.desk__link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; color: var(--text-on-dark-muted); font-size: 15px; font-weight: 500; }
+.request-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.desk__link { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 12px; color: var(--text-on-dark-muted); font-size: 15px; font-weight: 500; }
 .desk__link:hover { background: rgb(254 251 228 / .08); color: var(--text-on-dark); }
 .desk__link.is-active { background: var(--bg-accent-soft); color: var(--text-primary); font-weight: 600; }
 .desk__me { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--olive-700); }

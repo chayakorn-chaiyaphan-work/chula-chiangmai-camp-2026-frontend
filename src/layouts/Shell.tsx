@@ -1,3 +1,4 @@
+import { UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, Phone, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
@@ -58,18 +59,19 @@ const TABS: Record<AppRole, Tab[]> = {
 
 /** Desktop sidebar for admin (Figma "v3 · Desktop · Admin"). `match` = path prefixes that keep the item highlighted. */
 const DESK_NAV: Array<{ to: string; label: string; icon: typeof House; match: string[]; end?: boolean }> = [
-  { to: "/map", label: "แผนที่", icon: MapPin, match: ["/map"] },
   { to: "/admin", label: "หน้าหลัก", icon: House, match: [], end: true },
-  { to: "/admin/checkin", label: "เช็คชื่อ", icon: CircleCheck, match: ["/admin/checkin"] },
-  { to: "/admin/status", label: "สถานะในค่าย", icon: MapPin, match: ["/admin/status"] },
-  { to: "/admin/scores/new", label: "คะแนนกลุ่ม", icon: Trophy, match: ["/admin/scores"] },
-  { to: "/admin/evidence", label: "ตรวจหลักฐาน", icon: ClipboardCheck, match: ["/admin/evidence"] },
-  { to: "/admin/faculty", label: "ผลคณะ", icon: Hourglass, match: ["/admin/faculty"] },
-  { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays, match: ["/admin/schedule"] },
-  { to: "/admin/activities", label: "กิจกรรม", icon: Sparkles, match: ["/admin/activities"] },
-  { to: "/admin/announcements", label: "ประกาศ", icon: Bell, match: ["/admin/announcements"] },
+  { to: "/admin/link-requests", label: "ยืนยันบัญชี", icon: UserCheck, match: ["/admin/link-requests"] },
   { to: "/admin/directory", label: "รายชื่อทั้งค่าย", icon: UsersRound, match: ["/admin/directory", "/admin/participants", "/admin/staff"] },
   { to: "/admin/people", label: "คนและกลุ่ม", icon: HeartHandshake, match: ["/admin/people", "/admin/groups", "/admin/import"] },
+  { to: "/admin/checkin", label: "เช็คชื่อ", icon: CircleCheck, match: ["/admin/checkin"] },
+  { to: "/admin/status", label: "สถานะในค่าย", icon: MapPin, match: ["/admin/status"] },
+  { to: "/admin/schedule", label: "ตาราง", icon: CalendarDays, match: ["/admin/schedule"] },
+  { to: "/admin/activities", label: "กิจกรรม", icon: Sparkles, match: ["/admin/activities"] },
+  { to: "/admin/evidence", label: "ตรวจหลักฐาน", icon: ClipboardCheck, match: ["/admin/evidence"] },
+  { to: "/admin/scores/new", label: "คะแนนกลุ่ม", icon: Trophy, match: ["/admin/scores"] },
+  { to: "/admin/faculty", label: "ผลคณะ", icon: Hourglass, match: ["/admin/faculty"] },
+  { to: "/admin/announcements", label: "ประกาศ", icon: Bell, match: ["/admin/announcements"] },
+  { to: "/map", label: "แผนที่", icon: MapPin, match: ["/map"] },
   { to: "/admin/manage", label: "จัดการระบบ", icon: Settings, match: ["/admin/manage", "/admin/accounts", "/admin/reports", "/admin/view-as", "/admin/audit", "/admin/settings", "/admin/close"] },
 ];
 

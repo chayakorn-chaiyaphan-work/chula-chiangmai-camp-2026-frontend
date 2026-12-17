@@ -45,6 +45,7 @@ export function LinkPage() {
         <div className="link-panel" role="status">
           <h1>รอยืนยันบัญชีพี่</h1>
           <p>ส่งคำขอสำหรับ {profile.pendingStaffCode} แล้ว กรุณาแสดงหน้านี้ให้ฝ่ายทะเบียนตรวจสอบตัวตนภายใน 24 ชั่วโมง</p>
+          {profile.staffRequestRef && <p>เลขอ้างอิง <strong>{profile.staffRequestRef}</strong></p>}
           <p className="muted">เมื่อทีมงานยืนยันแล้ว ให้กดตรวจสอบสถานะเพื่อเข้าใช้งาน</p>
           <Button onClick={() => window.location.reload()}>ตรวจสอบสถานะ</Button>
           <Button variant="secondary" onClick={() => { setEditing(true); setCode(""); check.reset(); confirm.reset(); }}>กรอกรหัสอื่น</Button>

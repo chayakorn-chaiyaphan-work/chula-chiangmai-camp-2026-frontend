@@ -11,6 +11,7 @@ import { Page } from "../../layouts/Shell";
 interface Item { title: string; sub: string; to: string; icon: React.ReactNode; tone?: "pink" | "danger"; badgeKey?: "pending" }
 
 const SECTIONS: Array<[string, Item[]]> = [
+  ["บัญชี LINE", [{ title: "ยืนยันบัญชี", sub: "ตรวจคำขอของสตาฟและแอดมิน", to: "/admin/link-requests", icon: <UserRound size={18} /> }]],
   ["ระหว่างค่าย", [
     { title: "ตรวจหลักฐานกิจกรรมพิเศษ", sub: "อนุมัติ / ไม่อนุมัติ · ให้ส่งใหม่", to: "/admin/evidence", icon: <ClipboardCheck size={18} />, tone: "pink", badgeKey: "pending" },
     { title: "เช็คชื่อ", sub: "น้อง / staff · หลายรอบ · ยกเลิกที่เช็คผิด", to: "/admin/checkin", icon: <CircleCheck size={18} /> },

@@ -17,7 +17,10 @@ function Quick({ to, title, sub, icon, main }: { to: string; title: string; sub:
 }
 
 /** 4.10 */
+import { useStaffRequests } from "./useStaffRequests";
+
 export function AdminHomePage() {
+  const requests = useStaffRequests();
   const { desk } = useShell();
   const query = useQuery({ queryKey: ["admin", "dashboard"], queryFn: ({ signal }) => endpoints.admin.dashboard(signal), refetchInterval: 30_000, refetchOnWindowFocus: true });
   const board = useQuery({ queryKey: ["scoreboard"], queryFn: ({ signal }) => endpoints.scoreboard(signal), enabled: desk, refetchInterval: 60_000 });
@@ -50,6 +53,7 @@ export function AdminHomePage() {
               <div className="dash-col">
               <SectionTitle title="ต้องดำเนินการ" />
               <div className="card list">
+                <Row lead={<IconTile><UsersRound size={18} /></IconTile>} title="ยืนยันบัญชี" sub={requests.isError ? "โหลดคำขอไม่ได้" : requests.data ? requests.data.length + " คำขอรอยืนยัน" : "กำลังโหลด…"} to="/admin/link-requests" />
                 <Row lead={<IconTile tone="pink"><ClipboardCheck size={18} /></IconTile>} title={`หลักฐานรอตรวจ ${d.pendingSubmissions ?? 0} รายการ`} sub={d.oldestPendingAt ? `เก่าสุดส่งเมื่อ ${formatWhen(d.oldestPendingAt)}` : "ไม่มีค้าง"} to="/admin/evidence" />
                 <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`ยังไม่เช็คชื่อ: น้อง ${missingParticipants} คน · staff ${d.missingStaff ?? 0} คน`} sub={missingText || undefined} to="/admin/checkin" />
                 <Row lead={<IconTile><UsersRound size={18} /></IconTile>} title={`ออกชั่วคราว ${d.presence?.temporarilyOut ?? 0} คน`} to="/admin/status?status=temporarily_out" />
