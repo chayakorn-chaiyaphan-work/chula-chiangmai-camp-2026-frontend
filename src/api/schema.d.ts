@@ -167,7 +167,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** ผูกบัญชี LINE กับข้อมูลลูกค่าย (หน้า 0.3) */
+        /** ผูกบัญชีน้อง หรือส่งคำขอให้ตรวจสอบบัญชีพี่ */
         post: {
             parameters: {
                 query?: never;
@@ -3272,6 +3272,8 @@ export interface components {
         };
         Me: {
             user?: components["schemas"]["User"];
+            /** @description Staff request awaiting verification for up to 24 hours */
+            pendingStaffCode?: string | null;
             /** @description participant ผูกรหัสแล้วหรือยัง */
             linked?: boolean;
             impersonating?: {
@@ -3320,7 +3322,7 @@ export interface components {
             nickname?: string;
             school?: string;
             groupName?: string;
-            /** @example CC-7K••• */
+            /** @example P**0 */
             maskedCode?: string;
         };
         GroupRef: {

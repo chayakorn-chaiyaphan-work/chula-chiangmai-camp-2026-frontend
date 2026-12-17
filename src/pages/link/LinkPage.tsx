@@ -13,44 +13,63 @@ import { Alert, BrandMark, Button, Card, Note, TextInput } from "../../component
 
 
 export function LinkPage() {
-  const { setProfile } = useSession();
+  const { profile, setProfile } = useSession();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [preview, setPreview] = useState<LinkPreview | null>(null);
 
+  const staff = code.startsWith("P");
+  const [editing, setEditing] = useState(false);
   const check = useMutation({ mutationFn: (value: string) => endpoints.linkPreview(value), onSuccess: (data, value) => { setCode(value); setPreview(data); } });
   const confirm = useMutation({
     mutationFn: () => endpoints.linkConfirm(code),
     onSuccess: (me) => {
       setProfile(me);
-      navigate("/home", { replace: true });
+      setPreview(null);
+      setEditing(false);
+      if (me.linked) navigate("/home", { replace: true });
     },
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (isCompleteCode(code, "N")) check.mutate(code);
+    if (isCompleteCode(code)) check.mutate(code);
   };
 
   const notFound = errorCode(check.error) === "CODE_NOT_FOUND";
+
+  if (profile?.pendingStaffCode && !editing) {
+    return (
+      <main className="app app__main app__main--no-tabs link-page">
+        <BrandMark />
+        <div className="link-panel" role="status">
+          <h1>รอยืนยันบัญชีพี่</h1>
+          <p>ส่งคำขอสำหรับ {profile.pendingStaffCode} แล้ว กรุณาแสดงหน้านี้ให้ฝ่ายทะเบียนตรวจสอบตัวตนภายใน 24 ชั่วโมง</p>
+          <p className="muted">เมื่อทีมงานยืนยันแล้ว ให้กดตรวจสอบสถานะเพื่อเข้าใช้งาน</p>
+          <Button onClick={() => window.location.reload()}>ตรวจสอบสถานะ</Button>
+          <Button variant="secondary" onClick={() => { setEditing(true); setCode(""); check.reset(); confirm.reset(); }}>กรอกรหัสอื่น</Button>
+        </div>
+      </main>
+    );
+  }
 
   if (preview) {
     return (
       <main className="app app__main app__main--no-tabs link-page link-preview">
         <BrandMark />
         <div className="link-panel">
-          <h1 style={{ font: "600 24px/1.2 var(--font-heading)" }}>ใช่น้องคนนี้ไหม?</h1>
+          <h1 style={{ font: "600 24px/1.2 var(--font-heading)" }}>ใช่ข้อมูลของคุณไหม?</h1>
           <Card pad>
             <strong style={{ fontSize: 18 }}>
-              {preview.nickname ? `น้อง${preview.nickname} ` : ""}({preview.firstName} {preview.lastName})
+              {staff ? `พี่${preview.nickname ?? "สตาฟ"}` : `น้อง${preview.nickname ?? ""} (${preview.firstName} ${preview.lastName})`}
             </strong>
-            <span className="muted">รหัส {preview.maskedCode} · {preview.school}</span>
+            <span className="muted">รหัส {preview.maskedCode}{preview.school && ` · ${preview.school}`}</span>
             <span className="muted">{preview.groupName}</span>
           </Card>
-          <Note icon={<CircleAlert size={16} />}>ยืนยันแล้ว บัญชี LINE นี้จะผูกกับข้อมูลนี้ ถ้าผิดต้องให้ทีมงานแก้</Note>
+          <Note icon={<CircleAlert size={16} />}>{staff ? "ฝ่ายทะเบียนจะตรวจสอบตัวตนก่อนเปิดสิทธิ์ให้บัญชี LINE นี้" : "ยืนยันแล้ว บัญชี LINE นี้จะผูกกับข้อมูลนี้ ถ้าผิดต้องให้ทีมงานแก้"}</Note>
           {confirm.error && <Alert>{errorMessage(confirm.error)}</Alert>}
-          <Button loading={confirm.isPending} onClick={() => confirm.mutate()}>ใช่ ฉันเอง เริ่มใช้งาน</Button>
-          <Button variant="secondary" onClick={() => { setPreview(null); confirm.reset(); }}>ไม่ใช่ กรอกใหม่</Button>
+          <Button loading={confirm.isPending} onClick={() => confirm.mutate()}>{staff ? "ส่งคำขอผูกบัญชี" : "ใช่ ฉันเอง เริ่มใช้งาน"}</Button>
+          <Button variant="secondary" disabled={confirm.isPending} onClick={() => { setPreview(null); confirm.reset(); }}>ไม่ใช่ กรอกใหม่</Button>
         </div>
       </main>
     );
@@ -63,23 +82,23 @@ export function LinkPage() {
         <h1 style={{ font: "600 24px/1.2 var(--font-heading)", marginTop: 12 }}>{notFound ? "ไม่พบข้อมูลนี้" : "ยืนยันตัวตนครั้งแรก"}</h1>
         <p className="muted">
           {notFound
-            ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น N001"
-            : "กรอกรหัสประจำตัวที่ได้รับตอนสมัครค่าย ระบบจะผูกบัญชี LINE นี้กับข้อมูลของน้อง ทำแค่ครั้งเดียว"}
+            ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น N001 หรือ P080"
+            : "น้องค่ายใช้รหัส N ตามด้วยเลข 3 หลัก ส่วนพี่สตาฟและแอดมินใช้รหัส P ตามด้วยเลข 3 หลัก"}
         </p>
         <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
           <TextInput
-            label="รหัสประจำตัวน้อง"
+            label="รหัสประจำตัว"
             className="input--code"
             value={code}
             onChange={(e) => { setCode(normalizeCode(e.target.value)); check.reset(); }}
-            placeholder="N001"
+            placeholder="N001 หรือ P080"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
             inputMode="text"
             error={check.error && !notFound ? errorMessage(check.error) : undefined}
           />
-          <Button type="submit" icon={<KeyRound size={18} />} loading={check.isPending} disabled={!isCompleteCode(code, "N")}>
+          <Button type="submit" icon={<KeyRound size={18} />} loading={check.isPending} disabled={!isCompleteCode(code)}>
             {notFound ? "ลองอีกครั้ง" : "ตรวจสอบรหัส"}
           </Button>
         </form>

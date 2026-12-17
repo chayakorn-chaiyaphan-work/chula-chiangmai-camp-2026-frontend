@@ -54,7 +54,7 @@ paths:
     post:
       tags: [auth]
       x-roles: [participant]
-      summary: ผูกบัญชี LINE กับข้อมูลลูกค่าย (หน้า 0.3)
+      summary: ผูกบัญชีน้อง หรือส่งคำขอให้ตรวจสอบบัญชีพี่
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequest" } } } }
       responses:
         "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/MeEnvelope" } } } }
@@ -592,6 +592,7 @@ components:
       type: object
       properties:
         user: { $ref: "#/components/schemas/User" }
+        pendingStaffCode: { type: [string, "null"], description: Staff request awaiting verification for up to 24 hours }
         linked: { type: boolean, description: participant ผูกรหัสแล้วหรือยัง }
         impersonating: { type: [object, "null"], properties: { userId: { type: string }, displayName: { type: string }, role: { type: string } } }
         participant:
@@ -621,10 +622,10 @@ components:
     LinkRequest:
       type: object
       required: [code]
-      properties: { code: { type: string, pattern: "^CC-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$" } }
+      properties: { code: { type: string, pattern: "^[NP](?!000)[0-9]{3}$" } }
     LinkPreview:
       type: object
-      properties: { firstName: { type: string }, lastName: { type: string }, nickname: { type: string }, school: { type: string }, groupName: { type: string }, maskedCode: { type: string, examples: ["CC-7K•••"] } }
+      properties: { firstName: { type: string }, lastName: { type: string }, nickname: { type: string }, school: { type: string }, groupName: { type: string }, maskedCode: { type: string, examples: ["P**0"] } }
     GroupRef:
       type: object
       properties: { id: { type: string }, code: { type: string }, name: { type: string }, color: { type: string } }
