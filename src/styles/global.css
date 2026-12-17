@@ -296,3 +296,57 @@ button.pill { min-height: 32px; }
 .camp-map-empty svg { color: var(--action-primary); }
 
 .topbar:has(+ .app__main .code-card) { min-height: calc(64px + env(safe-area-inset-top)); }
+
+.link-page, .link-panel { display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.link-preview > .brand { display: none; }
+
+@media (min-width: 640px) {
+  .app { max-width: 920px; border: 0; --gutter: 32px; }
+  .tabbar { max-width: 920px; }
+  .link-page { padding-block: 40px; align-items: center; }
+  .link-panel { width: min(100%, 520px); background: var(--bg-surface); padding: 32px; border: 1px solid var(--border-default); border-radius: 24px; }
+}
+
+@media (min-width: 960px) {
+  .link-page {
+    max-width: 1200px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(410px, 520px);
+    gap: clamp(32px, 5vw, 80px);
+  }
+  .link-page > .brand { display: flex; gap: 12px; }
+  .link-page .brand__script { font-size: clamp(52px, 5vw, 76px); }
+  .link-page .brand__name { font-size: clamp(19px, 1.7vw, 25px); }
+  .link-page .brand__sub { font-size: 17px; }
+  .link-panel { padding: clamp(28px, 3vw, 44px); gap: 20px; }
+  .app:not(.link-page) {
+    --rail: 232px;
+    --tabbar-h: 0px;
+    max-width: 1240px;
+    padding-left: var(--rail);
+    --gutter: clamp(28px, 4vw, 56px);
+  }
+  .tabbar {
+    inset: 0 auto 0 max(0px, (100vw - 1240px) / 2);
+    width: var(--rail);
+    flex-direction: column;
+    padding: 32px 16px;
+    gap: 6px;
+    overflow-y: auto;
+    border: 0;
+    border-inline: 1px solid var(--border-default);
+  }
+  .tabbar::before {
+    content: "Chula Chiang Mai";
+    font: 400 29px/1.4 var(--font-script);
+    text-align: center;
+    color: var(--accent-text);
+    margin-bottom: 20px;
+  }
+  .tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px; font-size: 16px; border-radius: var(--radius-field); }
+  .tab__icon { width: 26px; }
+  .tab.is-active { background: var(--bg-accent-soft); }
+  .tab:hover:not(.is-active) { background: var(--bg-subtle); }
+  .app .topbar { padding-block: 28px 18px; }
+  .app .app__main { gap: 18px; }
+}
