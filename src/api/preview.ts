@@ -14,13 +14,13 @@ const contact = {
   emergencyContactPhone: "0000000001", presence: { status: "in_camp" as const },
 };
 const child = {
-  ...contact, id: "sample-child", type: "participant", name: "ต้นน้ำ ตัวอย่าง", firstName: "ต้นน้ำ", nickname: "ต้นกล้า",
+  ...contact, id: "sample-child", userId: "sample-participant", type: "participant", name: "ต้นน้ำ ตัวอย่าง", firstName: "ต้นน้ำ", nickname: "ต้นกล้า",
   group, groupName: group.name, camperCode: "N000", school: "โรงเรียนตัวอย่าง", grade: "ม.5",
   religion: "อิสลาม", dietType: "halal" as const, foodAllergies: "กุ้ง", medicalConditions: "หอบหืด",
   drugAllergies: "เพนิซิลลิน", tags: ["halal", "food_allergy", "seafood_allergy", "medical_condition", "drug_allergy"],
 };
 const peer = {
-  ...contact, id: "sample-peer", type: "participant", name: "สายฝน ตัวอย่าง", firstName: "สายฝน", nickname: "ฝน",
+  ...contact, id: "sample-peer", userId: "sample-peer-user", type: "participant", name: "สายฝน ตัวอย่าง", firstName: "สายฝน", nickname: "ฝน",
   group, groupName: group.name, camperCode: "N002", school: "โรงเรียนตัวอย่าง", grade: "ม.4",
   religion: "พุทธ", dietType: "none", tags: [] as string[],
 };
@@ -30,7 +30,9 @@ const mentor = {
   religion: "พุทธ", dietType: "vegetarian" as const, tags: ["vegetarian"],
 };
 const members = [child, peer];
-const myGroup = { group, members, mentor, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
+const friends = members.map(({ userId, firstName, nickname, school, grade }) =>
+  ({ userId, firstName, nickname, school, grade }));
+const myGroup = { group, members: friends, mentor, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
 type Source = {
   settings?: CampSettings; board?: Scoreboard; schedule?: MainActivity[]; special?: SpecialActivity[];
   map?: unknown; news?: Announcement[];
@@ -58,7 +60,7 @@ export function startExample(key: Example, data: Source = {}): Me {
       ({ id, title, details, points, durationMinutes, evidenceTypes, status, openedAt, closesAt,
         ...(participant ? {} : { submittedGroups, totalGroups, createdBy: { name: "พี่กิจกรรมจำลอง" } }) }));
   preview = {
-    linked: true, user: { id: "sample-" + key, displayName, role },
+    linked: true, user: { id: key === "participant" ? child.userId : "sample-" + key, displayName, role },
     impersonating: { displayName, role },
     features: { specialActivities: true, friendProfiles: true, ...data.settings?.features, emergencyButton: false },
     ...(role === "participant" ? { participant: { ...child, info: child } } :
@@ -147,7 +149,14 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
       const id = route.split("/").pop();
       if (route.startsWith("/special-activities/")) return activities.find(a => a.id === id) ?? null;
       if (route === "/directory/staff/" + mentor.id) return { ...mentor, profile: mentor };
-      if (route.startsWith("/directory/participants/") || route.startsWith("/groups/me/members/")) {
+      if (route.startsWith("/groups/me/members/")) {
+        const friend = friends.find(x => x.userId === id);
+        if (!friend || !preview.participant || preview.features?.friendProfiles === false) {
+          throw new Error("ไม่พบข้อมูลเพื่อน");
+        }
+        return friend;
+      }
+      if (route.startsWith("/directory/participants/")) {
         const person = members.find(x => x.id === id);
         return person ? { ...person, info: person } : null;
       }

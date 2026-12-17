@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { endpoints } from "./endpoints";
 import { api } from "./client";
 import { startExample } from "./preview";
 import { resolveRole } from "../auth/role";
@@ -53,4 +54,20 @@ it("simulates evidence submission without uploading", async () => {
   await api.post("/special-activities/game/submissions", form);
   expect(await api.get("/special-activities/game")).toMatchObject({ mySubmission: { status: "pending" } });
   await expect(api.post("/special-activities/game/submissions", form)).rejects.toThrow();
+});
+
+it("opens the other camper by userId and only shares public profile fields", async () => {
+  const me = startExample("participant");
+  const { members = [] } = await endpoints.myGroup();
+  expect(members.filter(m => m.userId === me.user?.id)).toHaveLength(1);
+  const peer = members.find(m => m.userId !== me.user?.id);
+  expect(peer?.userId).toBeTruthy();
+  const friend = await endpoints.friend(peer!.userId!);
+  expect(friend).toEqual(peer);
+  expect(friend.nickname).toBe("ฝน");
+  expect(friend).not.toHaveProperty("phone");
+  expect(friend).not.toHaveProperty("medicalConditions");
+  await expect(endpoints.friend("undefined")).rejects.toThrow();
+  startExample("participant", { settings: { features: { friendProfiles: false } } });
+  await expect(endpoints.friend(peer!.userId!)).rejects.toThrow();
 });

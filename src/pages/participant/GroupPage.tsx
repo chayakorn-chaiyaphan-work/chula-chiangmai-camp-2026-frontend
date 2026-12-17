@@ -41,7 +41,7 @@ export function GroupPage() {
                   lead={<Avatar src={m.pictureUrl} name={m.nickname || m.firstName} size="small" />}
                   title={`น้อง${m.nickname ?? ""}${m.userId === me.user?.id ? " (น้อง)" : ""}`}
                   sub={[m.firstName, m.school, m.grade].filter(Boolean).join(" · ")}
-                  to={friendsAllowed && m.userId !== me.user?.id ? `/group/friends/${m.userId}` : undefined}
+                  to={friendsAllowed && m.userId && m.userId !== me.user?.id ? `/group/friends/${encodeURIComponent(m.userId)}` : undefined}
                 />
               ))}
             </div>
@@ -59,7 +59,7 @@ export function FriendPage() {
   return (
     <Page title="ข้อมูลเพื่อน" back="/group">
       <Async query={query}>
-        {(f) => (
+        {(f) => !f ? <Note>ไม่พบข้อมูลเพื่อน</Note> : (
           <>
             <div className="hello">
               <Avatar src={f.pictureUrl} name={f.nickname || f.firstName} size="large" />
