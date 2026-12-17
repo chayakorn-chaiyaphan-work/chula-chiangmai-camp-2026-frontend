@@ -89,7 +89,7 @@ export function ScoreGivePage() {
       <Async query={groups}>
         {(list) => (
           <div className="card list">
-            {[...list].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).map((g: AdminGroup) => {
+            {list.map((g: AdminGroup) => {
               const id = g.group?.id ?? "";
               const raw = values[id] ?? "";
               const bad = !parseScore(raw).ok;

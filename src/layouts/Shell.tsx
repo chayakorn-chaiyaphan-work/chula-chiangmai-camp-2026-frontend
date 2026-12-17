@@ -151,24 +151,18 @@ function DeskShell() {
   );
 }
 
-/**
- * Desktop list + detail. On desktop the list stays on the left and `detail` (selected item) or `aside`
- * (default pane, e.g. a compose form) shows on the right. On mobile only one page shows: detail, else list.
- */
-export function Split({ list, detail, aside, empty, closeTo }: { list: ReactNode; detail?: ReactNode; aside?: ReactNode; empty?: string; closeTo?: string }) {
+/** Keep the list mounted while a selected detail opens on desktop. */
+export function Split({ list, detail, closeTo }: { list: ReactNode; detail?: ReactNode; closeTo?: string }) {
   const { desk } = useShell();
   if (!desk) return <>{detail ?? list}</>;
-  const pane = detail ?? aside;
   return (
-    <div className="desk-split">
+    <div className={detail ? "desk-split" : undefined}>
       <div className="desk-split__list"><Suspense fallback={<LoadingState />}>{list}</Suspense></div>
-      <aside className="desk-split__pane">
-        <PaneContext.Provider value={{ closeTo: detail ? closeTo : undefined }}>
-          <Suspense fallback={<div className="pane"><LoadingState /></div>}>
-            {pane ?? <div className="pane pane--empty"><p>{empty ?? "เลือกรายการทางซ้ายเพื่อดูรายละเอียด"}</p></div>}
-          </Suspense>
+      {detail && <aside className="desk-split__pane">
+        <PaneContext.Provider value={{ closeTo }}>
+          <Suspense fallback={<div className="pane"><LoadingState /></div>}>{detail}</Suspense>
         </PaneContext.Provider>
-      </aside>
+      </aside>}
     </div>
   );
 }

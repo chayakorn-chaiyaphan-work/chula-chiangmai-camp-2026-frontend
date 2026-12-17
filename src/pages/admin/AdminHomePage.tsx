@@ -94,7 +94,7 @@ export function AdminGroupsPage() {
       <Async query={query}>
         {(groups) => (
           <div className="card list">
-            {[...groups].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).map((g) => (
+            {groups.map((g) => (
               <Row
                 key={g.group?.id}
                 lead={<span className="rank">#{g.rank}</span>}

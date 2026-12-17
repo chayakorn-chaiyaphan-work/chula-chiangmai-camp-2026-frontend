@@ -11,8 +11,7 @@ import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
 const STATUS_TONE: Record<PresenceStatus, "dark" | "gold" | "pink" | "muted"> = { in_camp: "dark", temporarily_out: "gold", left_camp: "pink", not_arrived: "muted" };
-const PARTICIPANT_STATUSES: PresenceStatus[] = ["in_camp", "temporarily_out", "left_camp", "not_arrived"];
-const STAFF_STATUSES: PresenceStatus[] = ["in_camp", "temporarily_out", "left_camp"];
+const STATUSES: PresenceStatus[] = ["in_camp", "temporarily_out", "left_camp", "not_arrived"];
 
 /** 2.5 / 2.6 (read-only for staff) and 4.5 / 4.6 (admin can edit). Filters live in the URL. */
 export function PresencePage({ admin = false }: { admin?: boolean }) {
@@ -39,8 +38,8 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
-  const statuses = type === "participant" ? PARTICIPANT_STATUSES : STAFF_STATUSES;
-  const groupOptions = [{ value: "", label: "ทั้งหมด" }, ...(groups.data?.entries ?? []).map((e) => ({ value: e.group?.id ?? "", label: e.group?.name ?? "" }))];
+  const statuses = STATUSES;
+  const groupOptions = [{ value: "", label: "ทั้งหมด" }, ...[...(groups.data?.entries ?? [])].sort((a, b) => (a.group?.name ?? "").localeCompare(b.group?.name ?? "", "th", { numeric: true })).map((e) => ({ value: e.group?.id ?? "", label: e.group?.name ?? "" }))];
   const deptOptions = [{ value: "", label: "ทั้งหมด" }, ...Object.entries(DEPARTMENT_LABEL).map(([value, label]) => ({ value, label }))];
 
   return (
@@ -72,10 +71,10 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
                 title={<>{type === "participant" ? "น้อง" : "พี่"}{it.subject?.nickname || it.subject?.name} {it.status && <Badge tone={STATUS_TONE[it.status]}>{PRESENCE_LABEL[it.status]}</Badge>}</>}
                 sub={<>
                   {type === "participant" ? it.subject?.groupName : it.subject?.department}
-                  <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                  {it.updatedAt && <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
                     <Clock size={12} aria-hidden="true" />
                     {it.source === "checkin" ? "เช็คชื่อ" : it.status === "in_camp" ? "เข้า" : "ออก"} {formatWhen(it.updatedAt)}{it.note ? ` · ${it.note}` : ""}
-                  </span>
+                  </span>}
                 </>}
                 trail={admin && !readOnly ? <Pill onClick={() => setEditing(it)}>แก้ไข</Pill> : undefined}
               />
@@ -110,7 +109,7 @@ function PresenceEditSheet({ item, type, onClose }: { item: PresenceItem | null;
     },
   });
   const needNote = status === "temporarily_out" || status === "left_camp";
-  const statuses = (type === "participant" ? PARTICIPANT_STATUSES : STAFF_STATUSES).filter((s) => s !== "not_arrived");
+  const statuses = STATUSES.filter((s) => s !== "not_arrived");
   const hints: Record<string, string> = { in_camp: "อยู่ในค่ายและพร้อมทำงาน/ร่วมกิจกรรม", temporarily_out: "ออกไปแล้วจะกลับมา ต้องใส่หมายเหตุ", left_camp: "ออกจากค่ายไม่กลับมาแล้ว ต้องใส่หมายเหตุ" };
 
   return (

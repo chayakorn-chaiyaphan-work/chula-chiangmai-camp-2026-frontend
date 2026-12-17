@@ -87,28 +87,26 @@ const AdminSpecialForm = pageWith(shared, "SpecialFormPage", { admin: true });
 // Admin desktop (≥1024px): list on the left, selected item / default pane on the right. Mobile shows one page.
 function EvidenceRoute() {
   const { id } = useParams();
-  return <Split list={<EvidenceQueuePage />} detail={id ? <EvidenceReviewPage /> : undefined} closeTo="/admin/evidence" empty="เลือกหลักฐานทางซ้ายเพื่อตรวจ" />;
+  return <Split list={<EvidenceQueuePage />} detail={id ? <EvidenceReviewPage /> : undefined} closeTo="/admin/evidence" />;
 }
 function FacultyRoute() {
   const { participantId } = useParams();
-  return <Split list={<FacultyPage />} detail={participantId ? <FacultyEditPage /> : undefined} closeTo="/admin/faculty" empty="เลือกน้องทางซ้ายเพื่อแก้ผลคณะ" />;
+  return <Split list={<FacultyPage />} detail={participantId ? <FacultyEditPage /> : undefined} closeTo="/admin/faculty" />;
 }
 function GroupsRoute() {
   const { id } = useParams();
-  return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage /> : undefined} closeTo="/admin/groups" empty="เลือกกลุ่มทางซ้ายเพื่อดูรายละเอียด" />;
+  return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage /> : undefined} closeTo="/admin/groups" />;
 }
 function AccountsRoute() {
   const { userId } = useParams();
-  return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" empty="เลือกบัญชีทางซ้ายเพื่อแก้ไขสิทธิ์" />;
+  return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" />;
 }
 function DirectoryRoute() {
   const { kind, id } = useParams();
   const detail = id ? (kind === "staff" ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined;
-  return <Split list={<AdminDirectory />} detail={detail} closeTo="/admin/directory" empty="เลือกชื่อทางซ้ายเพื่อดูข้อมูล เบอร์ และสุขภาพ" />;
+  return <Split list={<AdminDirectory />} detail={detail} closeTo="/admin/directory" />;
 }
-const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} aside={<AnnouncementFormPage />} closeTo="/admin/announcements" />;
-const PeopleRoute = () => <Split list={<PeoplePage />} aside={<ImportPage />} />;
-const ScoresRoute = () => <Split list={<ScoreGivePage />} aside={<ScoreHistoryPage />} />;
+const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} closeTo="/admin/announcements" />;
 
 export default function App() {
   return (
@@ -160,7 +158,7 @@ export default function App() {
               <Route path="checkin" element={<CheckinPage />} />
               <Route path="status" element={<AdminPresence />} />
               <Route path="scores" element={<Navigate to="/admin/scores/new" replace />} />
-              <Route path="scores/new" element={<ScoresRoute />} />
+              <Route path="scores/new" element={<ScoreGivePage />} />
               <Route path="scores/history" element={<ScoreHistoryPage />} />
               <Route path="scores/adjust" element={<ScoreAdjustPage />} />
               <Route path="faculty/:participantId?" element={<FacultyRoute />} />
@@ -172,8 +170,8 @@ export default function App() {
               <Route path="activities/main/:id" element={<MainActivityFormPage />} />
               <Route path="announcements" element={<AnnouncementsRoute />} />
               <Route path="announcements/new" element={<AnnouncementsRoute compose />} />
-              <Route path="people" element={<PeopleRoute />} />
-              <Route path="import" element={<ImportPage />} />
+              <Route path="people" element={<PeoplePage />} />
+              <Route path="import" element={<Split list={<PeoplePage />} detail={<ImportPage />} closeTo="/admin/people" />} />
               <Route path="accounts/:userId?" element={<AccountsRoute />} />
               <Route path="directory/:kind?/:id?" element={<DirectoryRoute />} />
               <Route path="participants/:id/edit" element={<ParticipantEdit />} />

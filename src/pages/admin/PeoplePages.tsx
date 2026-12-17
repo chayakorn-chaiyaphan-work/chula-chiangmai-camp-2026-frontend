@@ -23,7 +23,7 @@ export function PeoplePage() {
         <Stat value={groups.data?.length ?? "-"} label="กลุ่ม" />
       </div>
       <div className="card list"><Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="นำเข้าข้อมูลจาก Excel" sub="ลูกค่าย / staff / ผลคณะ" to="/admin/import" /></div>
-      <SectionTitle title="กลุ่ม" action={<span className="muted" style={{ fontSize: 12 }}>1 กลุ่ม = พี่กลุ่ม 1 คน</span>} />
+      <SectionTitle title="กลุ่ม" action={<span className="muted" style={{ fontSize: 12 }}>พี่กลุ่มไม่เกิน 3 คนต่อกลุ่ม</span>} />
       <Async query={groups}>
         {(list) => (
           <div className="card list">
