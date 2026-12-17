@@ -145,7 +145,7 @@ paths:
       tags: [staff]
       x-roles: [staff:GROUP]
       summary: น้องในกลุ่มที่ตัวเองดูแล (2.3)
-      parameters: [{ $ref: "#/components/parameters/Q" }, { name: attention, in: query, schema: { type: boolean }, description: เฉพาะน้องที่มีเรื่องสุขภาพ/อาหาร }]
+      parameters: [{ $ref: "#/components/parameters/RosterSearch" }, { $ref: "#/components/parameters/Q" }, { name: attention, in: query, schema: { type: boolean }, description: เฉพาะน้องที่มีเรื่องสุขภาพ/อาหาร }]
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/DirectoryItem" } } } } } } } }
   /directory:
     get:
@@ -157,6 +157,7 @@ paths:
         - { name: tags, in: query, style: form, explode: false, schema: { type: array, items: { $ref: "#/components/schemas/DirectoryTag" } } }
         - { name: groupId, in: query, schema: { type: string } }
         - { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }
+        - { $ref: "#/components/parameters/RosterSearch" }
         - { $ref: "#/components/parameters/Q" }
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/DirectoryList" } } } } } } }
   /directory/participants/{id}:
@@ -183,6 +184,7 @@ paths:
         - { name: groupId, in: query, schema: { type: string } }
         - { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }
         - { name: status, in: query, schema: { $ref: "#/components/schemas/PresenceStatus" } }
+        - { $ref: "#/components/parameters/RosterSearch" }
         - { $ref: "#/components/parameters/Q" }
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/PresenceList" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
 
@@ -580,6 +582,11 @@ components:
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string } }
     UserId: { name: userId, in: path, required: true, schema: { type: string } }
+    RosterSearch:
+      name: X-Roster-Search
+      in: header
+      description: UTF-8 search term encoded with encodeURIComponent. Takes precedence over legacy q. Do not log this header.
+      schema: { type: string }
     Q: { name: q, in: query, schema: { type: string }, description: ค้นหาชื่อ ชื่อเล่น กลุ่ม หรือฝ่าย }
   responses:
     Error:

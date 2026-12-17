@@ -1,3 +1,4 @@
+import { adminGroupsQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, FileSpreadsheet, Trophy, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -5,30 +6,30 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { DirectoryItem, ImportPreview, ImportType } from "../../api/types";
-import { Alert, Async, Avatar, Button, Card, IconTile, Pill, Row, SectionTitle, Segmented, Sheet, Stat, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Avatar, Button, Card, IconTile, List, Pill, Row, SectionTitle, Segmented, Sheet, Stat, StatsGrid, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { PersonRow } from "../shared/people";
 
 /** 4.17 */
 export function PeoplePage() {
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const staff = useQuery({ queryKey: ["admin", "users", "staff-count"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff" }, signal) });
   const [adding, setAdding] = useState(false);
   const participants = (groups.data ?? []).reduce((s, g) => s + (g.participantCount ?? 0), 0);
   return (
     <Page title="คนและกลุ่ม" back="/admin/manage">
-      <div className="stats">
+      <StatsGrid>
         <Stat value={participants} label="ลูกค่าย" />
         <Stat value={staff.data?.length ?? "-"} label="staff" />
         <Stat value={groups.data?.length ?? "-"} label="กลุ่ม" />
-      </div>
-      <div className="card list"><Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="นำเข้าข้อมูลจาก Excel" sub="ลูกค่าย / staff / ผลคณะ" to="/admin/import" /></div>
+      </StatsGrid>
+      <List><Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="นำเข้าข้อมูลจาก Excel" sub="ลูกค่าย / staff / ผลคณะ" to="/admin/import" /></List>
       <SectionTitle title="กลุ่ม" action={<span className="muted" style={{ fontSize: 12 }}>พี่กลุ่มไม่เกิน 3 คนต่อกลุ่ม</span>} />
       <Async query={groups}>
         {(list) => (
-          <div className="card list">
+          <List>
             {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/people/${g.group?.id}`} />)}
-          </div>
+          </List>
         )}
       </Async>
       <Button variant="secondary" onClick={() => setAdding(true)}>+ เพิ่มกลุ่ม</Button>
@@ -58,7 +59,7 @@ export function GroupDetailPage() {
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const query = useQuery({ queryKey: ["admin", "group", id], queryFn: ({ signal }) => endpoints.admin.group(id, signal) });
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const staff = useQuery({ queryKey: ["admin", "users", "group-staff"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff", department: "GROUP" }, signal) });
   const [moving, setMoving] = useState<DirectoryItem | null>(null);
   const [mentorOpen, setMentorOpen] = useState(false);
@@ -83,32 +84,32 @@ export function GroupDetailPage() {
               <span className="muted" style={{ fontSize: 12 }}>น้อง {g.participantCount} คน · อยู่ในค่าย {g.inCampCount} · รหัสกลุ่ม {g.group?.code}</span>
             </Card>
             <SectionTitle title="พี่กลุ่ม" />
-            <div className="card list">
+            <List>
               <Row lead={<Avatar name={g.mentor?.name} />} title={g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} trail={!readOnly ? <Pill onClick={() => setMentorOpen(true)}>{g.mentor ? "เปลี่ยน" : "กำหนด"}</Pill> : undefined} />
-            </div>
+            </List>
             <SectionTitle title={`น้องในกลุ่ม (${g.members?.length ?? 0})`} />
-            <div className="card list">
+            <List>
               {(g.members ?? []).map((m) => (
                 <div key={m.id} style={{ display: "flex", alignItems: "center" }}>
                   <div style={{ flex: 1 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit`} /></div>
                   {!readOnly && <Pill onClick={() => setMoving(m)} style={{ marginRight: 12 }}>ย้ายกลุ่ม</Pill>}
                 </div>
               ))}
-            </div>
+            </List>
           </>
         )}
       </Async>
       <Sheet open={mentorOpen} onClose={() => setMentorOpen(false)} title="เลือกพี่กลุ่ม">
         {setMentor.error && <Alert>{errorMessage(setMentor.error)}</Alert>}
-        <div className="card list">
+        <List>
           {(staff.data ?? []).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && setMentor.mutate(u.id)} />)}
-        </div>
+        </List>
       </Sheet>
       <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={`ย้ายน้อง${moving?.nickname ?? ""}ไปกลุ่ม`}>
         {move.error && <Alert>{errorMessage(move.error)}</Alert>}
-        <div className="card list">
+        <List>
           {(groups.data ?? []).filter((x) => x.group?.id !== id).map((x) => <Row key={x.group?.id} title={x.group?.name} sub={`น้อง ${x.participantCount} คน`} onClick={() => x.group?.id && move.mutate(x.group.id)} />)}
-        </div>
+        </List>
       </Sheet>
       <Sheet open={renaming} onClose={() => setRenaming(false)} title="แก้ชื่อกลุ่ม">
         <TextInput label="ชื่อกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} />
@@ -138,9 +139,9 @@ export function ImportPage() {
   return (
     <Page title="นำเข้าข้อมูล" back="/admin/people">
       <Segmented label="ประเภทข้อมูล" value={type} onChange={(v) => { if (check.isPending || commit.isPending) return; setType(v); reset(); }} options={(Object.keys(IMPORT_LABEL) as ImportType[]).map((k) => ({ value: k, label: IMPORT_LABEL[k] }))} />
-      <div className="card list">
+      <List>
         <Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="1. ดาวน์โหลดแม่แบบ" sub="ใช้คอลัมน์ตามแม่แบบเท่านั้น" trail={<a className="pill" href={endpoints.admin.importTemplateUrl(type)}>ดาวน์โหลด</a>} />
-      </div>
+      </List>
       <label className="dropzone">
         <FileSpreadsheet size={28} className="accent-text" aria-hidden="true" />
         <strong>{file ? file.name : "2. แตะเพื่อเลือกไฟล์ Excel หรือ CSV"}</strong>
@@ -152,12 +153,12 @@ export function ImportPage() {
       {preview && (
         <>
           <SectionTitle title="3. ตรวจผลก่อนนำเข้า" />
-          <div className="card list">
+          <List>
             <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`พร้อมนำเข้า ${ok} แถว`} sub={`ใหม่ ${preview.toCreate ?? 0} · อัปเดตข้อมูลเดิม ${preview.toUpdate ?? 0}`} />
             {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><TriangleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
-          </div>
+          </List>
           {type !== "faculty_results" && type !== "groups" && (
-            <div className="card list"><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub={type === "staff" ? "ใช้รหัสว่างถัดไปตั้งแต่ P001 ถึง P999" : "ใช้รหัสว่างถัดไปตั้งแต่ N001 ถึง N999"} trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></div>
+            <List><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub={type === "staff" ? "ใช้รหัสว่างถัดไปตั้งแต่ P001 ถึง P999" : "ใช้รหัสว่างถัดไปตั้งแต่ N001 ถึง N999"} trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></List>
           )}
           {commit.error && <Alert>{errorMessage(commit.error)}</Alert>}
           {commit.data ? (

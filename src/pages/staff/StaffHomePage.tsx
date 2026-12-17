@@ -3,7 +3,7 @@ import { CalendarDays, Sparkles, TriangleAlert, UsersRound } from "lucide-react"
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { useMe } from "../../auth/SessionProvider";
-import { Async, Avatar, Badge, Card, Row, SectionTitle, Stat } from "../../components/ui";
+import { Async, Avatar, Badge, Card, List, ProfileHeader, Row, SectionTitle, Stat, StatsGrid } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatRemaining, formatTime } from "../../lib/time";
 
@@ -16,7 +16,7 @@ export function StaffHomePage() {
       <Async query={query}>
         {(h) => (
           <>
-            <div className="hello">
+            <ProfileHeader>
               <Avatar src={me.user?.pictureUrl} name={h.greetingName || me.user?.displayName} size="large" />
               <div>
                 <h2>สวัสดี, {h.greetingName || `พี่${profile?.nickname ?? ""}`}</h2>
@@ -24,17 +24,17 @@ export function StaffHomePage() {
                   {h.myGroup ? `พี่กลุ่ม · ${h.myGroup.group?.name}` : h.special ? "พี่กิจกรรม · ฝ่ายกิจกรรม" : "staff"}
                 </p>
               </div>
-            </div>
+            </ProfileHeader>
 
             {h.myGroup && h.special && <Link className="button button--secondary" to="/staff/my-group">น้องในกลุ่ม</Link>}
             {h.myGroup && (
               <Card pad tone="dark">
                 <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{h.myGroup.group?.name} · {h.myGroup.group?.code}</span>
-                <div className="stats">
+                <StatsGrid>
                   <Stat tone="dark" value={h.myGroup.memberCount ?? 0} label="น้องในกลุ่ม" />
                   <Stat tone="dark" value={h.myGroup.rank ? `#${h.myGroup.rank}` : "-"} label="อันดับ" />
                   <Stat tone="dark" value={h.myGroup.totalScore ?? 0} label="คะแนน" />
-                </div>
+                </StatsGrid>
               </Card>
             )}
             {h.myGroup && (h.myGroup.attentionCount ?? 0) > 0 && (
@@ -46,23 +46,23 @@ export function StaffHomePage() {
             {h.special && (
               <Link to="/staff/special" className="card card--pad card--dark">
                 <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>กิจกรรมพิเศษ · ภาพรวม</span>
-                <div className="stats">
+                <StatsGrid>
                   <Stat tone="dark" value={h.special.open ?? 0} label="เปิดอยู่" />
                   <Stat tone="dark" value={h.special.draft ?? 0} label="ฉบับร่าง" />
                   <Stat tone="dark" value={h.special.groupsSubmitted ?? 0} label="กลุ่มส่งแล้ว" />
-                </div>
+                </StatsGrid>
               </Link>
             )}
 
             {h.presenceSummary && (
-              <div className="card list">
+              <List>
                 <Row
                   lead={<UsersRound size={20} className="accent-text" aria-hidden="true" />}
                   title="สถานะในค่าย"
                   sub={`ลูกค่ายในค่าย ${h.presenceSummary.participantsInCamp}/${h.presenceSummary.participantsTotal} · Staff ${h.presenceSummary.staffInCamp}/${h.presenceSummary.staffTotal}`}
                   to="/staff/status"
                 />
-              </div>
+              </List>
             )}
 
             <SectionTitle title="กิจกรรมถัดไป" action={<Link to="/staff/schedule">ตารางทั้งหมด</Link>} />
@@ -76,9 +76,9 @@ export function StaffHomePage() {
               </Link>
             ) : <p className="muted">ไม่มีกิจกรรมถัดไปวันนี้</p>}
             {h.special && (h.special.open ?? 0) > 0 && (
-              <div className="card list">
+              <List>
                 <Row lead={<Sparkles size={18} className="accent-text" />} title="ดูกิจกรรมพิเศษที่เปิดอยู่" to="/staff/special" />
-              </div>
+              </List>
             )}
           </>
         )}

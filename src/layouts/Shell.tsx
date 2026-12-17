@@ -1,7 +1,8 @@
+import { PhoneLink } from "../components/PhoneLink";
 import { UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, Phone, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
+import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
 import { createContext, Suspense, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -243,11 +244,7 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
         </div>
       )}
-      {mentor?.phone && (
-        <a className="button button--danger" href={`tel:${mentor.phone.replace(/[^\d+]/g, "")}`}>
-          <Phone size={18} aria-hidden="true" /> <span>โทรหาพี่กลุ่ม</span>
-        </a>
-      )}
+      {mentor?.phone && <PhoneLink phone={mentor.phone} variant="emergency" />}
       <Button variant="secondary" onClick={onClose}>ปิด</Button>
     </Sheet>
   );

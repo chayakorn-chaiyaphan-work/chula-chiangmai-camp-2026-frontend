@@ -1,10 +1,12 @@
+import { adminGroupsQuery } from "../../api/queries";
+import { GroupFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, FileSpreadsheet, Sparkles, TriangleAlert } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
-import { Alert, Async, Avatar, Badge, Button, Chip, ChipSelect, Chips, ChipSep, EmptyState, Note, Row, SearchInput, Sheet, Stat, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Avatar, Badge, Button, Chip, ChipSep, Chips, EmptyState, List, Note, ProfileHeader, Row, SearchInput, Sheet, Stat, StatsGrid, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -28,7 +30,7 @@ export function FacultyPage() {
   const deferred = useDeferredValue(q);
   const [scheduling, setScheduling] = useState(false);
   const [confirmNow, setConfirmNow] = useState(false);
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const query = useQuery({ queryKey: ["admin", "faculty", groupId, has, deferred], queryFn: ({ signal }) => endpoints.admin.faculty({ groupId: groupId || undefined, has, q: deferred || undefined }, signal) });
   const revealNow = useMutation({
     mutationFn: () => endpoints.admin.revealFacultyNow(),
@@ -39,7 +41,7 @@ export function FacultyPage() {
 
   return (
     <Page title="ผลคณะของน้อง" back="/admin/manage">
-      <div className="card list">
+      <List>
         <Row title={`สถานะ: ${reveal?.revealed ? "ประกาศแล้ว" : "ยังไม่ประกาศ"}`} sub={reveal?.revealed ? "น้องเห็นผลของตัวเองในหน้าหลัก" : "น้องทุกคนเห็นการ์ด “รอประกาศผล” ในหน้าหลัก"} trail={<Badge tone={reveal?.revealed ? "dark" : "muted"}>{reveal?.revealed ? "ประกาศแล้ว" : "ยังไม่ประกาศ"}</Badge>} />
         {!reveal?.revealed && (
           <>
@@ -47,30 +49,30 @@ export function FacultyPage() {
             <Row title="ประกาศตอนนี้เลย" sub="ทุกคนเห็นพร้อมกัน · เห็นเฉพาะผลของตัวเอง" trail={<Toggle label="ประกาศตอนนี้เลย" checked={false} disabled={readOnly} onChange={() => setConfirmNow(true)} />} />
           </>
         )}
-      </div>
+      </List>
       {query.data?.summary && (
-        <div className="stats">
+        <StatsGrid>
           <Stat value={query.data.summary.withResults ?? 0} label="มีผลแล้ว" />
           <Stat tone="pink" value={missing} label="ยังไม่มีผล" />
-        </div>
+        </StatsGrid>
       )}
       {missing > 0 && !reveal?.revealed && <Note tone="pink" icon={<TriangleAlert size={16} />}>ยังมีน้อง {missing} คนที่ไม่มีผล · ระบบจะเตือนก่อนประกาศ</Note>}
-      <div className="card list"><Row lead={<FileSpreadsheet size={18} className="accent-text" />} title="นำเข้าผลคณะจาก Excel" sub="รหัสน้อง, คณะที่ 1, คณะที่ 2, คณะที่ 3" to="/admin/import?type=faculty_results" /></div>
+      <List><Row lead={<FileSpreadsheet size={18} className="accent-text" />} title="นำเข้าผลคณะจาก Excel" sub="รหัสน้อง, คณะที่ 1, คณะที่ 2, คณะที่ 3" to="/admin/import?type=faculty_results" /></List>
       <SearchInput value={q} onChange={setQ} placeholder="ค้นหาชื่อน้อง" />
       <Chips>
-        <ChipSelect label="กลุ่ม" value={groupId} onChange={setGroupId} options={[{ value: "", label: "ทั้งหมด" }, ...(groups.data ?? []).map((g) => ({ value: g.group?.id ?? "", label: g.group?.name ?? "" }))]} />
+        <GroupFilter value={groupId} onChange={setGroupId} groups={groups.data} />
         <ChipSep />
         {([["all", "ทั้งหมด"], ["with", "มีผลแล้ว"], ["missing", "ยังไม่มีผล"]] as const).map(([k, label]) => <Chip key={k} on={has === k} onClick={() => setHas(k)}>{label}</Chip>)}
       </Chips>
       <Async query={query}>
         {(data) => (data.items ?? []).length ? (
-          <div className="card list">
+          <List>
             {(data.items ?? []).map((it) => {
               const r = it.results;
               const text = r ? [r.faculty1, r.faculty2, r.faculty3].filter(Boolean).join(" · ") : "ยังไม่มีผล";
               return <Row key={it.participant?.id} lead={<Avatar name={it.participant?.nickname || it.participant?.name} size="small" tone="pink" />} title={`น้อง${it.participant?.nickname || it.participant?.name} · ${it.participant?.groupName ?? ""}`} sub={r ? text : <span className="danger-text">{text}</span>} to={`/admin/faculty/${it.participant?.id}`} />;
             })}
-          </div>
+          </List>
         ) : <EmptyState title="ไม่พบน้องตามตัวกรองนี้" />}
       </Async>
       <Note icon={<Clock size={16} />}>admin แก้ผลได้ทุกเมื่อ · หลังประกาศแล้ว น้องจะเห็นผลที่แก้ทันที · ทุกการแก้ถูกบันทึกใน log</Note>
@@ -126,7 +128,7 @@ function FacultyForm({ participantId, name, initial, revealed, readOnly, onSaved
   });
   return (
     <>
-      <div className="hello"><Avatar name={name} size="large" tone="pink" /><h2>{name}</h2></div>
+      <ProfileHeader><Avatar name={name} size="large" tone="pink" /><h2>{name}</h2></ProfileHeader>
       {values.map((v, i) => (
         <TextInput key={i} label={`คณะที่ ${i + 1}`} value={v} onChange={(e) => setValues(values.map((x, j) => (j === i ? e.target.value : x)))} placeholder="เช่น วิศวกรรมศาสตร์" />
       ))}

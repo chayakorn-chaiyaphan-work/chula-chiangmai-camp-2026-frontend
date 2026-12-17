@@ -1,3 +1,5 @@
+import { adminGroupsQuery, adminSettingsQuery, adminScheduleQuery } from "../../api/queries";
+import { GroupFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Lock, Trophy } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +8,7 @@ import { ApiError } from "../../api/client";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { AdminGroup } from "../../api/types";
-import { Alert, Async, Badge, Button, Card, Chip, ChipSelect, Chips, ChipSep, EmptyState, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Badge, Button, Card, Chip, ChipSep, Chips, EmptyState, List, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 import { hasInvalidScore, parseInteger, parseScore, scoreEntries } from "../../lib/score";
@@ -18,7 +20,7 @@ function ScoreTabs({ value }: { value: "give" | "history" }) {
 }
 
 function useSettings() {
-  return useQuery({ queryKey: ["admin", "settings"], queryFn: ({ signal }) => endpoints.admin.settings(signal) });
+  return useQuery(adminSettingsQuery);
 }
 
 /** 4.7 + 4.8 — typed scores only (negative = deduct, empty = skip), then confirm. */
@@ -26,8 +28,8 @@ export function ScoreGivePage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const readOnly = useReadOnly();
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
-  const activities = useQuery({ queryKey: ["admin", "schedule"], queryFn: ({ signal }) => endpoints.admin.activities(undefined, signal) });
+  const groups = useQuery(adminGroupsQuery);
+  const activities = useQuery(adminScheduleQuery);
   const settings = useSettings();
   const [activityId, setActivityId] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
@@ -88,7 +90,7 @@ export function ScoreGivePage() {
       />
       <Async query={groups}>
         {(list) => (
-          <div className="card list">
+          <List>
             {list.map((g: AdminGroup) => {
               const id = g.group?.id ?? "";
               const raw = values[id] ?? "";
@@ -114,7 +116,7 @@ export function ScoreGivePage() {
                 />
               );
             })}
-          </div>
+          </List>
         )}
       </Async>
       <TextArea label="เหตุผล / หมายเหตุ (ไม่บังคับ)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ทำฐานครบ, หักเพราะมาสาย" />
@@ -130,7 +132,7 @@ export function ScoreHistoryPage() {
   const readOnly = useReadOnly();
   const [groupId, setGroupId] = useState("");
   const [kind, setKind] = useState<"" | "add" | "deduct" | "reversed">("");
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const settings = useSettings();
   const scores = useQuery({ queryKey: ["admin", "scores", groupId, kind], queryFn: ({ signal }) => endpoints.admin.scores({ groupId: groupId || undefined, kind: kind || undefined }, signal) });
   const [reversing, setReversing] = useState<string | null>(null);
@@ -151,21 +153,21 @@ export function ScoreHistoryPage() {
   return (
     <Page title="คะแนนกลุ่ม" back="/admin/manage">
       <ScoreTabs value="history" />
-      <div className="card list">
+      <List>
         <Row title="แสดงอันดับให้น้องเห็น" sub="ปิดช่วงท้ายค่ายเพื่อลุ้นตอนประกาศผล" trail={<Toggle label="แสดงอันดับให้น้องเห็น" checked={Boolean(s?.scoreboardVisible)} disabled={!s || readOnly || updateSettings.isPending} onChange={(v) => updateSettings.mutate({ scoreboardVisible: v })} />} />
         <Row title="ล็อกคะแนน" sub="เมื่อล็อกแล้วเพิ่ม/หัก/ยกเลิกไม่ได้" trail={<Toggle label="ล็อกคะแนน" checked={Boolean(s?.scoresLocked)} disabled={!s || readOnly || updateSettings.isPending} onChange={(v) => updateSettings.mutate({ scoresLocked: v })} />} />
-      </div>
+      </List>
       {updateSettings.error && <Alert>{errorMessage(updateSettings.error)}</Alert>}
       <Link className="card list" to="/admin/scores/adjust"><Row lead={<Trophy size={18} className="accent-text" />} title="ปรับคะแนนรวมของกลุ่มโดยตรง" chevron /></Link>
       <Chips>
-        <ChipSelect label="กลุ่ม" value={groupId} onChange={setGroupId} options={[{ value: "", label: "ทั้งหมด" }, ...(groups.data ?? []).map((g) => ({ value: g.group?.id ?? "", label: g.group?.name ?? "" }))]} />
+        <GroupFilter value={groupId} onChange={setGroupId} groups={groups.data} />
         <ChipSep />
         {([["", "ทั้งหมด"], ["add", "เพิ่ม"], ["deduct", "หัก"], ["reversed", "ยกเลิกแล้ว"]] as const).map(([k, label]) => <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{label}</Chip>)}
       </Chips>
       {reverse.error && <Alert>{errorMessage(reverse.error)}</Alert>}
       <Async query={scores}>
         {(list) => list.length ? (
-          <div className="card list">
+          <List>
             {list.map((e) => {
               const cancelled = Boolean(e.reversedBy);
               const label = e.source === "adjustment" ? "ปรับคะแนน" : e.source === "submission" ? `กิจกรรมพิเศษ: ${e.activityName ?? ""}` : e.source === "reversal" ? "ยกเลิกรายการ" : e.activityName || "ไม่ระบุกิจกรรม";
@@ -179,7 +181,7 @@ export function ScoreHistoryPage() {
                 />
               );
             })}
-          </div>
+          </List>
         ) : <EmptyState title="ยังไม่มีรายการคะแนน" />}
       </Async>
       <Sheet open={Boolean(reversing)} onClose={() => setReversing(null)} title="ยกเลิกรายการคะแนน?">
@@ -196,7 +198,7 @@ export function ScoreAdjustPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const readOnly = useReadOnly();
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const settings = useSettings();
   const [groupId, setGroupId] = useState(params.get("groupId") ?? "");
   const [mode, setMode] = useState<"total" | "delta">("total");

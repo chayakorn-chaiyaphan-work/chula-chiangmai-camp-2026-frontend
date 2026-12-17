@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { Checkin, SubjectType } from "../../api/types";
-import { Alert, Async, Avatar, Button, Card, IconTile, Pill, Row, SectionTitle, Segmented, Sheet } from "../../components/ui";
+import { Alert, Async, Avatar, Button, Card, IconTile, List, Pill, Row, SectionTitle, Segmented, Sheet } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatTime } from "../../lib/time";
 import { isCompleteCode, normalizeCode } from "../../lib/code";
@@ -130,7 +130,7 @@ export function CheckinPage() {
       {mine.length > 0 && (
         <>
           <SectionTitle title="เช็คชื่อล่าสุด (เครื่องนี้)" />
-          <div className="card list">
+          <List>
             {mine.map((c) => (
               <Row
                 key={c.id}
@@ -140,15 +140,15 @@ export function CheckinPage() {
                 trail={<><span className="muted" style={{ fontSize: 12 }}>{formatTime(c.createdAt)}</span><Pill danger onClick={() => c.id && cancel.mutate(c.id)} aria-label="ยกเลิกการเช็คชื่อ"><Undo2 size={14} /> ยกเลิก</Pill></>}
               />
             ))}
-          </div>
+          </List>
         </>
       )}
       <Sheet open={showMissing} onClose={() => setShowMissing(false)} title={`ยังไม่เช็คชื่อ (${type === "staff" ? "staff" : "น้อง"})`}>
         {missing.isPending ? <p className="muted">กำลังโหลด…</p> : missing.error ? <Alert>{errorMessage(missing.error)}</Alert> : (
-          <div className="card list">
+          <List>
             {(missing.data ?? []).map((p) => <Row key={p.id} lead={<Avatar name={p.nickname || p.name} size="small" />} title={p.nickname || p.name} sub={p.groupName || p.department} />)}
             {!(missing.data ?? []).length && <Row title="ทุกคนเช็คชื่อแล้ว" />}
-          </div>
+          </List>
         )}
       </Sheet>
     </Page>

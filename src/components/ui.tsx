@@ -99,6 +99,18 @@ export function Row({ title, sub, lead, trail, to, onClick, chevron, muted }: Ro
   return <div className={cls}>{inner}</div>;
 }
 
+export function FieldPair({ children }: { children: ReactNode }) {
+  return <div className="field-pair">{children}</div>;
+}
+
+export function StatsGrid({ children }: { children: ReactNode }) {
+  return <div className="stats">{children}</div>;
+}
+
+export function ProfileHeader({ children }: { children: ReactNode }) {
+  return <div className="hello">{children}</div>;
+}
+
 export function List({ children }: { children: ReactNode }) {
   return <div className="card list">{children}</div>;
 }

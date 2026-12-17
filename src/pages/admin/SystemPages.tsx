@@ -1,3 +1,4 @@
+import { adminSettingsQuery } from "../../api/queries";
 import { examples, startExample, type Example } from "../../api/preview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, TriangleAlert } from "lucide-react";
@@ -6,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { CampSettings } from "../../api/types";
-import { Alert, Async, Button, Card, Chip, Chips, EmptyState, Note, Row, SearchInput, Segmented, Skeletons, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Button, Card, Chip, Chips, EmptyState, FieldPair, List, Note, Row, SearchInput, Segmented, Skeletons, TextInput, Toggle } from "../../components/ui";
 import { useSession } from "../../auth/SessionProvider";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
@@ -39,11 +40,12 @@ export function ReportsPage() {
   );
 }
 
-/** 4.25 — read-only impersonation. */
+/** 4.25 — role preview. */
 export function ViewAsPage() {
   const { setProfile } = useSession();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const [revealed, setRevealed] = useState(false);
   const shared = useQuery({
     queryKey: ["admin", "preview-source"],
     queryFn: async ({ signal }) => {
@@ -56,16 +58,17 @@ export function ViewAsPage() {
   });
   function open(key: Example, data: NonNullable<typeof shared.data>) {
     client.clear();
-    setProfile(startExample(key, data));
+    setProfile(startExample(key, { ...data, facultyStatus: revealed ? "revealed" : "pending" }));
     navigate(key === "participant" ? "/home" : "/staff", { replace: true });
   }
   return (
     <Page title="ตัวอย่างตามบทบาท" back="/admin/manage">
       <Note icon={<Navigation size={16} />}>ใช้ข้อมูลส่วนกลางของค่ายและบุคคลจำลอง การทดลองจะไม่เปลี่ยนข้อมูลจริง</Note>
+      <label><input type="checkbox" checked={revealed} onChange={e => setRevealed(e.target.checked)} /> จำลองลูกค่ายหลังประกาศผลคณะ</label>
       <Async query={shared}>{data => (
-      <div className="card list">
+      <List>
         {(Object.keys(examples) as Example[]).map(key => <Row key={key} title={examples[key]} sub="เปิดตัวอย่าง" onClick={() => open(key, data)} />)}
-      </div>
+      </List>
       )}</Async>
     </Page>
   );
@@ -85,9 +88,9 @@ export function AuditPage() {
       <SearchInput value={q} onChange={setQ} placeholder="ค้นหาชื่อคนดู หรือคนที่ถูกดู" />
       <Async query={query}>
         {(list) => list.length ? (
-          <div className="card list">
+          <List>
             {list.map((l) => <Row key={l.id} lead={<span className="icon-tile"><Clock size={16} /></span>} title={`${l.actorName} · ${l.action}${l.targetName ? ` · ${l.targetName}` : ""}`} sub={`${l.actorRole ?? ""}${l.impersonatingName ? ` (ดูแทน ${l.impersonatingName})` : ""} · ${formatWhen(l.createdAt)}`} />)}
-          </div>
+          </List>
         ) : <EmptyState title="ยังไม่มีบันทึก" />}
       </Async>
       <Note>แก้หรือลบ log ไม่ได้</Note>
@@ -97,7 +100,7 @@ export function AuditPage() {
 
 /** 4.27 */
 export function SettingsPage() {
-  const query = useQuery({ queryKey: ["admin", "settings"], queryFn: ({ signal }) => endpoints.admin.settings(signal) });
+  const query = useQuery(adminSettingsQuery);
   return (
     <Page title="ตั้งค่าค่าย" back="/admin/manage">
       {query.isPending ? <Skeletons /> : query.error || !query.data ? <Alert>{errorMessage(query.error)}</Alert> : <SettingsForm initial={query.data} />}
@@ -117,19 +120,19 @@ function SettingsForm({ initial }: { initial: CampSettings }) {
   return (
     <>
       <TextInput label="ชื่อค่าย" value={s.campName ?? ""} onChange={(e) => setS({ ...s, campName: e.target.value })} />
-      <div className="field-pair">
+      <FieldPair>
         <TextInput label="เริ่มค่าย" type="date" value={s.startsOn ?? ""} onChange={(e) => setS({ ...s, startsOn: e.target.value })} />
         <TextInput label="จบค่าย" type="date" value={s.endsOn ?? ""} onChange={(e) => setS({ ...s, endsOn: e.target.value })} />
-      </div>
+      </FieldPair>
       <TextInput label="เบอร์ฉุกเฉินของค่าย" type="tel" value={s.emergencyPhone ?? ""} onChange={(e) => setS({ ...s, emergencyPhone: e.target.value })} />
       <TextInput label="รอบเช็คชื่อต่อวัน" type="number" min={1} value={String(s.checkinRoundsPerDay ?? "")} onChange={(e) => setS({ ...s, checkinRoundsPerDay: Number(e.target.value) || undefined })} suffix="รอบ" />
       <p className="group-label">เปิด / ปิดฟีเจอร์</p>
-      <div className="card list">
+      <List>
         <Row title="หน้าอันดับให้น้องเห็น" trail={<Toggle label="หน้าอันดับให้น้องเห็น" checked={Boolean(s.scoreboardVisible)} disabled={readOnly} onChange={(v) => setS({ ...s, scoreboardVisible: v })} />} />
         {feature("specialActivities", "กิจกรรมพิเศษ")}
         {feature("emergencyButton", "ปุ่มฉุกเฉินของลูกค่าย")}
         {feature("friendProfiles", "น้องดูข้อมูลเพื่อนในกลุ่มได้")}
-      </div>
+      </List>
       <Note>แก้ชื่อกลุ่มได้ที่ จัดการ › คนและกลุ่ม</Note>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       {save.isSuccess && <Alert ok>บันทึกแล้ว</Alert>}
@@ -144,7 +147,7 @@ const CONFIRM_TEXT = "ปิดค่าย26";
 export function CloseCampPage() {
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
-  const settings = useQuery({ queryKey: ["admin", "settings"], queryFn: ({ signal }) => endpoints.admin.settings(signal) });
+  const settings = useQuery(adminSettingsQuery);
   const [typed, setTyped] = useState("");
   const [days, setDays] = useState("");
   const close = useMutation({ mutationFn: () => endpoints.admin.closeCamp(typed), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
@@ -156,11 +159,11 @@ export function CloseCampPage() {
       <Note tone="danger" icon={<TriangleAlert size={16} />}>การปิดค่ายย้อนกลับไม่ได้ · ลูกค่ายและ staff จะเข้าแอปไม่ได้</Note>
       {s?.closedAt && <Alert ok>ปิดค่ายแล้วเมื่อ {formatWhen(s.closedAt)}</Alert>}
       <p className="group-label">ก่อนปิดค่าย</p>
-      <div className="card list">
+      <List>
         <Row lead={<CircleCheck size={18} className={s?.scoresLocked ? "accent-text" : "muted"} />} title="ล็อกคะแนนและประกาศผล" sub={s?.scoresLocked ? "ล็อกแล้ว" : "ยังไม่ได้ล็อก"} to="/admin/scores/history" />
         <Row lead={<CircleCheck size={18} className="muted" />} title="ส่งออกรายงานเก็บไว้" sub="คะแนน · รายชื่อ · เช็คชื่อ" to="/admin/reports" />
         <Row lead={<CircleCheck size={18} className="muted" />} title="แจ้งทุกคนว่าแอปจะปิด" sub="เขียนประกาศ" to="/admin/announcements/new" />
-      </div>
+      </List>
       <p className="group-label">ข้อมูลส่วนตัว (PDPA)</p>
       <TextInput label="ลบเบอร์ ผู้ติดต่อฉุกเฉิน และข้อมูลสุขภาพ อัตโนมัติหลังจบค่าย" type="number" min={1} suffix="วัน" value={days || String(s?.personalDataRetentionDays ?? "")} onChange={(e) => setDays(e.target.value)} />
       {days && <Button variant="secondary" loading={retention.isPending} disabled={readOnly || !(Number(days) > 0)} onClick={() => retention.mutate()}>บันทึกระยะเวลาเก็บข้อมูล</Button>}

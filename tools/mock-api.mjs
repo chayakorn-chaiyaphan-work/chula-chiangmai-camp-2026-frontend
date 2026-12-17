@@ -438,6 +438,14 @@ createServer(async (req, res) => {
   try {
     const route = routes.find((r) => r.method === req.method && r.re.test(url.pathname));
     if (!route) return send(404, { error: { code: "NOT_FOUND", message: `Mock route not found: ${req.method} ${url.pathname}` }, meta });
+    const search = req.headers["x-roster-search"];
+    if (search && ["/directory", "/presence", "/staff/my-group/participants"].includes(url.pathname)) {
+      let term;
+      try { term = decodeURIComponent(search); }
+      catch { fail(400, "INVALID_SEARCH"); }
+      if (term.includes("\0")) fail(400, "INVALID_SEARCH");
+      url.searchParams.set("q", term);
+    }
     const v = viewer(req);
     if (v.admin && req.method !== "GET" && !url.pathname.startsWith("/admin/view-as") && !url.pathname.startsWith("/__mock")) fail(403, "READ_ONLY_IMPERSONATION");
     const body = await readBody(req);

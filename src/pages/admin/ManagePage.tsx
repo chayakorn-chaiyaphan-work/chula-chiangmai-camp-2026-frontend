@@ -1,3 +1,4 @@
+import { adminGroupsQuery, adminDashboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell, CalendarDays, CircleCheck, ClipboardCheck, Clock, FileSpreadsheet, Navigation, Search, Settings, Sparkles,
@@ -5,7 +6,7 @@ import {
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { endpoints } from "../../api/endpoints";
-import { Badge, GroupLabel, IconTile, Row, SearchInput, Stat } from "../../components/ui";
+import { Badge, GroupLabel, IconTile, List, Row, SearchInput, Stat, StatsGrid } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 
 interface Item { title: string; sub: string; to: string; icon: React.ReactNode; tone?: "pink" | "danger"; badgeKey?: "pending" }
@@ -39,8 +40,8 @@ const SECTIONS: Array<[string, Item[]]> = [
 export function ManagePage() {
   const [q, setQ] = useState("");
   const deferred = useDeferredValue(q.trim());
-  const dashboard = useQuery({ queryKey: ["admin", "dashboard"], queryFn: ({ signal }) => endpoints.admin.dashboard(signal) });
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const dashboard = useQuery(adminDashboardQuery);
+  const groups = useQuery(adminGroupsQuery);
   const hits = useQuery({ queryKey: ["admin", "search", deferred], queryFn: ({ signal }) => endpoints.admin.search(deferred, signal), enabled: deferred.length >= 2 });
   const pending = dashboard.data?.pendingSubmissions ?? 0;
   const needle = deferred.toLowerCase();
@@ -57,29 +58,29 @@ export function ManagePage() {
       <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเมนู ชื่อน้อง ชื่อพี่ หรือกลุ่ม" />
       {needle ? (
         <>
-          {menuHits.length > 0 && <><GroupLabel>เมนู</GroupLabel><div className="card list">{menuHits.map(renderItem)}</div></>}
+          {menuHits.length > 0 && <><GroupLabel>เมนู</GroupLabel><List>{menuHits.map(renderItem)}</List></>}
           {deferred.length >= 2 && (
             <>
               <GroupLabel>คนและกลุ่ม</GroupLabel>
               {hits.isPending ? <p className="muted">กำลังค้นหา…</p> : (hits.data ?? []).length ? (
-                <div className="card list">
+                <List>
                   {(hits.data ?? []).map((h) => <Row key={`${h.type}-${h.id}`} title={h.title} sub={h.subtitle} to={hitLink(h.type, h.id)} trail={<Badge tone="muted">{h.type === "group" ? "กลุ่ม" : h.type === "staff" ? "staff" : "น้อง"}</Badge>} />)}
-                </div>
+                </List>
               ) : <p className="muted">ไม่พบคนหรือกลุ่มที่ตรงกับ “{deferred}”</p>}
             </>
           )}
         </>
       ) : (
         <>
-          <div className="stats">
+          <StatsGrid>
             <Stat value={groups.data?.length ?? "-"} label="กลุ่ม" />
             <Stat value={participants || "-"} label="ลูกค่าย" />
             <Stat tone="pink" value={pending} label="รอตรวจ" />
-          </div>
+          </StatsGrid>
           {SECTIONS.map(([label, items]) => (
             <div key={label} style={{ display: "grid", gap: 8 }}>
               <GroupLabel>{label}</GroupLabel>
-              <div className="card list">{items.map(renderItem)}</div>
+              <List>{items.map(renderItem)}</List>
             </div>
           ))}
         </>

@@ -1,8 +1,8 @@
+import { participantSpecialQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import { endpoints } from "../../api/endpoints";
 import type { SpecialActivity } from "../../api/types";
-import { Async, Badge, Card, EmptyState, Row, SectionTitle } from "../../components/ui";
+import { Async, Badge, Card, EmptyState, List, Row, SectionTitle } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatRemaining, formatWhen } from "../../lib/time";
 
@@ -38,7 +38,7 @@ export function SpecialRow({ activity: a }: { activity: SpecialActivity }) {
 }
 
 export function SpecialPage() {
-  const query = useQuery({ queryKey: ["special", "participant"], queryFn: ({ signal }) => endpoints.specialActivities(signal), refetchInterval: 30_000, refetchOnWindowFocus: true });
+  const query = useQuery(participantSpecialQuery);
   return (
     <Page title="กิจกรรมพิเศษ">
       <p className="muted">ทำกิจกรรมพิเศษ รับคะแนนเข้ากลุ่ม</p>
@@ -51,13 +51,13 @@ export function SpecialPage() {
             <>
               <Card pad tone="accent"><strong>เปิดอยู่ {open.length} กิจกรรม · ได้แล้ว +{earned} คะแนน</strong></Card>
               <SectionTitle title="เปิดอยู่ตอนนี้" />
-              {open.length ? <div className="card list">{open.map((a) => <SpecialRow key={a.id} activity={a} />)}</div> : (
+              {open.length ? <List>{open.map((a) => <SpecialRow key={a.id} activity={a} />)}</List> : (
                 <EmptyState icon={<Sparkles />} title="ยังไม่มีกิจกรรมที่เปิดอยู่" description="กิจกรรมใหม่จะขึ้นที่นี่เมื่อพี่กิจกรรมเปิดให้ ติดตามไว้นะ" />
               )}
               {closed.length > 0 && (
                 <>
                   <SectionTitle title="ปิดรับแล้ว" />
-                  <div className="card list">{closed.map((a) => <SpecialRow key={a.id} activity={a} />)}</div>
+                  <List>{closed.map((a) => <SpecialRow key={a.id} activity={a} />)}</List>
                 </>
               )}
             </>

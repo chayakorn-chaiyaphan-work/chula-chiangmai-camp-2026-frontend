@@ -1,32 +1,34 @@
+import { PhoneLink } from "../../components/PhoneLink";
+import { myGroupQuery, participantSpecialQuery } from "../../api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, Hourglass, Phone, Sparkles, Trophy } from "lucide-react";
+import { Bell, CircleCheck, Hourglass, Sparkles, Trophy } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import type { MyFacultyResults } from "../../api/types";
 import { useMe } from "../../auth/SessionProvider";
-import { Avatar, Badge, Card, QueryError, Row, SectionTitle, Skeletons } from "../../components/ui";
+import { Avatar, Badge, Card, List, ProfileHeader, QueryError, Row, SectionTitle, Skeletons } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatDate, formatTime, formatWhen, serverNow } from "../../lib/time";
 import { SpecialRow } from "./SpecialPage";
 
 export function HomePage() {
   const me = useMe();
-  const group = useQuery({ queryKey: ["group", "me"], queryFn: ({ signal }) => endpoints.myGroup(signal) });
-  const special = useQuery({ queryKey: ["special", "participant"], queryFn: ({ signal }) => endpoints.specialActivities(signal), refetchInterval: 30_000, refetchOnWindowFocus: true });
+  const group = useQuery(myGroupQuery);
+  const special = useQuery(participantSpecialQuery);
   const news = useQuery({ queryKey: ["announcements"], queryFn: ({ signal }) => endpoints.announcements(signal) });
   const p = me.participant;
   const open = (special.data ?? []).filter((a) => a.status === "open").slice(0, 2);
 
   return (
     <Page title="หน้าหลัก">
-      <div className="hello">
+      <ProfileHeader>
         <Avatar src={me.user?.pictureUrl} name={p?.nickname || me.user?.displayName} size="large" tone="pink" />
         <div>
           <h2>สวัสดี, น้อง{p?.nickname || me.user?.displayName}</h2>
           <p className="muted" style={{ fontSize: 13 }}>{p?.group?.name}{p?.group?.code ? ` · ${p.group.code}` : ""}</p>
         </div>
-      </div>
+      </ProfileHeader>
 
       <FacultyCard />
 
@@ -52,7 +54,7 @@ export function HomePage() {
                   <p className="muted" style={{ fontSize: 12 }}>พี่กลุ่มของน้อง</p>
                 </div>
                 {group.data.mentor.phone && (
-                  <a className="pill" href={`tel:${group.data.mentor.phone.replace(/[^\d+]/g, "")}`}><Phone size={16} aria-hidden="true" /> โทร</a>
+                  <PhoneLink phone={group.data.mentor.phone} variant="pill" />
                 )}
               </div>
             </Card>
@@ -64,7 +66,7 @@ export function HomePage() {
         <>
           <SectionTitle title="กิจกรรมพิเศษ" action={<Link to="/special">ดูทั้งหมด</Link>} />
           {special.isPending ? <Skeletons count={1} /> : special.error ? <QueryError error={special.error} onRetry={() => special.refetch()} /> : open.length ? (
-            <div className="card list">{open.map((a) => <SpecialRow key={a.id} activity={a} />)}</div>
+            <List>{open.map((a) => <SpecialRow key={a.id} activity={a} />)}</List>
           ) : (
             <Card pad tone="subtle"><span className="muted" style={{ display: "flex", gap: 8, alignItems: "center" }}><Sparkles size={16} /> ยังไม่มีกิจกรรมที่เปิดอยู่ ติดตามไว้นะ</span></Card>
           )}
@@ -73,11 +75,11 @@ export function HomePage() {
 
       <SectionTitle title="ประกาศจากพี่ ๆ" />
       {news.isPending ? <Skeletons count={1} /> : news.error ? <QueryError error={news.error} onRetry={() => news.refetch()} /> : (news.data ?? []).length ? (
-        <div className="card list">
+        <List>
           {(news.data ?? []).slice(0, 3).map((n) => (
             <Row key={n.id} lead={<Bell size={18} className="accent-text" />} title={n.title} sub={`${n.message} · ${n.createdByName ?? ""} ${formatWhen(n.publishedAt)}`} />
           ))}
-        </div>
+        </List>
       ) : <p className="muted">ยังไม่มีประกาศ</p>}
     </Page>
   );

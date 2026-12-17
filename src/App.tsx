@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { RosterSearch } from "./lib/useUrlFilters";
+import { lazy, Suspense, useState } from "react";
 import type { ComponentType } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useMe } from "./auth/SessionProvider";
@@ -24,8 +25,9 @@ const admin = () => import("./pages/admin/index");
 
 function GroupOnly() {
   const { id } = useParams();
+  const term = useState("");
   const { search } = useLocation();
-  return useMe().staff?.departments?.includes("GROUP") ? <Split list={<MyGroupPage />} detail={id ? <ParticipantDetailPage /> : undefined} closeTo={"/staff/my-group" + search} /> : <Navigate to="/staff" replace />;
+  return useMe().staff?.departments?.includes("GROUP") ? <RosterSearch.Provider value={term}><Split list={<MyGroupPage />} detail={id ? <ParticipantDetailPage /> : undefined} closeTo={"/staff/my-group" + search} /></RosterSearch.Provider> : <Navigate to="/staff" replace />;
 }
 
 const CampMapPage = lazy(() => import("./pages/shared/CampMapPage"));
@@ -108,10 +110,11 @@ function AccountsRoute() {
   return <Split list={<AccountsPage />} detail={userId ? <AccountEditPage /> : undefined} closeTo="/admin/accounts" />;
 }
 function DirectoryRoute({ staffView = false }: { staffView?: boolean }) {
+  const term = useState("");
   const { search } = useLocation();
   const { kind, id } = useParams();
   const detail = id ? (kind === "staff" ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined;
-  return <Split list={staffView ? <StaffDirectory /> : <AdminDirectory />} detail={detail} closeTo={(staffView ? "/staff/directory" : "/admin/directory") + search} />;
+  return <RosterSearch.Provider value={term}><Split list={staffView ? <StaffDirectory /> : <AdminDirectory />} detail={detail} closeTo={(staffView ? "/staff/directory" : "/admin/directory") + search} /></RosterSearch.Provider>;
 }
 const AnnouncementsRoute = ({ compose }: { compose?: boolean }) => <Split list={<AnnouncementsPage />} detail={compose ? <AnnouncementFormPage /> : undefined} closeTo="/admin/announcements" />;
 

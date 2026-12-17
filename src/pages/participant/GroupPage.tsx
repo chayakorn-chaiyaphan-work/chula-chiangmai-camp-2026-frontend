@@ -1,14 +1,16 @@
+import { PhoneLink } from "../../components/PhoneLink";
+import { myGroupQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, Phone } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { useMe } from "../../auth/SessionProvider";
-import { Async, Avatar, Card, KeyValues, Note, Row, SectionTitle } from "../../components/ui";
+import { Async, Avatar, Card, KeyValues, List, Note, ProfileHeader, Row, SectionTitle } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 
 export function GroupPage() {
   const me = useMe();
-  const query = useQuery({ queryKey: ["group", "me"], queryFn: ({ signal }) => endpoints.myGroup(signal) });
+  const query = useQuery(myGroupQuery);
   const friendsAllowed = me.features?.friendProfiles !== false;
   return (
     <Page title="กลุ่มของฉัน">
@@ -23,18 +25,18 @@ export function GroupPage() {
             {g.mentor && (
               <>
                 <SectionTitle title="พี่กลุ่ม" />
-                <div className="card list">
+                <List>
                   <Row
                     lead={<Avatar src={g.mentor.pictureUrl} name={g.mentor.nickname || g.mentor.name} />}
                     title={g.mentor.nickname || g.mentor.name}
                     sub={[g.mentor.academicYear && (g.mentor.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${g.mentor.academicYear}`), g.mentor.faculty, g.mentor.phone].filter(Boolean).join(" · ")}
-                    trail={g.mentor.phone ? <a className="pill" href={`tel:${g.mentor.phone.replace(/[^\d+]/g, "")}`}><Phone size={16} aria-hidden="true" /> โทร</a> : undefined}
+                    trail={g.mentor.phone ? <PhoneLink phone={g.mentor.phone} variant="pill" /> : undefined}
                   />
-                </div>
+                </List>
               </>
             )}
             <SectionTitle title="เพื่อนในกลุ่ม" action={<span className="muted" style={{ fontSize: 13 }}>{g.members?.length ?? 0} คน</span>} />
-            <div className="card list">
+            <List>
               {(g.members ?? []).map((m) => (
                 <Row
                   key={m.userId}
@@ -44,7 +46,7 @@ export function GroupPage() {
                   to={friendsAllowed && m.userId && m.userId !== me.user?.id ? `/group/friends/${encodeURIComponent(m.userId)}` : undefined}
                 />
               ))}
-            </div>
+            </List>
             <Note icon={<Lock size={16} />}>เห็นชื่อ ชื่อเล่น และโรงเรียนของเพื่อน ไม่เห็นข้อมูลสุขภาพหรือเบอร์ติดต่อ</Note>
           </>
         )}
@@ -61,13 +63,13 @@ export function FriendPage() {
       <Async query={query}>
         {(f) => !f ? <Note>ไม่พบข้อมูลเพื่อน</Note> : (
           <>
-            <div className="hello">
+            <ProfileHeader>
               <Avatar src={f.pictureUrl} name={f.nickname || f.firstName} size="large" />
               <div>
                 <h2>น้อง{f.nickname}</h2>
                 <p className="muted">{f.firstName}</p>
               </div>
-            </div>
+            </ProfileHeader>
             <KeyValues items={[["ชื่อเล่น", f.nickname], ["โรงเรียน", f.school], ["ระดับชั้น", f.grade]]} />
             <Note icon={<Lock size={16} />}>เห็นได้เฉพาะข้อมูลทั่วไป ข้อมูลสุขภาพและเบอร์ติดต่อของเพื่อนเป็นความลับ</Note>
           </>

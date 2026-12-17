@@ -71,3 +71,63 @@ it("opens the other camper by userId and only shares public profile fields", asy
   startExample("participant", { settings: { features: { friendProfiles: false } } });
   await expect(endpoints.friend(peer!.userId!)).rejects.toThrow();
 });
+
+it("counts only filtered people present for meals, including overlapping allergies", async () => {
+  startExample("mentor");
+  const all = await endpoints.directory({ type: "all" });
+  expect(all.total).toBe(3);
+  expect(all.mealSummary).toEqual({
+    halal: { total: 1, staff: 0, participants: 1 },
+    foodAllergy: { total: 1, staff: 0, participants: 1 },
+    vegetarian: { total: 1, staff: 1, participants: 0 },
+  });
+  const result = await endpoints.directory({ type: "all", tags: ["halal"] });
+  expect(result.total).toBe(1);
+  expect(result.counts?.vegetarian).toBe(1);
+  expect(result.mealSummary?.vegetarian).toBeUndefined();
+  expect((await endpoints.directory({ type: "participant" })).mealSummary).toBeNull();
+});
+
+it("filters preview presence by group, status, department and name", async () => {
+  startExample("activity");
+  const groupId = (await endpoints.scoreboard()).entries?.[0]?.group?.id;
+  expect(groupId).toBe("sample-group");
+  const result = await endpoints.presence({ type: "participant", groupId, status: "temporarily_out", q: "ฝน" });
+  expect(result.items).toMatchObject([{ subject: { nickname: "ฝน" }, status: "temporarily_out" }]);
+  expect(result.summary).toEqual({ temporarily_out: 1 });
+  expect((await endpoints.presence({ type: "participant", groupId: "other" })).items).toEqual([]);
+  expect((await endpoints.presence({ type: "staff", department: "ACTIVITY" })).items).toEqual([]);
+  expect((await endpoints.presence({ type: "staff", department: "GROUP" })).summary).toEqual({ in_camp: 1 });
+});
+
+it("respects the emergency flag and resets faculty results on a new preview", async () => {
+  const me = startExample("participant", { settings: { features: { emergencyButton: true } }, facultyStatus: "revealed" });
+  expect(me.features?.emergencyButton).toBe(true);
+  expect(await endpoints.myFaculty()).toMatchObject({ status: "revealed", results: { faculty3: expect.any(String) } });
+  const next = startExample("participant", { settings: { features: { emergencyButton: false } } });
+  expect(next.features?.emergencyButton).toBe(false);
+  expect(await endpoints.myFaculty()).toEqual({ status: "pending", revealAt: null });
+});
+
+it("exposes only synthetic read-only evidence to activity staff", async () => {
+  const network = vi.spyOn(globalThis, "fetch");
+  try {
+    startExample("activity", { special: [{ title: "Game", status: "open", createdBy: { name: "Private" } }] });
+    for (const status of ["pending", "approved", "rejected"]) {
+      const items = await endpoints.staffSubmissions(status);
+      expect(items).toHaveLength(1);
+      const item = await endpoints.staffSubmission(items[0].id!);
+      expect(item).toEqual(items[0]);
+      expect(item.status).toBe(status);
+      expect(JSON.stringify(item)).not.toContain("Private");
+      if (status === "pending") expect(item.specialActivity?.title).toBe("Game");
+      await expect(endpoints.admin.approve(item.id!)).rejects.toThrow();
+    }
+    startExample("mentor");
+    expect(await endpoints.staffSubmissions("pending")).toEqual([]);
+    await expect(endpoints.staffSubmission("sample-pending")).rejects.toThrow();
+    expect(network).not.toHaveBeenCalled();
+  } finally {
+    network.mockRestore();
+  }
+});

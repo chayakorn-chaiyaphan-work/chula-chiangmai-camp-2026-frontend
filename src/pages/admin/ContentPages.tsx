@@ -1,3 +1,4 @@
+import { adminGroupsQuery, adminScheduleQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { AnnouncementInput, Department, MainActivity } from "../../api/types";
 import { DEPARTMENT_LABEL } from "../../api/types";
-import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, Field, Row, Sheet, Skeletons, TextArea, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, Field, FieldPair, List, Row, Sheet, Skeletons, TextArea, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -22,7 +23,7 @@ const partsToIso = (date: string, time: string) => new Date(`${date}T${time}:00+
 /** 4.14 — add / edit a main activity. */
 export function MainActivityFormPage() {
   const { id } = useParams();
-  const list = useQuery({ queryKey: ["admin", "schedule"], queryFn: ({ signal }) => endpoints.admin.activities(undefined, signal), enabled: Boolean(id) });
+  const list = useQuery({ ...adminScheduleQuery, enabled: Boolean(id) });
   if (id && list.isPending) return <Page title="แก้ไขกิจกรรมหลัก" back><Skeletons /></Page>;
   const current = list.data?.find((a) => a.id === id);
   if (id && !current) return <Page title="แก้ไขกิจกรรมหลัก" back><Alert>ไม่พบกิจกรรมนี้</Alert></Page>;
@@ -58,14 +59,14 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   return (
     <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
-      <div className="field-pair">
+      <FieldPair>
         <TextInput label="วันที่ของค่าย" type="number" min={1} inputMode="numeric" value={campDay} onChange={(e) => setCampDay(e.target.value)} />
         <TextInput label="วันที่" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </div>
-      <div className="field-pair">
+      </FieldPair>
+      <FieldPair>
         <TextInput label="เริ่ม" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
         <TextInput label="จบ" type="time" value={to} onChange={(e) => setTo(e.target.value)} error={from && to && to <= from ? "เวลาจบต้องหลังเวลาเริ่ม" : undefined} />
-      </div>
+      </FieldPair>
       <TextInput label="สถานที่" value={location} onChange={(e) => setLocation(e.target.value)} />
       <Field label="ฝ่ายที่รับผิดชอบ">
         <Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips>
@@ -123,7 +124,7 @@ export function AnnouncementFormPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
-  const groups = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const groups = useQuery(adminGroupsQuery);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [audience, setAudience] = useState<AnnouncementInput["audience"]>("all");
@@ -146,9 +147,9 @@ export function AnnouncementFormPage() {
       </Field>
       {audience === "groups" && <Chips wrap>{(groups.data ?? []).map((g) => { const id = g.group?.id ?? ""; return <Chip key={id} on={groupIds.includes(id)} onClick={() => setGroupIds(groupIds.includes(id) ? groupIds.filter((x) => x !== id) : [...groupIds, id])}>{g.group?.name}</Chip>; })}</Chips>}
       {audience === "departments" && <Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips>}
-      <div className="card list">
+      <List>
         <Row title="ปักหมุดไว้บนสุด" trail={<Toggle label="ปักหมุด" checked={pinned} onChange={setPinned} />} />
-      </div>
+      </List>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       <Button loading={save.isPending && save.variables === "published"} disabled={!valid || readOnly} onClick={() => save.mutate("published")}>เผยแพร่ประกาศ</Button>
       <Button variant="secondary" loading={save.isPending && save.variables === "draft"} disabled={!title.trim() || readOnly} onClick={() => save.mutate("draft")}>บันทึกฉบับร่าง</Button>

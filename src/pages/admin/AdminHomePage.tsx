@@ -1,8 +1,8 @@
+import { adminGroupsQuery, adminDashboardQuery, scoreboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, CalendarDays, CircleCheck, ClipboardCheck, Trophy, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
-import { endpoints } from "../../api/endpoints";
-import { Async, Badge, IconTile, Row, SectionTitle, Stat } from "../../components/ui";
+import { Async, Badge, IconTile, List, Row, SectionTitle, Stat } from "../../components/ui";
 import { Page, useShell } from "../../layouts/Shell";
 import { formatDateYear, formatTime, formatWhen, serverNow } from "../../lib/time";
 
@@ -22,8 +22,8 @@ import { useStaffRequests } from "./useStaffRequests";
 export function AdminHomePage() {
   const requests = useStaffRequests();
   const { desk } = useShell();
-  const query = useQuery({ queryKey: ["admin", "dashboard"], queryFn: ({ signal }) => endpoints.admin.dashboard(signal), refetchInterval: 30_000, refetchOnWindowFocus: true });
-  const board = useQuery({ queryKey: ["scoreboard"], queryFn: ({ signal }) => endpoints.scoreboard(signal), enabled: desk, refetchInterval: 60_000 });
+  const query = useQuery(adminDashboardQuery);
+  const board = useQuery({ ...scoreboardQuery, enabled: desk, refetchInterval: 60_000 });
   return (
     <Page title="สวัสดี พี่แอดมิน" action={desk ? <Link className="button button--primary" to="/admin/checkin"><CircleCheck size={18} aria-hidden="true" /><span>เช็คชื่อ</span></Link> : undefined}>
       <Async query={query}>
@@ -52,28 +52,28 @@ export function AdminHomePage() {
               <div className="dash-body">
               <div className="dash-col">
               <SectionTitle title="ต้องดำเนินการ" />
-              <div className="card list">
+              <List>
                 <Row lead={<IconTile><UsersRound size={18} /></IconTile>} title="ยืนยันบัญชี" sub={requests.isError ? "โหลดคำขอไม่ได้" : requests.data ? requests.data.length + " คำขอรอยืนยัน" : "กำลังโหลด…"} to="/admin/link-requests" />
                 <Row lead={<IconTile tone="pink"><ClipboardCheck size={18} /></IconTile>} title={`หลักฐานรอตรวจ ${d.pendingSubmissions ?? 0} รายการ`} sub={d.oldestPendingAt ? `เก่าสุดส่งเมื่อ ${formatWhen(d.oldestPendingAt)}` : "ไม่มีค้าง"} to="/admin/evidence" />
                 <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`ยังไม่เช็คชื่อ: น้อง ${missingParticipants} คน · staff ${d.missingStaff ?? 0} คน`} sub={missingText || undefined} to="/admin/checkin" />
                 <Row lead={<IconTile><UsersRound size={18} /></IconTile>} title={`ออกชั่วคราว ${d.presence?.temporarilyOut ?? 0} คน`} to="/admin/status?status=temporarily_out" />
-              </div>
+              </List>
               </div>
               <div className="dash-col">
               <SectionTitle title="กิจกรรมตอนนี้" />
               {d.currentActivity ? (
-                <div className="card list">
+                <List>
                   <Row lead={<IconTile><CalendarDays size={18} /></IconTile>} title={d.currentActivity.name} sub={`${formatTime(d.currentActivity.startsAt)}–${formatTime(d.currentActivity.endsAt)} · ${d.currentActivity.location ?? ""}`} trail={<Badge>กำลังจัด</Badge>} to={`/admin/activities/main/${d.currentActivity.id}`} />
-                </div>
+                </List>
               ) : <p className="muted">ไม่มีกิจกรรมที่กำลังจัด</p>}
               {desk && (
                 <>
                   <SectionTitle title="อันดับกลุ่ม" action={<Link className="accent-text" to="/admin/scores/new" style={{ fontSize: 13, fontWeight: 600 }}>ให้คะแนน</Link>} />
-                  <div className="card list">
+                  <List>
                     {(board.data?.entries ?? []).map((e) => (
                       <Row key={e.group?.id} lead={<span className="rank">#{e.rank}</span>} title={e.group?.name} trail={<strong>{e.totalScore} คะแนน</strong>} />
                     ))}
-                  </div>
+                  </List>
                 </>
               )}
               </div>
@@ -88,12 +88,12 @@ export function AdminHomePage() {
 
 /** 4.12 */
 export function AdminGroupsPage() {
-  const query = useQuery({ queryKey: ["admin", "groups"], queryFn: ({ signal }) => endpoints.admin.groups(signal) });
+  const query = useQuery(adminGroupsQuery);
   return (
     <Page title="ทุกกลุ่ม">
       <Async query={query}>
         {(groups) => (
-          <div className="card list">
+          <List>
             {groups.map((g) => (
               <Row
                 key={g.group?.id}
@@ -104,7 +104,7 @@ export function AdminGroupsPage() {
                 to={`/admin/groups/${g.group?.id}`}
               />
             ))}
-          </div>
+          </List>
         )}
       </Async>
     </Page>

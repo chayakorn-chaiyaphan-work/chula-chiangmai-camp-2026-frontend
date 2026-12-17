@@ -1,12 +1,14 @@
+import { scoreboardQuery } from "../../api/queries";
+import { GroupFilter, DepartmentFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Lock } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useUrlFilters } from "../../lib/useUrlFilters";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { Department, PresenceItem, PresenceStatus, SubjectType } from "../../api/types";
-import { DEPARTMENT_LABEL, PRESENCE_LABEL } from "../../api/types";
-import { Alert, Async, Avatar, Badge, Button, Chip, ChipSelect, Chips, ChipSep, EmptyState, Note, Pill, Row, SearchInput, Segmented, Sheet, Stat, TextArea } from "../../components/ui";
+import { PRESENCE_LABEL } from "../../api/types";
+import { Alert, Async, Avatar, Badge, Button, Chip, ChipSep, Chips, EmptyState, List, Note, Pill, Row, SearchInput, Segmented, Sheet, Stat, StatsGrid, TextArea } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -15,23 +17,17 @@ const STATUSES: PresenceStatus[] = ["in_camp", "temporarily_out", "left_camp", "
 
 /** 2.5 / 2.6 (read-only for staff) and 4.5 / 4.6 (admin can edit). Filters live in the URL. */
 export function PresencePage({ admin = false }: { admin?: boolean }) {
-  const [params, setParams] = useSearchParams();
+  const [params, set, q, setQuery] = useUrlFilters();
   const type = (params.get("type") === "staff" ? "staff" : "participant") as SubjectType;
   const status = (params.get("status") || "") as PresenceStatus | "";
   const groupId = params.get("groupId") || "";
   const department = (params.get("department") || "") as Department | "";
-  const q = params.get("q") || "";
   const deferredQ = useDeferredValue(q);
   const readOnly = useReadOnly();
   const [editing, setEditing] = useState<PresenceItem | null>(null);
 
-  const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k); }
-    setParams(next, { replace: true });
-  };
 
-  const groups = useQuery({ queryKey: ["scoreboard"], queryFn: ({ signal }) => endpoints.scoreboard(signal), enabled: type === "participant" });
+  const groups = useQuery({ ...scoreboardQuery, enabled: type === "participant" });
   const query = useQuery({
     queryKey: ["presence", type, status, groupId, department, deferredQ],
     queryFn: ({ signal }) => endpoints.presence({ type, status: status || undefined, groupId: type === "participant" ? groupId || undefined : undefined, department: type === "staff" ? department || undefined : undefined, q: deferredQ || undefined }, signal),
@@ -39,31 +35,29 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
     refetchOnWindowFocus: true,
   });
   const statuses = STATUSES;
-  const groupOptions = [{ value: "", label: "ทั้งหมด" }, ...[...(groups.data?.entries ?? [])].sort((a, b) => (a.group?.name ?? "").localeCompare(b.group?.name ?? "", "th", { numeric: true })).map((e) => ({ value: e.group?.id ?? "", label: e.group?.name ?? "" }))];
-  const deptOptions = [{ value: "", label: "ทั้งหมด" }, ...Object.entries(DEPARTMENT_LABEL).map(([value, label]) => ({ value, label }))];
 
   return (
     <Page title="สถานะในค่าย" back={admin ? "/admin/manage" : undefined}>
       <Segmented label="ประเภท" value={type} onChange={(v) => set({ type: v === "participant" ? "" : v, status: "", groupId: "", department: "" })} options={[{ value: "participant", label: "ลูกค่าย" }, { value: "staff", label: "Staff" }]} />
       {query.data?.summary && (
-        <div className="stats">
+        <StatsGrid>
           {statuses.map((s) => (
             <Stat key={s} value={query.data.summary?.[s] ?? 0} label={PRESENCE_LABEL[s]} tone={s === "in_camp" ? "dark" : s === "temporarily_out" ? "gold" : s === "left_camp" ? "pink" : "subtle"} active={status === s} onClick={() => set({ status: status === s ? "" : s })} />
           ))}
-        </div>
+        </StatsGrid>
       )}
-      <SearchInput value={q} onChange={(v) => set({ q: v })} placeholder={type === "participant" ? "ค้นหาชื่อน้อง หรือกลุ่ม" : "ค้นหาชื่อพี่ หรือฝ่าย"} />
+      <SearchInput value={q} onChange={setQuery} placeholder={type === "participant" ? "ค้นหาชื่อน้อง หรือกลุ่ม" : "ค้นหาชื่อพี่ หรือฝ่าย"} />
       <Chips>
         {type === "participant"
-          ? <ChipSelect label="กลุ่ม" value={groupId} onChange={(v) => set({ groupId: v })} options={groupOptions} />
-          : <ChipSelect label="ฝ่าย" value={department} onChange={(v) => set({ department: v })} options={deptOptions} />}
+          ? <GroupFilter value={groupId} onChange={(groupId) => set({ groupId })} groups={groups.data?.entries} sortByName />
+          : <DepartmentFilter value={department} onChange={(v) => set({ department: v })} />}
         <ChipSep />
         <Chip on={!status} onClick={() => set({ status: "" })}>ทั้งหมด</Chip>
         {statuses.map((s) => <Chip key={s} on={status === s} onClick={() => set({ status: s })}>{PRESENCE_LABEL[s]}</Chip>)}
       </Chips>
       <Async query={query}>
         {(data) => (data.items ?? []).length ? (
-          <div className="card list">
+          <List>
             {(data.items ?? []).map((it) => (
               <Row
                 key={it.subject?.id}
@@ -79,7 +73,7 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
                 trail={admin && !readOnly ? <Pill onClick={() => setEditing(it)}>แก้ไข</Pill> : undefined}
               />
             ))}
-          </div>
+          </List>
         ) : <EmptyState title="ไม่พบรายชื่อตามตัวกรองนี้" />}
       </Async>
       {!admin && <Note icon={<Lock size={16} />}>ดูได้อย่างเดียว · แก้ไขสถานะได้เฉพาะ admin</Note>}

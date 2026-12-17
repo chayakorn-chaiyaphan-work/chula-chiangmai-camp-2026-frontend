@@ -1,15 +1,15 @@
+import { scoreboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { EyeOff } from "lucide-react";
-import { endpoints } from "../../api/endpoints";
 import { useMe } from "../../auth/SessionProvider";
-import { Async, Badge, EmptyState, Row } from "../../components/ui";
+import { Async, Badge, EmptyState, List, Row } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatTime, serverNow } from "../../lib/time";
 
 export function ScoreboardPage() {
   const me = useMe();
   const myGroupId = me.participant?.group?.id;
-  const query = useQuery({ queryKey: ["scoreboard"], queryFn: ({ signal }) => endpoints.scoreboard(signal), refetchInterval: 60_000, refetchOnWindowFocus: true });
+  const query = useQuery({ ...scoreboardQuery, refetchInterval: 60_000, refetchOnWindowFocus: true });
   return (
     <Page title="อันดับกลุ่ม">
       <Async query={query}>
@@ -31,7 +31,7 @@ export function ScoreboardPage() {
                   </div>
                 ))}
               </div>
-              <div className="card list">
+              <List>
                 {entries.map((e) => (
                   <Row
                     key={e.group?.id}
@@ -41,7 +41,7 @@ export function ScoreboardPage() {
                     trail={<strong>{e.totalScore}</strong>}
                   />
                 ))}
-              </div>
+              </List>
             </>
           );
         }}

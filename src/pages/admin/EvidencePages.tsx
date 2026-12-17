@@ -5,7 +5,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMe } from "../../auth/SessionProvider";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
-import { Alert, Async, Badge, Button, Chip, Chips, EmptyState, KeyValues, Row, TextArea } from "../../components/ui";
+import { Alert, Async, Badge, Button, Chip, Chips, EmptyState, KeyValues, List, Row, TextArea } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -27,7 +27,7 @@ export function EvidenceQueuePage() {
       </Chips>
       <Async query={query}>
         {(list) => list.length ? (
-          <div className="card list">
+          <List>
             {list.map((s) => (
               <Row
                 key={s.id}
@@ -37,7 +37,7 @@ export function EvidenceQueuePage() {
                 to={`/${staff ? "staff" : "admin"}/evidence/${s.id}`}
               />
             ))}
-          </div>
+          </List>
         ) : <EmptyState title={status === "pending" ? "ไม่มีหลักฐานรอตรวจ" : "ยังไม่มีรายการ"} />}
       </Async>
     </Page>

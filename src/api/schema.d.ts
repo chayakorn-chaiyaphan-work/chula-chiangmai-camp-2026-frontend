@@ -622,7 +622,10 @@ export interface paths {
                     /** @description เฉพาะน้องที่มีเรื่องสุขภาพ/อาหาร */
                     attention?: boolean;
                 };
-                header?: never;
+                header?: {
+                    /** @description UTF-8 search term encoded with encodeURIComponent. Takes precedence over legacy q. Do not log this header. */
+                    "X-Roster-Search"?: components["parameters"]["RosterSearch"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -667,7 +670,10 @@ export interface paths {
                     /** @description ค้นหาชื่อ ชื่อเล่น กลุ่ม หรือฝ่าย */
                     q?: components["parameters"]["Q"];
                 };
-                header?: never;
+                header?: {
+                    /** @description UTF-8 search term encoded with encodeURIComponent. Takes precedence over legacy q. Do not log this header. */
+                    "X-Roster-Search"?: components["parameters"]["RosterSearch"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -793,7 +799,10 @@ export interface paths {
                     /** @description ค้นหาชื่อ ชื่อเล่น กลุ่ม หรือฝ่าย */
                     q?: components["parameters"]["Q"];
                 };
-                header?: never;
+                header?: {
+                    /** @description UTF-8 search term encoded with encodeURIComponent. Takes precedence over legacy q. Do not log this header. */
+                    "X-Roster-Search"?: components["parameters"]["RosterSearch"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -3985,6 +3994,8 @@ export interface components {
     parameters: {
         Id: string;
         UserId: string;
+        /** @description UTF-8 search term encoded with encodeURIComponent. Takes precedence over legacy q. Do not log this header. */
+        RosterSearch: string;
         /** @description ค้นหาชื่อ ชื่อเล่น กลุ่ม หรือฝ่าย */
         Q: string;
     };

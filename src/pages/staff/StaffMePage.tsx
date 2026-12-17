@@ -1,7 +1,7 @@
 import { CircleCheck, Info, LogOut } from "lucide-react";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
 import { useMe, useSession } from "../../auth/SessionProvider";
-import { Avatar, Button, Card, KeyValues, Note, CheckinCard } from "../../components/ui";
+import { Avatar, Button, Card, CheckinCard, KeyValues, Note, ProfileHeader } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 
@@ -15,7 +15,7 @@ export function StaffMePage() {
   return (
     <Page title="ฉัน">
       {s?.staffCode && <CheckinCard code={s.staffCode} />}
-      <div className="hello">
+      <ProfileHeader>
           <Avatar src={me.user?.pictureUrl} name={p?.nickname || me.user?.displayName} size="large" />
           <div>
             <h2>พี่{p?.nickname} · {p?.firstName}</h2>
@@ -23,7 +23,7 @@ export function StaffMePage() {
               {[p?.faculty, p?.academicYear && (p.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${p.academicYear}`), (s?.departments ?? []).map(d => DEPARTMENT_LABEL[d]).join(", "), p?.group?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
-        </div>
+        </ProfileHeader>
       {presence?.status && (
         <Card pad tone="dark">
           <strong style={{ display: "flex", gap: 8, alignItems: "center" }}><CircleCheck size={18} aria-hidden="true" /> สถานะของฉัน: {PRESENCE_LABEL[presence.status]}</strong>

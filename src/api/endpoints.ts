@@ -1,4 +1,4 @@
-import { api, qs } from "./client";
+import { api, apiRequest, qs } from "./client";
 import type {
   AdminDashboard, AdminFacultyList, AdminGroup, AdminGroupDetail, AdminUser, Announcement, AnnouncementInput, AuditLog,
   CampSettings, Checkin, CheckinRound, Department, DirectoryList, DirectoryTag, FacultyTriple, FriendProfile, ImportPreview,
@@ -9,6 +9,16 @@ import type {
 } from "./types";
 
 type Sig = AbortSignal | undefined;
+
+// Names stay out of browser history, server URL logs and cache keys at the HTTP layer.
+function rosterGet<T>(path: string, { q, ...filters }: DirectoryQuery | PresenceQuery | { q?: string; attention?: boolean }, signal?: Sig) {
+  return apiRequest<T>(path + qs(filters), {
+    method: "GET",
+    signal,
+    cache: "no-store",
+    headers: q ? { "X-Roster-Search": encodeURIComponent(q) } : undefined,
+  });
+}
 
 export interface DirectoryQuery { type?: "all" | SubjectType; tags?: DirectoryTag[]; groupId?: string; department?: Department; q?: string }
 export interface PresenceQuery { type: SubjectType; groupId?: string; department?: Department; status?: PresenceStatus; q?: string }
@@ -39,11 +49,11 @@ export const endpoints = {
   staffHome: (signal?: Sig) => api.get<StaffHome>("/staff/home", signal),
   schedule: (day?: number, signal?: Sig) => api.get<MainActivity[]>(`/schedule${qs({ day })}`, signal),
   myGroupParticipants: (params: { q?: string; attention?: boolean }, signal?: Sig) =>
-    api.get<DirectoryList["items"]>(`/staff/my-group/participants${qs(params)}`, signal),
-  directory: (params: DirectoryQuery, signal?: Sig) => api.get<DirectoryList>(`/directory${qs({ ...params })}`, signal),
+    rosterGet<DirectoryList["items"]>("/staff/my-group/participants", params, signal),
+  directory: (params: DirectoryQuery, signal?: Sig) => rosterGet<DirectoryList>("/directory", params, signal),
   participantDetail: (id: string, signal?: Sig) => api.get<ParticipantDetail>(`/directory/participants/${encodeURIComponent(id)}`, signal),
   staffDetail: (id: string, signal?: Sig) => api.get<StaffDetail>(`/directory/staff/${encodeURIComponent(id)}`, signal),
-  presence: (params: PresenceQuery, signal?: Sig) => api.get<PresenceList>(`/presence${qs({ ...params })}`, signal),
+  presence: (params: PresenceQuery, signal?: Sig) => rosterGet<PresenceList>("/presence", params, signal),
 
   staffSubmissions: (status: string, signal?: Sig) => api.get<Submission[]>(`/staff/submissions${qs({status})}`, signal),
   staffSubmission: (id: string, signal?: Sig) => api.get<Submission>(`/staff/submissions/${encodeURIComponent(id)}`, signal),

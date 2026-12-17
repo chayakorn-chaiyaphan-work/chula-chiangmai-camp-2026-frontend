@@ -1,15 +1,16 @@
+import { PhoneLink } from "../../components/PhoneLink";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, Phone } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
 import type { PersonalInfo } from "../../api/types";
-import { Async, Avatar, KeyValues, Note, SectionTitle } from "../../components/ui";
+import { Async, Avatar, KeyValues, Note, ProfileHeader, SectionTitle } from "../../components/ui";
 import { Page, useShell } from "../../layouts/Shell";
 
 function tel(phone?: string) {
   if (!phone) return "-";
-  return <a className="accent-text" href={`tel:${phone.replace(/[^\d+]/g, "")}`} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><Phone size={14} aria-hidden="true" />{phone}</a>;
+  return <PhoneLink phone={phone} variant="number" />;
 }
 
 function ViewNote() {
@@ -43,13 +44,13 @@ export function ParticipantDetailPage() {
       <Async query={query}>
         {(p) => (
           <>
-            <div className="hello">
+            <ProfileHeader>
               <Avatar name={p.nickname || p.firstName} size="large" tone="pink" />
               <div>
                 <h2>น้อง{p.nickname}</h2>
                 <p className="muted" style={{ fontSize: 13 }}>{p.firstName} {p.lastName} · {p.school} {p.grade} · {p.group?.name}</p>
               </div>
-            </div>
+            </ProfileHeader>
             {p.presence?.status && <Note>สถานะ: {PRESENCE_LABEL[p.presence.status]}{p.presence.note ? ` · ${p.presence.note}` : ""}</Note>}
             <HealthAndContact info={p} />
             <AdminEdit to={`/admin/participants/${id}/edit`} />
@@ -70,13 +71,13 @@ export function StaffDetailPage() {
       <Async query={query}>
         {(s) => (
           <>
-            <div className="hello">
+            <ProfileHeader>
               <Avatar name={s.nickname || s.firstName} size="large" />
               <div>
                 <h2>พี่{s.nickname}</h2>
                 <p className="muted" style={{ fontSize: 13 }}>{s.firstName} {s.lastName} · {(s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")}</p>
               </div>
-            </div>
+            </ProfileHeader>
             <KeyValues items={[["ฝ่าย", (s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")], ["กลุ่มที่ดูแล", s.group?.name], ["คณะ / ชั้นปี", [s.faculty, s.academicYear && (s.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${s.academicYear}`)].filter(Boolean).join(" ")]]} />
             <HealthAndContact info={s} />
             <AdminEdit to={`/admin/staff/${id}/edit`} />

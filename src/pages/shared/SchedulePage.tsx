@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { DEPARTMENT_LABEL } from "../../api/types";
-import { Async, Badge, Chip, Chips, EmptyState, Note, Row } from "../../components/ui";
+import { Async, Badge, Chip, Chips, EmptyState, List, Note, Row } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatDate, formatTime, serverNow } from "../../lib/time";
 
@@ -39,7 +39,7 @@ export function SchedulePage({ admin = false, manage = false }: { admin?: boolea
               </Chips>
               {manage && <Link className="button button--primary" to="/admin/activities/main/new"><Plus size={20} aria-hidden="true" /><span>เพิ่มกิจกรรมหลัก</span></Link>}
               {items.length ? (
-                <div className="card list">
+                <List>
                   {items.map((a) => {
                     const live = a.startsAt && a.endsAt && Date.parse(a.startsAt) <= now && now < Date.parse(a.endsAt);
                     return (
@@ -52,7 +52,7 @@ export function SchedulePage({ admin = false, manage = false }: { admin?: boolea
                       />
                     );
                   })}
-                </div>
+                </List>
               ) : <EmptyState title="ยังไม่มีกิจกรรมในวันนี้" />}
               {admin && <Note icon={<CircleCheck size={16} />}>พี่ ๆ ทุกฝ่ายเห็นตารางนี้ · ลูกค่ายไม่เห็น</Note>}
             </>
