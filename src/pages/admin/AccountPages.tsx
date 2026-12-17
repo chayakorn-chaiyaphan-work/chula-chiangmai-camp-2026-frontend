@@ -145,7 +145,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
     firstName: data.firstName, lastName: data.lastName, nickname: data.nickname, phone: data.phone, emergencyContactName: data.emergencyContactName,
     emergencyContactPhone: data.emergencyContactPhone, religion: data.religion, dietType: data.dietType ?? "none", foodAllergies: data.foodAllergies,
     medicalConditions: data.medicalConditions, drugAllergies: data.drugAllergies, school: data.school as string | undefined, grade: data.grade as string | undefined,
-    faculty: data.faculty as string | undefined, academicYear: data.academicYear as number | undefined,
+    faculty: data.faculty as string | undefined, academicYear: data.academicYear,
   });
   const [code, setCode] = useState((data.camperCode as string | undefined) ?? (data.staffCode as string | undefined));
   const [confirm, setConfirm] = useState<"" | "code" | "unlink">("");
@@ -171,7 +171,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
       <div className="field-pair"><TextInput label="ชื่อเล่น" value={form.nickname ?? ""} onChange={set("nickname")} /><TextInput label="เบอร์ติดต่อ" type="tel" value={form.phone ?? ""} onChange={set("phone")} /></div>
       {kind === "participant"
         ? <div className="field-pair"><TextInput label="โรงเรียน" value={form.school ?? ""} onChange={set("school")} /><TextInput label="ชั้น" value={form.grade ?? ""} onChange={set("grade")} /></div>
-        : <div className="field-pair"><TextInput label="คณะ" value={form.faculty ?? ""} onChange={set("faculty")} /><TextInput label="ชั้นปี" type="number" value={String(form.academicYear ?? "")} onChange={(e) => setForm({ ...form, academicYear: Number(e.target.value) || undefined })} /></div>}
+        : <div className="field-pair"><TextInput label="คณะ" value={form.faculty ?? ""} onChange={set("faculty")} /><SelectInput label="ชั้นปี" value={String(form.academicYear ?? "")} options={[{ value: "", label: "ไม่ระบุ" }, ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), { value: "บัณฑิต", label: "บัณฑิต" }]} onChange={(e) => setForm({ ...form, academicYear: e.target.value === "บัณฑิต" ? "บัณฑิต" : Number(e.target.value) || undefined })} /></div>}
       <div className="field-pair"><TextInput label="ผู้ติดต่อฉุกเฉิน" value={form.emergencyContactName ?? ""} onChange={set("emergencyContactName")} /><TextInput label="เบอร์ฉุกเฉิน" type="tel" value={form.emergencyContactPhone ?? ""} onChange={set("emergencyContactPhone")} /></div>
       <TextInput label="ศาสนา" value={form.religion ?? ""} onChange={set("religion")} />
       <Field label="ข้อจำกัดด้านอาหาร">

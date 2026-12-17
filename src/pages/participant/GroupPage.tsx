@@ -27,7 +27,7 @@ export function GroupPage() {
                   <Row
                     lead={<Avatar src={g.mentor.pictureUrl} name={g.mentor.nickname || g.mentor.name} />}
                     title={g.mentor.nickname || g.mentor.name}
-                    sub={[g.mentor.academicYear && `ปี ${g.mentor.academicYear}`, g.mentor.faculty, g.mentor.phone].filter(Boolean).join(" · ")}
+                    sub={[g.mentor.academicYear && (g.mentor.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${g.mentor.academicYear}`), g.mentor.faculty, g.mentor.phone].filter(Boolean).join(" · ")}
                     trail={g.mentor.phone ? <a className="pill" href={`tel:${g.mentor.phone.replace(/[^\d+]/g, "")}`}><Phone size={16} aria-hidden="true" /> โทร</a> : undefined}
                   />
                 </div>

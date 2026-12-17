@@ -77,7 +77,7 @@ export function StaffDetailPage() {
                 <p className="muted" style={{ fontSize: 13 }}>{s.firstName} {s.lastName} · {(s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")}</p>
               </div>
             </div>
-            <KeyValues items={[["ฝ่าย", (s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")], ["กลุ่มที่ดูแล", s.group?.name], ["คณะ / ชั้นปี", [s.faculty, s.academicYear && `ปี ${s.academicYear}`].filter(Boolean).join(" ")]]} />
+            <KeyValues items={[["ฝ่าย", (s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")], ["กลุ่มที่ดูแล", s.group?.name], ["คณะ / ชั้นปี", [s.faculty, s.academicYear && (s.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${s.academicYear}`)].filter(Boolean).join(" ")]]} />
             <HealthAndContact info={s} />
             <AdminEdit to={`/admin/staff/${id}/edit`} />
           </>

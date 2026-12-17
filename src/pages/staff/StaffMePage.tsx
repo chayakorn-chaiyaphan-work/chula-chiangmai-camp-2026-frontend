@@ -20,7 +20,7 @@ export function StaffMePage() {
           <div>
             <h2>พี่{p?.nickname} · {p?.firstName}</h2>
             <p className="muted" style={{ fontSize: 13 }}>
-              {[p?.faculty, p?.academicYear && `ปี ${p.academicYear}`, (s?.departments ?? []).map(d => DEPARTMENT_LABEL[d]).join(", "), p?.group?.name].filter(Boolean).join(" · ")}
+              {[p?.faculty, p?.academicYear && (p.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${p.academicYear}`), (s?.departments ?? []).map(d => DEPARTMENT_LABEL[d]).join(", "), p?.group?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>

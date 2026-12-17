@@ -648,7 +648,7 @@ components:
         group: { $ref: "#/components/schemas/GroupRef" }
         totalScore: { type: integer }
         rank: { type: [integer, "null"], description: null ถ้าซ่อนอันดับ }
-        mentor: { type: object, properties: { userId: { type: string }, name: { type: string }, nickname: { type: string }, faculty: { type: string }, academicYear: { type: integer }, phone: { type: string }, pictureUrl: { type: string } } }
+        mentor: { type: object, properties: { userId: { type: string }, name: { type: string }, nickname: { type: string }, faculty: { type: string }, academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }, phone: { type: string }, pictureUrl: { type: string } } }
         members: { type: array, items: { $ref: "#/components/schemas/FriendProfile" } }
     FriendProfile:
       type: object
@@ -797,7 +797,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
-          properties: { school: { type: string }, grade: { type: string }, faculty: { type: string }, academicYear: { type: integer } }
+          properties: { school: { type: string }, grade: { type: string }, faculty: { type: string }, academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] } }
     ParticipantDetail:
       allOf:
         - $ref: "#/components/schemas/PersonalInfo"
@@ -817,7 +817,7 @@ components:
           properties:
             id: { type: string }
             faculty: { type: string }
-            academicYear: { type: integer }
+            academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }
             departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
             staffCode: { type: string, description: admin หรือเจ้าของเท่านั้น }
             group: { oneOf: [{ $ref: "#/components/schemas/GroupRef" }, { type: "null" }] }
@@ -951,7 +951,7 @@ components:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
           required: [firstName, departments]
-          properties: { faculty: { type: string }, academicYear: { type: integer }, departments: { type: array, items: { $ref: "#/components/schemas/Department" } }, role: { type: string, enum: [staff, admin], default: staff } }
+          properties: { faculty: { type: string }, academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }, departments: { type: array, items: { $ref: "#/components/schemas/Department" } }, role: { type: string, enum: [staff, admin], default: staff } }
     AuditLog:
       type: object
       properties:

@@ -3366,7 +3366,7 @@ export interface components {
                 name?: string;
                 nickname?: string;
                 faculty?: string;
-                academicYear?: number;
+                academicYear?: number | "บัณฑิต";
                 phone?: string;
                 pictureUrl?: string;
             };
@@ -3578,7 +3578,7 @@ export interface components {
             school?: string;
             grade?: string;
             faculty?: string;
-            academicYear?: number;
+            academicYear?: number | "บัณฑิต";
         };
         ParticipantDetail: components["schemas"]["PersonalInfo"] & {
             id?: string;
@@ -3597,7 +3597,7 @@ export interface components {
         StaffDetail: components["schemas"]["PersonalInfo"] & {
             id?: string;
             faculty?: string;
-            academicYear?: number;
+            academicYear?: number | "บัณฑิต";
             departments?: components["schemas"]["Department"][];
             /** @description admin หรือเจ้าของเท่านั้น */
             staffCode?: string;
@@ -3778,7 +3778,7 @@ export interface components {
         };
         StaffInput: components["schemas"]["PersonalInfo"] & {
             faculty?: string;
-            academicYear?: number;
+            academicYear?: number | "บัณฑิต";
             departments: components["schemas"]["Department"][];
             /**
              * @default staff
