@@ -46,7 +46,17 @@ async function establishSession(): Promise<Me> {
     throw new Error("LINE ไม่ส่ง ID token กลับมา ตรวจสอบ scope openid ของ LIFF");
   }
 
-  await endpoints.login(idToken);
+  try {
+    await endpoints.login(idToken);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    if (liff.isInClient()) {
+      throw new Error("เซสชัน LINE หมดอายุ กรุณาปิดหน้าต่างนี้แล้วเปิดลิงก์ค่ายใหม่จาก LINE");
+    }
+    // Clear only LIFF credentials. Retry starts a fresh login without an automatic redirect loop.
+    liff.logout();
+    throw new Error("เซสชัน LINE หมดอายุ กดลองอีกครั้งเพื่อเข้าสู่ระบบ LINE ใหม่");
+  }
   return endpoints.me();
 }
 

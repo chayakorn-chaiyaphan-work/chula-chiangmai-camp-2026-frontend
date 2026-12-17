@@ -17,6 +17,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
 export function LinkGuard({ children }: { children: ReactNode }) {
   const { profile } = useSession();
   const location = useLocation();
+  if (profile && location.pathname.replace(/\/+$/, "") === "/link") {
+    const role = resolveRole(profile);
+    if (profile.linked || role !== "participant") return <Navigate to={homePath(role)} replace />;
+  }
   if (profile && resolveRole(profile) === "participant" && profile.linked === false && location.pathname !== "/link") {
     return <Navigate to="/link" replace />;
   }
