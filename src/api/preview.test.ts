@@ -27,7 +27,7 @@ it("uses shared camp data while restricting participant visibility and filtering
     news: [{ status: "published", audience: "staff" }],
     board: { visible: true, entries: [{ rank: 1 }] }, settings: { scoreboardVisible: false },
   });
-  expect(await api.get("/schedule")).toEqual([{ name: "Camp", status: "published" }]);
+  expect(await api.get("/schedule")).toEqual([]);
   expect(await api.get("/special-activities")).toEqual([{ title: "Game", status: "open" }]);
   expect(await api.get("/announcements")).toEqual([]);
   expect(await api.get("/scoreboard")).toEqual({ visible: false, entries: [] });
@@ -130,4 +130,14 @@ it("exposes only synthetic read-only evidence to activity staff", async () => {
   } finally {
     network.mockRestore();
   }
+});
+
+it("hides internal plans and schedule links from participant previews", async () => {
+  const image = { id: "1", category: "activity" as const, title: "Plan", staffOnly: false,
+    activityIds: ["internal"], imageUrl: "/image", description: "", location: "", updatedAt: "", sortOrder: 0 };
+  const map = { items: [image, { ...image, id: "2", staffOnly: true }] };
+  startExample("participant", { map });
+  expect(await endpoints.campMap()).toEqual({ items: [{ ...image, activityIds: [] }] });
+  startExample("staff", { map });
+  expect(await endpoints.campMap()).toEqual(map);
 });

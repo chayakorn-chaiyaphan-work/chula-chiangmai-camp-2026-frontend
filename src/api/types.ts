@@ -28,7 +28,21 @@ export type Scoreboard = S["Scoreboard"];
 export type Announcement = S["Announcement"];
 export type AnnouncementInput = S["AnnouncementInput"];
 export type StaffHome = S["StaffHome"];
-export type MainActivity = S["MainActivity"];
+export type MainActivity = S["MainActivity"] & { support?: string; targetEnd?: string };
+export type MapCategory = "activity" | "camp";
+export interface CampImage {
+  id: string;
+  category: MapCategory;
+  title: string;
+  location: string;
+  description: string;
+  staffOnly: boolean;
+  sortOrder: number;
+  activityIds: string[];
+  imageUrl: string;
+  updatedAt: string;
+}
+export type ImportAP = { total: number; skipped: number; applied: boolean; rows: { Name: string; Day: number; Start: string; End: string; OpenEnd: boolean }[] };
 export type MainActivityInput = S["MainActivityInput"];
 export type DirectoryItem = S["DirectoryItem"];
 export type DirectoryList = S["DirectoryList"];

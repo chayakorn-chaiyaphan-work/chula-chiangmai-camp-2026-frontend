@@ -41,15 +41,16 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   const [date, setDate] = useState(start.date);
   const [from, setFrom] = useState(start.time);
   const [to, setTo] = useState(end.time);
+  const [publish, setPublish] = useState(current?.status !== "draft");
   const [location, setLocation] = useState(current?.location ?? "");
   const [depts, setDepts] = useState<Department[]>(current?.responsibleDepartments ?? []);
   const [notes, setNotes] = useState(current?.staffNotes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const valid = name.trim() && date && from && to && to > from && Number(campDay) > 0;
-  const done = async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "schedule"] }); navigate("/admin/activities", { replace: true }); };
+  const valid = name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
+  const done = async () => { await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes("schedule") || q.queryKey.includes("camp-map") }); navigate("/admin/activities", { replace: true }); };
   const save = useMutation({
     mutationFn: () => {
-      const input = { name: name.trim(), campDay: Number(campDay), startsAt: partsToIso(date, from), endsAt: partsToIso(date, to), location: location.trim(), responsibleDepartments: depts, staffNotes: notes.trim(), status: current?.status ?? ("published" as const) };
+      const input = { name: name.trim(), campDay: Number(campDay), startsAt: partsToIso(date, from), endsAt: partsToIso(date, to || from), openEnd: !to, location: location.trim(), responsibleDepartments: depts, staffNotes: notes.trim(), status: publish ? ("published" as const) : ("draft" as const) };
       return current?.id ? endpoints.admin.updateActivity(current.id, input) : endpoints.admin.createActivity(input);
     },
     onSuccess: done,
@@ -60,24 +61,25 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
     <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
       <FieldPair>
-        <TextInput label="วันที่ของค่าย" type="number" min={1} inputMode="numeric" value={campDay} onChange={(e) => setCampDay(e.target.value)} />
+        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={(e) => setCampDay(e.target.value)} />
         <TextInput label="วันที่" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </FieldPair>
       <FieldPair>
         <TextInput label="เริ่ม" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextInput label="จบ" type="time" value={to} onChange={(e) => setTo(e.target.value)} error={from && to && to <= from ? "เวลาจบต้องหลังเวลาเริ่ม" : undefined} />
+        <TextInput label="จบ (เว้นว่างได้)" type="time" value={to} onChange={(e) => setTo(e.target.value)} error={from && to && to <= from ? "เวลาจบต้องหลังเวลาเริ่ม" : undefined} />
       </FieldPair>
       <TextInput label="สถานที่" value={location} onChange={(e) => setLocation(e.target.value)} />
       <Field label="ฝ่ายที่รับผิดชอบ">
         <Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips>
       </Field>
       <TextArea label="รายละเอียดสำหรับพี่ ๆ" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <label><input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} /> เผยแพร่ให้ทีมงานเห็น</label>
       {(save.error || remove.error) && <Alert>{errorMessage(save.error || remove.error)}</Alert>}
       <Button loading={save.isPending} disabled={!valid || readOnly} onClick={() => save.mutate()}>บันทึกกิจกรรม</Button>
-      {current && !readOnly && <Button variant="ghost" className="danger-text" onClick={() => setConfirmDelete(true)}>ลบกิจกรรมนี้</Button>}
-      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="ลบกิจกรรมหลัก?">
-        <p>ลบ “{current?.name}” ออกจากตาราง พี่ ๆ ทุกฝ่ายจะไม่เห็นอีก</p>
-        <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>ลบกิจกรรม</Button>
+      {current && !readOnly && <Button variant="ghost" className="danger-text" onClick={() => setConfirmDelete(true)}>ยกเลิกกิจกรรมนี้</Button>}
+      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="ยกเลิกกิจกรรมหลัก?">
+        <p>นำ “{current?.name}” ออกจากตาราง พี่ ๆ ทุกฝ่ายจะไม่เห็นอีก</p>
+        <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>ยืนยันยกเลิกกิจกรรม</Button>
       </Sheet>
     </Page>
   );

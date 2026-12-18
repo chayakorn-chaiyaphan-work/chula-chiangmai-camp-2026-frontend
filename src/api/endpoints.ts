@@ -1,3 +1,4 @@
+import type { CampImage, ImportAP, MapCategory } from "./types";
 import { api, apiRequest, qs } from "./client";
 import type {
   AdminDashboard, AdminFacultyList, AdminGroup, AdminGroupDetail, AdminUser, Announcement, AnnouncementInput, AuditLog,
@@ -31,8 +32,9 @@ export const endpoints = {
   linkPreview: (code: string) => api.post<LinkPreview>("/link/preview", { code }),
   linkConfirm: (code: string) => api.post<Me>("/link/confirm", { code }),
 
-  campMap: (signal?: Sig) => api.get<{items: {id: string; category: "camp" | "activity"; imageUrl: string}[]}>("/map",signal),
-  uploadMap: (category: "camp" | "activity", form: FormData) => api.post<unknown>(`/admin/map?category=${category}`, form),
+  campMap: (signal?: Sig) => api.get<{items: CampImage[]}>("/map",signal),
+  uploadMap: (category: MapCategory, form: FormData, id?: string) => api.post<unknown>(`/admin/map${qs({ category, id })}`, form),
+  importAP: (form: FormData, apply: boolean) => api.post<ImportAP>(`/admin/activities/import?apply=${apply}`, form),
   removeMap: (id: string) => api.delete<void>(`/admin/map?id=${encodeURIComponent(id)}`),
 
   // participant

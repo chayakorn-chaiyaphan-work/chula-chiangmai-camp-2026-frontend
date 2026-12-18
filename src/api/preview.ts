@@ -15,7 +15,7 @@ type Source = {
   board?: Scoreboard;
   schedule?: MainActivity[];
   special?: SpecialActivity[];
-  map?: unknown;
+  map?: { items: import("./types").CampImage[] };
   news?: Announcement[];
 };
 
@@ -61,10 +61,10 @@ export function startExample(key: Example, data: Source = {}): Me {
   const departments: Department[] = [key === "mentor" ? "GROUP" : key === "activity" ? "ACTIVITY" : "WELFARE"];
   const participant = role === "participant";
   const source: Source = {
-    map: data.map,
+    map: { items: (data.map?.items ?? []).filter(m => !participant || m.staffOnly === false)
+      .map(m => participant ? { ...m, activityIds: [] } : m) },
     board: participant && !data.settings?.scoreboardVisible ? { visible: false, entries: [] } : data.board,
-    schedule: (data.schedule ?? []).filter(a => a.status === "published").map(a =>
-      participant ? { ...a, staffNotes: undefined, responsibleDepartments: undefined } : a),
+    schedule: participant ? [] : (data.schedule ?? []).filter(a => a.status === "published"),
     news: (data.news ?? [])
       .filter(item => visibleNews(item, participant, departments))
       .map(({ id, title, message, pinned, publishedAt }) => ({ id, title, message, pinned, publishedAt })),
@@ -173,7 +173,7 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
     case "/directory": return previewDirectory(params);
     case "/staff/my-group/participants": return previewDirectory(params).items.filter(x => x.type === "participant" && (params.get("attention") !== "true" || x.tags.length));
     case "/map": return source.map ?? { items: [] };
-    case "/schedule": return source.schedule?.filter(a => !params.has("day") || a.campDay === Number(params.get("day")));
+    case "/schedule": return preview.participant ? [] : source.schedule?.filter(a => !params.has("day") || a.campDay === Number(params.get("day")));
     case "/special-activities":
     case "/staff/special-activities": return activities.filter(a => !params.get("status") || a.status === params.get("status"));
     case "/presence": return previewPresence(params);

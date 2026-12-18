@@ -356,3 +356,9 @@ button.pill { min-height: 32px; }
   .app .topbar { padding-block: 28px 18px; }
   .app .app__main { gap: 18px; }
 }
+
+.plan-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; align-items:start; overflow-wrap:anywhere; }
+.plan-grid > .card { display:grid; gap:12px; min-width:0; }
+.plan-choices { display:grid; gap:8px; max-height:28dvh; overflow:auto; flex-shrink:0; }
+.plan-choices label { display:flex; gap:8px; align-items:center; padding:8px; }
+.sheet > * { flex-shrink:0; }
