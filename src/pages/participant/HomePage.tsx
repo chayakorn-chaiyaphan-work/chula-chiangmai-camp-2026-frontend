@@ -1,4 +1,4 @@
-import { PhoneLink } from "../../components/PhoneLink";
+import { MentorList } from "../../components/MentorList";
 import { myGroupQuery, participantSpecialQuery } from "../../api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CircleCheck, Hourglass, Sparkles, Trophy } from "lucide-react";
@@ -45,20 +45,7 @@ export function HomePage() {
               <Link to="/scoreboard">ดูอันดับทั้งหมด ›</Link>
             </div>
           </div>
-          {group.data.mentor && (
-            <Card pad className="hello" as="div">
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Avatar src={group.data.mentor.pictureUrl} name={group.data.mentor.nickname || group.data.mentor.name} />
-                <div style={{ flex: 1 }}>
-                  <strong>{group.data.mentor.nickname || group.data.mentor.name}</strong>
-                  <p className="muted" style={{ fontSize: 12 }}>พี่กลุ่มของน้อง</p>
-                </div>
-                {group.data.mentor.phone && (
-                  <PhoneLink phone={group.data.mentor.phone} variant="pill" />
-                )}
-              </div>
-            </Card>
-          )}
+          <MentorList group={group.data} />
         </>
       )}
 

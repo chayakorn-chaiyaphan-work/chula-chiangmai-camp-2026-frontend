@@ -1,12 +1,12 @@
 import { Phone } from "lucide-react";
 import { inPreview } from "../api/preview";
 
-type Props = { phone: string } & (
+type Props = { phone: string; ariaLabel?: string } & (
   | { variant: "emergency"; label: string }
   | { variant: "pill" | "number"; label?: never }
 );
 
-export function PhoneLink({ phone, variant, label: emergencyLabel }: Props) {
+export function PhoneLink({ phone, variant, label: emergencyLabel, ariaLabel }: Props) {
   const demo = inPreview();
   const number = phone.replace(/[^\d+]/g, "");
   const emergency = variant === "emergency";
@@ -19,5 +19,5 @@ export function PhoneLink({ phone, variant, label: emergencyLabel }: Props) {
   const props = { className, style: { display: "inline-flex", alignItems: "center", gap: 4 } };
   return demo || !/^\+?\d+$/.test(number)
     ? <span {...props} aria-disabled="true">{content}</span>
-    : <a {...props} href={`tel:${number}`}>{content}</a>;
+    : <a {...props} aria-label={ariaLabel} href={`tel:${number}`}>{content}</a>;
 }

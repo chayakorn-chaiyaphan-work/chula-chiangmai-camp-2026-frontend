@@ -3496,20 +3496,22 @@ export interface components {
             /** @description ไม่มี field นี้เลยตอน pending */
             results?: components["schemas"]["FacultyTriple"] | null;
         };
+        GroupMentor: {
+            userId?: string | null;
+            name?: string;
+            nickname?: string;
+            faculty?: string;
+            academicYear?: number | "บัณฑิต";
+            phone?: string | null;
+            pictureUrl?: string;
+        };
         MyGroup: {
             group?: components["schemas"]["GroupRef"];
             totalScore?: number;
             /** @description null ถ้าซ่อนอันดับ */
             rank?: number | null;
-            mentor?: {
-                userId?: string;
-                name?: string;
-                nickname?: string;
-                faculty?: string;
-                academicYear?: number | "บัณฑิต";
-                phone?: string;
-                pictureUrl?: string;
-            };
+            mentor?: components["schemas"]["GroupMentor"];
+            mentors?: components["schemas"]["GroupMentor"][];
             members?: components["schemas"]["FriendProfile"][];
         };
         FriendProfile: {

@@ -689,13 +689,15 @@ components:
         revealAt: { type: [string, "null"], format: date-time, description: มีเมื่อ pending และ admin ตั้งเวลาไว้ }
         revealedAt: { type: [string, "null"], format: date-time }
         results: { oneOf: [{ $ref: "#/components/schemas/FacultyTriple" }, { type: "null" }], description: ไม่มี field นี้เลยตอน pending }
+    GroupMentor: { type: object, properties: { userId: { type: [string, "null"] }, name: { type: string }, nickname: { type: string }, faculty: { type: string }, academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }, phone: { type: [string, "null"] }, pictureUrl: { type: string } } }
     MyGroup:
       type: object
       properties:
         group: { $ref: "#/components/schemas/GroupRef" }
         totalScore: { type: integer }
         rank: { type: [integer, "null"], description: null ถ้าซ่อนอันดับ }
-        mentor: { type: object, properties: { userId: { type: string }, name: { type: string }, nickname: { type: string }, faculty: { type: string }, academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }, phone: { type: string }, pictureUrl: { type: string } } }
+        mentor: { $ref: "#/components/schemas/GroupMentor" }
+        mentors: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/GroupMentor" } }
         members: { type: array, items: { $ref: "#/components/schemas/FriendProfile" } }
     FriendProfile:
       type: object

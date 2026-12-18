@@ -1,4 +1,5 @@
-import { PhoneLink } from "../../components/PhoneLink";
+import { groupMentors } from "../../lib/groupMentors";
+import { MentorList } from "../../components/MentorList";
 import { myGroupQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
@@ -20,21 +21,9 @@ export function GroupPage() {
             <Card pad tone="dark">
               <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{g.group?.code}</span>
               <strong style={{ font: "600 24px var(--font-heading)" }}>{g.group?.name}</strong>
-              <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>น้อง {g.members?.length ?? 0} คน · พี่กลุ่ม 1 คน</span>
+              <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>น้อง {g.members?.length ?? 0} คน · พี่กลุ่ม {groupMentors(g).length} คน</span>
             </Card>
-            {g.mentor && (
-              <>
-                <SectionTitle title="พี่กลุ่ม" />
-                <List>
-                  <Row
-                    lead={<Avatar src={g.mentor.pictureUrl} name={g.mentor.nickname || g.mentor.name} />}
-                    title={g.mentor.nickname || g.mentor.name}
-                    sub={[g.mentor.academicYear && (g.mentor.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${g.mentor.academicYear}`), g.mentor.faculty, g.mentor.phone].filter(Boolean).join(" · ")}
-                    trail={g.mentor.phone ? <PhoneLink phone={g.mentor.phone} variant="pill" /> : undefined}
-                  />
-                </List>
-              </>
-            )}
+            <MentorList group={g} />
             <SectionTitle title="เพื่อนในกลุ่ม" action={<span className="muted" style={{ fontSize: 13 }}>{g.members?.length ?? 0} คน</span>} />
             <List>
               {(g.members ?? []).map((m) => (

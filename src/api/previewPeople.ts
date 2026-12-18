@@ -24,7 +24,12 @@ export const mentor = {
 export const members = [child, peer];
 export const friends = members.map(({ userId, firstName, nickname, school, grade }) =>
   ({ userId, firstName, nickname, school, grade }));
-export const myGroup = { group, members: friends, mentor, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
+const mentors = [
+  mentor,
+  { nickname: "พิม", phone: "0000000001" },
+  { nickname: "เมฆ", phone: "0000000002" },
+];
+export const myGroup = { group, members: friends, mentor, mentors, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
 
 const roster = [...members, mentor];
 type Person = typeof roster[number];

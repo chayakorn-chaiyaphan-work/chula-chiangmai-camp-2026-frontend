@@ -6,7 +6,8 @@ import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHand
 import { createContext, Suspense, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { endpoints } from "../api/endpoints";
+import { myGroupQuery } from "../api/queries";
+import { MentorList } from "../components/MentorList";
 import { errorMessage } from "../api/errors";
 import { resolveRole, type AppRole } from "../auth/role";
 import { useMe, useSession } from "../auth/SessionProvider";
@@ -228,8 +229,7 @@ export function Page({ title, subtitle, back, action, children }: { title: strin
 }
 
 function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const group = useQuery({ queryKey: ["group", "me"], queryFn: ({ signal }) => endpoints.myGroup(signal), enabled: open });
-  const mentor = group.data?.mentor;
+  const group = useQuery({ ...myGroupQuery, enabled: open });
   return (
     <Sheet open={open} onClose={onClose} title="ฉุกเฉิน">
       {inPreview() && <Note>โหมดจำลองปิดการโทรออกทุกเบอร์</Note>}
@@ -237,16 +237,7 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
       <PhoneLink phone="191" variant="emergency" label="โทร 191 · เหตุด่วนเหตุร้าย" />
       {group.isPending && <p className="muted">กำลังโหลดเบอร์พี่กลุ่ม…</p>}
       {group.error && <Note tone="danger">{errorMessage(group.error)}</Note>}
-      {mentor && (
-        <div className="card card--pad" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Avatar src={mentor.pictureUrl} name={mentor.nickname || mentor.name} size="large" />
-          <div style={{ flex: 1 }}>
-            <strong>{mentor.nickname || mentor.name}</strong>
-            <p className="muted" style={{ fontSize: 13 }}>พี่กลุ่มของน้อง · {mentor.phone}</p>
-          </div>
-        </div>
-      )}
-      {mentor?.phone && <PhoneLink phone={mentor.phone} variant="emergency" label="โทรหาพี่กลุ่ม" />}
+      {group.data && <MentorList group={group.data} />}
       <Button variant="secondary" onClick={onClose}>ปิด</Button>
     </Sheet>
   );
