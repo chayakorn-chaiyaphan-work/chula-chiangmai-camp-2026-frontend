@@ -1,9 +1,10 @@
+import { mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery } from "../../api/queries";
 import { DepartmentFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, KeyRound, Plus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { AdminUser, Department, PersonalInfoInput, SubjectType } from "../../api/types";
@@ -107,7 +108,7 @@ function AccountForm({ user }: { user: AdminUser }) {
       <div className="card card--pad"><ProfileHeader><Avatar name={user.name} size="large" /><div><h2>{user.name}</h2><p className="muted" style={{ fontSize: 13 }}>{(user.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(" + ")}</p></div></ProfileHeader></div>
       <Field label="บทบาท"><Segmented label="บทบาท" value={role} onChange={setRole} options={[{ value: "staff", label: "Staff" }, { value: "admin", label: "Admin" }]} /></Field>
       <Field label="ฝ่าย (เลือกได้หลายฝ่าย)"><Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips></Field>
-      {depts.includes("GROUP") && <SelectInput label="กลุ่มที่ดูแล (ฝ่ายกลุ่ม)" value={groupId} onChange={(e) => setGroupId(e.target.value)} options={[{ value: "", label: "ยังไม่กำหนด" }, ...(groups.data ?? []).map((g) => ({ value: g.group?.id ?? "", label: `${g.group?.name}${g.mentor && g.mentor.userId !== user.id ? ` (มีพี่${g.mentor.name}แล้ว)` : ""}` }))]} />}
+      {depts.includes("GROUP") && <SelectInput label="กลุ่มที่ดูแล (ฝ่ายกลุ่ม)" value={groupId} onChange={(e) => setGroupId(e.target.value)} options={[{ value: "", label: "ยังไม่กำหนด" }, ...(groups.data ?? []).map((g) => ({ value: g.group?.id ?? "", label: `${g.group?.name} (${mentorNames(g)})` }))]} />}
       <List>
         <Row title="บัญชี LINE" sub={user.lineLinked ? `ผูกแล้ว · ${user.lineDisplayName ?? ""}` : "ยังไม่ผูก"} trail={user.lineLinked && !readOnly ? <Pill danger onClick={() => setUnlinkOpen(true)}>ปลดผูก</Pill> : undefined} />
         <Row title="ระงับบัญชี" sub="เข้าแอปไม่ได้จนกว่าจะเปิดอีกครั้ง" trail={<Toggle label="ระงับบัญชี" checked={suspended} onChange={setSuspended} disabled={readOnly} />} />
@@ -128,13 +129,18 @@ type Kind = "participant" | "staff";
 
 /** 4.23 (participant) and staff edit — admin only. */
 export function PersonEditPage({ kind }: { kind: Kind }) {
+  const [params] = useSearchParams();
+  const from = params.get("from");
+  const group = params.get("group");
+  const back = group && (from === "people" || from === "groups")
+    ? `/admin/${from}/${encodeURIComponent(group)}` : "/admin/directory";
   const { id = "" } = useParams();
   const query = useQuery<PersonalInfoInput & Record<string, unknown>>({
     queryKey: ["admin", kind, id],
     queryFn: async ({ signal }) => (kind === "participant" ? await endpoints.admin.participant(id, signal) : await endpoints.admin.staff(id, signal)) as PersonalInfoInput & Record<string, unknown>,
   });
   return (
-    <Page title={kind === "participant" ? "แก้ไขข้อมูลน้อง" : "แก้ไขข้อมูล staff"} back="/admin/directory">
+    <Page title={kind === "participant" ? "แก้ไขข้อมูลน้อง" : "แก้ไขข้อมูล staff"} back={back}>
       {query.isPending ? <Skeletons /> : query.error || !query.data ? <Alert>{errorMessage(query.error)}</Alert> : <PersonForm key={id} kind={kind} id={id} data={query.data} />}
     </Page>
   );
@@ -154,7 +160,9 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
   const set = (k: keyof PersonalInfoInput) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const save = useMutation({
     mutationFn: () => (kind === "participant" ? endpoints.admin.updateParticipant(id, form) : endpoints.admin.updateStaff(id, form)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", kind, id] }),
+    onSuccess: () => Promise.all([
+      ["admin", kind, id], ["admin", "group"], ["admin", "groups"], ["admin", "users"], ["directory"],
+    ].map(queryKey => queryClient.invalidateQueries({ queryKey }))),
   });
   const regen = useMutation({ mutationFn: () => endpoints.admin.regenerateCode(id), onSuccess: (r) => { setCode(r.camperCode); setConfirm(""); } });
   const unlink = useMutation({ mutationFn: () => endpoints.admin.unlinkLine(id), onSuccess: () => setConfirm("") });

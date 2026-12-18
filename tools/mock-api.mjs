@@ -381,7 +381,11 @@ on("DELETE", "/admin/special-activities/:id", ({ v, params }) => { needAdmin(v);
 on("POST", "/admin/special-activities/:id/extend", ({ v, params, body }) => { needAdmin(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); a.closesAt = iso(Date.parse(a.closesAt) + body.minutes * MIN); return specialView(a); });
 on("GET", "/admin/announcements", ({ v, url }) => { needAdmin(v); return announcements.filter((a) => (!q(url, "status") || a.status === q(url, "status")) && (!q(url, "pinned") || a.pinned)).map((a) => ({ ...a, createdByName: staffName(a.by) })); });
 on("POST", "/admin/announcements", ({ v, body }) => { needAdmin(v); const a = { id: nextId("n"), ...body, deliveryStatus: body.sendLine ? "sent" : "none", recipientCount: body.sendLine ? 28 : 0, by: "s10", publishedAt: body.status === "draft" ? null : iso(Date.now()) }; announcements.unshift(a); return { ...a, createdByName: staffName(a.by) }; }, 201);
-const adminGroup = (g) => ({ group: g, mentor: g.mentorId ? { userId: g.mentorId, name: staffName(g.mentorId) } : null, participantCount: participants.filter((p) => p.groupId === g.id).length, inCampCount: participants.filter((p) => p.groupId === g.id && latest("participant", p.id).status === "in_camp").length, totalScore: totalOf(g.id), rank: rankOf(g.id) });
+const adminGroup = (g) => {
+  const mentors = staff.filter(s => s.groupId === g.id && s.departments.includes("GROUP") && !s.suspended)
+    .map(s => ({ id: s.id, type: "staff", nickname: s.nickname, name: staffName(s.id), departments: s.departments, groupName: g.name }));
+  return { group: g, mentors, mentor: mentors[0] ?? null, participantCount: participants.filter((p) => p.groupId === g.id).length, inCampCount: participants.filter((p) => p.groupId === g.id && latest("participant", p.id).status === "in_camp").length, totalScore: totalOf(g.id), rank: rankOf(g.id) };
+};
 on("GET", "/admin/groups", ({ v }) => { needAdmin(v); return groups.map(adminGroup); });
 on("POST", "/admin/groups", ({ v, body }) => { needAdmin(v); groups.push({ id: nextId("g"), code: body.code, name: body.name, color: body.color ?? "#505A38", mentorId: null }); }, 201);
 on("GET", "/admin/groups/:id", ({ v, params }) => { needAdmin(v); const g = groupRef(params.id) ?? fail(404, "NOT_FOUND"); return { ...adminGroup(g), members: participants.filter((p) => p.groupId === g.id).map((p) => ({ id: p.id, type: "participant", name: `${p.firstName} ${p.lastName}`, nickname: p.nickname, groupName: g.name, tags: tagsOf(p) })) }; });

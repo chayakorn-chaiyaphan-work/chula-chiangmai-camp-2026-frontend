@@ -1,3 +1,4 @@
+import { mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery, adminDashboardQuery, scoreboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, CalendarDays, CircleCheck, ClipboardCheck, Trophy, UsersRound } from "lucide-react";
@@ -99,7 +100,7 @@ export function AdminGroupsPage() {
                 key={g.group?.id}
                 lead={<span className="rank">#{g.rank}</span>}
                 title={g.group?.name}
-                sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · อยู่ในค่าย ${g.inCampCount ?? 0}/${g.participantCount ?? 0} คน`}
+                sub={`${mentorNames(g)} · อยู่ในค่าย ${g.inCampCount ?? 0}/${g.participantCount ?? 0} คน`}
                 trail={<strong className="accent-text">{g.totalScore} คะแนน</strong>}
                 to={`/admin/groups/${g.group?.id}`}
               />

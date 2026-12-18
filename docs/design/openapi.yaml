@@ -965,7 +965,8 @@ components:
       type: object
       properties:
         group: { $ref: "#/components/schemas/GroupRef" }
-        mentor: { type: [object, "null"], properties: { userId: { type: string }, name: { type: string } } }
+        mentor: { oneOf: [{ $ref: "#/components/schemas/DirectoryItem" }, { type: "null" }] }
+        mentors: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/DirectoryItem" } }
         participantCount: { type: integer }
         inCampCount: { type: integer }
         totalScore: { type: integer }

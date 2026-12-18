@@ -3883,10 +3883,8 @@ export interface components {
         };
         AdminGroup: {
             group?: components["schemas"]["GroupRef"];
-            mentor?: {
-                userId?: string;
-                name?: string;
-            } | null;
+            mentor?: components["schemas"]["DirectoryItem"] | null;
+            mentors?: components["schemas"]["DirectoryItem"][];
             participantCount?: number;
             inCampCount?: number;
             totalScore?: number;

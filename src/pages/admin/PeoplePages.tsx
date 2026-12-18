@@ -1,12 +1,13 @@
+import { groupMentors, mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, FileSpreadsheet, Trophy, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { DirectoryItem, ImportPreview, ImportType } from "../../api/types";
-import { Alert, Async, Avatar, Button, Card, IconTile, List, Pill, Row, SectionTitle, Segmented, Sheet, Stat, StatsGrid, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Button, Card, IconTile, List, Pill, Row, SectionTitle, Segmented, Sheet, Stat, StatsGrid, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { PersonRow } from "../shared/people";
 
@@ -28,7 +29,7 @@ export function PeoplePage() {
       <Async query={groups}>
         {(list) => (
           <List>
-            {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/people/${g.group?.id}`} />)}
+            {list.map((g) => <Row key={g.group?.id} title={g.group?.name} sub={`${mentorNames(g)} · น้อง ${g.participantCount ?? 0} คน`} to={`/admin/people/${g.group?.id}`} />)}
           </List>
         )}
       </Async>
@@ -55,10 +56,13 @@ function AddGroupSheet({ open, onClose }: { open: boolean; onClose: () => void }
 
 /** 4.18 */
 export function GroupDetailPage() {
+  const { pathname } = useLocation();
+  const from = pathname.startsWith("/admin/groups/") ? "groups" : "people";
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const query = useQuery({ queryKey: ["admin", "group", id], queryFn: ({ signal }) => endpoints.admin.group(id, signal) });
+  const mentors = query.data ? groupMentors(query.data) : [];
   const groups = useQuery(adminGroupsQuery);
   const staff = useQuery({ queryKey: ["admin", "users", "group-staff"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff", department: "GROUP" }, signal) });
   const [moving, setMoving] = useState<DirectoryItem | null>(null);
@@ -83,15 +87,21 @@ export function GroupDetailPage() {
               </div>
               <span className="muted" style={{ fontSize: 12 }}>น้อง {g.participantCount} คน · อยู่ในค่าย {g.inCampCount} · รหัสกลุ่ม {g.group?.code}</span>
             </Card>
-            <SectionTitle title="พี่กลุ่ม" />
-            <List>
-              <Row lead={<Avatar name={g.mentor?.name} />} title={g.mentor?.name ?? "ยังไม่มีพี่กลุ่ม"} trail={!readOnly ? <Pill onClick={() => setMentorOpen(true)}>{g.mentor ? "เปลี่ยน" : "กำหนด"}</Pill> : undefined} />
-            </List>
+            <SectionTitle title={`พี่กลุ่ม (${mentors.length})`} action={
+              !readOnly && mentors.length < 3 && <Pill onClick={() => setMentorOpen(true)}>เพิ่มพี่กลุ่ม</Pill>
+            } />
+            {mentors.length ? (
+              <List>
+                {mentors.map(m => (
+                  <PersonRow key={m.id} item={m} to={m.id && !readOnly ? `/admin/staff/${m.id}/edit?from=${from}&group=${id}` : undefined} />
+                ))}
+              </List>
+            ) : <p className="muted">ยังไม่มีพี่กลุ่ม</p>}
             <SectionTitle title={`น้องในกลุ่ม (${g.members?.length ?? 0})`} />
             <List>
               {(g.members ?? []).map((m) => (
                 <div key={m.id} style={{ display: "flex", alignItems: "center" }}>
-                  <div style={{ flex: 1 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit`} /></div>
+                  <div style={{ flex: 1 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit?from=${from}&group=${id}`} /></div>
                   {!readOnly && <Pill onClick={() => setMoving(m)} style={{ marginRight: 12 }}>ย้ายกลุ่ม</Pill>}
                 </div>
               ))}
@@ -102,7 +112,7 @@ export function GroupDetailPage() {
       <Sheet open={mentorOpen} onClose={() => setMentorOpen(false)} title="เลือกพี่กลุ่ม">
         {setMentor.error && <Alert>{errorMessage(setMentor.error)}</Alert>}
         <List>
-          {(staff.data ?? []).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && setMentor.mutate(u.id)} />)}
+          {(staff.data ?? []).filter(u => u.group?.id !== id).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && setMentor.mutate(u.id)} />)}
         </List>
       </Sheet>
       <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={`ย้ายน้อง${moving?.nickname ?? ""}ไปกลุ่ม`}>
