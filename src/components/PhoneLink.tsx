@@ -1,13 +1,16 @@
 import { Phone } from "lucide-react";
 import { inPreview } from "../api/preview";
 
-type Props = { phone: string; variant: "emergency" | "pill" | "number" };
+type Props = { phone: string } & (
+  | { variant: "emergency"; label: string }
+  | { variant: "pill" | "number"; label?: never }
+);
 
-export function PhoneLink({ phone, variant }: Props) {
+export function PhoneLink({ phone, variant, label: emergencyLabel }: Props) {
   const demo = inPreview();
   const number = phone.replace(/[^\d+]/g, "");
   const emergency = variant === "emergency";
-  const label = emergency ? "โทรหาพี่กลุ่ม" : variant === "pill" ? "โทร" : phone;
+  const label = emergency ? emergencyLabel : variant === "pill" ? "โทร" : phone;
   const className = emergency ? "button button--danger" : variant === "pill" ? "pill" : "accent-text";
   const content = <>
     <Phone size={emergency ? 18 : variant === "pill" ? 16 : 14} aria-hidden="true" />

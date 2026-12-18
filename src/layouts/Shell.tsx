@@ -232,7 +232,9 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
   const mentor = group.data?.mentor;
   return (
     <Sheet open={open} onClose={onClose} title="ฉุกเฉิน">
-      <Note tone="danger">ถ้าอันตรายถึงชีวิต โทร 1669 (เจ็บป่วยฉุกเฉิน) หรือ 191 (เหตุด่วน) ทันที</Note>
+      {inPreview() && <Note>โหมดจำลองปิดการโทรออกทุกเบอร์</Note>}
+      <PhoneLink phone="1669" variant="emergency" label="โทร 1669 · เจ็บป่วยฉุกเฉิน" />
+      <PhoneLink phone="191" variant="emergency" label="โทร 191 · เหตุด่วนเหตุร้าย" />
       {group.isPending && <p className="muted">กำลังโหลดเบอร์พี่กลุ่ม…</p>}
       {group.error && <Note tone="danger">{errorMessage(group.error)}</Note>}
       {mentor && (
@@ -244,7 +246,7 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
         </div>
       )}
-      {mentor?.phone && <PhoneLink phone={mentor.phone} variant="emergency" />}
+      {mentor?.phone && <PhoneLink phone={mentor.phone} variant="emergency" label="โทรหาพี่กลุ่ม" />}
       <Button variant="secondary" onClick={onClose}>ปิด</Button>
     </Sheet>
   );
