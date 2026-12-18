@@ -20,7 +20,21 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 const loadLiff = async () => (await import("@line/liff")).default;
 
+async function initLiff() {
+  const liffId = import.meta.env.VITE_LIFF_ID?.trim();
+  if (!liffId) {
+    throw new Error("ยังไม่ได้ตั้งค่า VITE_LIFF_ID สำหรับสภาพแวดล้อมนี้");
+  }
+  const liff = await loadLiff();
+  await liff.init({ liffId, withLoginOnExternalBrowser: true });
+  return liff;
+}
+
 async function establishSession(): Promise<Me> {
+  // LINE resolves menu destinations from liff.state even when /me already succeeds.
+  const params = new URLSearchParams(window.location.search);
+  const redirect = params.has("liff.state") || params.has("liffClientId");
+  const initialized = redirect ? await initLiff() : undefined;
   try {
     return await endpoints.me();
   } catch (error) {
@@ -29,13 +43,7 @@ async function establishSession(): Promise<Me> {
     }
   }
 
-  const liffId = import.meta.env.VITE_LIFF_ID?.trim();
-  if (!liffId) {
-    throw new Error("ยังไม่ได้ตั้งค่า VITE_LIFF_ID สำหรับสภาพแวดล้อมนี้");
-  }
-
-  const liff = await loadLiff();
-  await liff.init({ liffId, withLoginOnExternalBrowser: true });
+  const liff = initialized ?? await initLiff();
   if (!liff.isLoggedIn()) {
     liff.login({ redirectUri: window.location.href });
     return new Promise<Me>(() => undefined);
