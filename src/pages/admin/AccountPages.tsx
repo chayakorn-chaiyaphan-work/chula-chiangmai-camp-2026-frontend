@@ -156,7 +156,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
     faculty: data.faculty as string | undefined, academicYear: data.academicYear,
   });
   const [code, setCode] = useState((data.camperCode as string | undefined) ?? (data.staffCode as string | undefined));
-  const [confirm, setConfirm] = useState<"" | "code" | "unlink">("");
+  const [confirm, setConfirm] = useState<"" | "code" | { userId: string }>("");
   const set = (k: keyof PersonalInfoInput) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const save = useMutation({
     mutationFn: () => (kind === "participant" ? endpoints.admin.updateParticipant(id, form) : endpoints.admin.updateStaff(id, form)),
@@ -165,7 +165,17 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
     ].map(queryKey => queryClient.invalidateQueries({ queryKey }))),
   });
   const regen = useMutation({ mutationFn: () => endpoints.admin.regenerateCode(id), onSuccess: (r) => { setCode(r.camperCode); setConfirm(""); } });
-  const unlink = useMutation({ mutationFn: () => endpoints.admin.unlinkLine(id), onSuccess: () => setConfirm("") });
+  const linkedUserId = typeof data.linkedUserId === "string" ? data.linkedUserId : undefined;
+  const unlink = useMutation({
+    mutationFn: endpoints.admin.unlinkLine,
+    onSuccess: async () => {
+      setConfirm("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", kind, id] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+      ]);
+    },
+  });
   const group = data.group as { name?: string } | undefined;
 
   return (
@@ -174,7 +184,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
       {kind === "participant" && (
         <List>
           <Row lead={<KeyRound size={18} className="accent-text" />} title={`รหัสประจำตัว ${code ?? "-"}`} sub="ใช้ยืนยันตัวตนและเช็คชื่อ" trail={!readOnly ? <Pill onClick={() => setConfirm("code")}>ออกรหัสใหม่</Pill> : undefined} />
-          <Row title="บัญชี LINE" sub={data.lineLinkedAt ? `ผูกแล้ว · ${formatWhen(data.lineLinkedAt as string)}` : "ยังไม่ผูก"} trail={data.lineLinkedAt && !readOnly ? <Pill danger onClick={() => setConfirm("unlink")}>ปลดผูก</Pill> : undefined} />
+          <Row title="บัญชี LINE" sub={data.lineLinkedAt ? `ผูกแล้ว · ${formatWhen(data.lineLinkedAt as string)}` : "ยังไม่ผูก"} trail={data.lineLinkedAt && linkedUserId && !readOnly ? <Pill danger onClick={() => { unlink.reset(); setConfirm({ userId: linkedUserId }); }}>ปลดผูก</Pill> : undefined} />
         </List>
       )}
       <FieldPair><TextInput label="ชื่อ" value={form.firstName ?? ""} onChange={set("firstName")} /><TextInput label="นามสกุล" value={form.lastName ?? ""} onChange={set("lastName")} /></FieldPair>
@@ -199,10 +209,10 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
         {regen.error && <Alert>{errorMessage(regen.error)}</Alert>}
         <Button loading={regen.isPending} onClick={() => regen.mutate()}>ออกรหัสใหม่</Button>
       </Sheet>
-      <Sheet open={confirm === "unlink"} onClose={() => setConfirm("")} title="ปลดผูกบัญชี LINE?">
+      <Sheet open={typeof confirm === "object" && confirm.userId === linkedUserId && !readOnly} onClose={() => setConfirm("")} title="ปลดผูกบัญชี LINE?">
         <p>น้องต้องกรอกรหัสยืนยันตัวตนใหม่ครั้งถัดไป</p>
         {unlink.error && <Alert>{errorMessage(unlink.error)}</Alert>}
-        <Button variant="danger" loading={unlink.isPending} onClick={() => unlink.mutate()}>ปลดผูก</Button>
+        <Button variant="danger" loading={unlink.isPending} onClick={() => typeof confirm === "object" && unlink.mutate(confirm.userId)}>ปลดผูก</Button>
       </Sheet>
     </>
   );

@@ -857,6 +857,7 @@ components:
             grade: { type: string }
             group: { $ref: "#/components/schemas/GroupRef" }
             camperCode: { type: string, description: admin เท่านั้น }
+            linkedUserId: { type: [string, "null"], format: uuid, description: ID บัญชีที่ผูกอยู่ (admin เท่านั้น) }
             lineLinkedAt: { type: [string, "null"], format: date-time, description: admin เท่านั้น }
             presence: { $ref: "#/components/schemas/PresenceItem" }
     StaffDetail:

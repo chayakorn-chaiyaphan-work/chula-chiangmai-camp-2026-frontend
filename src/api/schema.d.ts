@@ -3730,6 +3730,11 @@ export interface components {
             /** @description admin เท่านั้น */
             camperCode?: string;
             /**
+             * Format: uuid
+             * @description ID บัญชีที่ผูกอยู่ (admin เท่านั้น)
+             */
+            linkedUserId?: string | null;
+            /**
              * Format: date-time
              * @description admin เท่านั้น
              */
