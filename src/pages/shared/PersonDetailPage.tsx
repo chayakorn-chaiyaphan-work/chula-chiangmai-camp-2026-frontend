@@ -45,7 +45,7 @@ export function ParticipantDetailPage() {
         {(p) => (
           <>
             <ProfileHeader>
-              <Avatar name={p.nickname || p.firstName} size="large" tone="pink" />
+              <Avatar src={p.pictureUrl} name={p.nickname || p.firstName} size="large" tone="pink" />
               <div>
                 <h2>น้อง{p.nickname}</h2>
                 <p className="muted" style={{ fontSize: 13 }}>{p.firstName} {p.lastName} · {p.school} {p.grade} · {p.group?.name}</p>
@@ -72,7 +72,7 @@ export function StaffDetailPage() {
         {(s) => (
           <>
             <ProfileHeader>
-              <Avatar name={s.nickname || s.firstName} size="large" />
+              <Avatar src={s.pictureUrl} name={s.nickname || s.firstName} size="large" />
               <div>
                 <h2>พี่{s.nickname}</h2>
                 <p className="muted" style={{ fontSize: 13 }}>{s.firstName} {s.lastName} · {(s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")}</p>

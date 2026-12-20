@@ -1,3 +1,4 @@
+import { AnnouncementList } from "../../components/AnnouncementList";
 import { mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery, adminDashboardQuery, scoreboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ export function AdminHomePage() {
           );
         }}
       </Async>
+      <AnnouncementList />
     </Page>
   );
 }

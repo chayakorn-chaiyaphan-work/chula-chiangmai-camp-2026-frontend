@@ -31,7 +31,7 @@ export const mentors = [
     staffCode: "P00" + (i + 1), phone: "000000000" + (i + 1), dietType: "none" as const, tags: [] as string[],
   })),
 ];
-export const myGroup = { group, participantCount: members.length, members: friends.filter(f => f.userId !== child.userId), mentor, mentors, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
+export const myGroup = { emergencyPhones: ["0000000004", "0000000005"], group, participantCount: members.length, members: friends.filter(f => f.userId !== child.userId), mentor, mentors, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
 
 const roster = [...members, ...mentors];
 type Person = typeof roster[number];

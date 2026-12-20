@@ -141,7 +141,7 @@ export const endpoints = {
 
     report: (type: string, signal?: Sig) => api.get<Record<string, unknown>[]>(`/admin/reports/${encodeURIComponent(type)}?format=json`, signal),
     reportUrl: (type: string, format: "json" | "xlsx") => `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "")}/admin/reports/${type}${qs({ format })}`,
-    audit: (params: { kind?: "view" | "change" | "export" | "auth"; category?: string; q?: string }, signal?: Sig) => api.get<AuditLog[]>(`/admin/audit${qs(params)}`, signal),
+    audit: (params: { cursor?: string; kind?: "view" | "change" | "export" | "auth"; category?: string; q?: string }, signal?: Sig) => api.get<AuditLog[]>(`/admin/audit${qs(params)}`, signal),
     settings: (signal?: Sig) => api.get<CampSettings>("/admin/settings", signal),
     updateSettings: (input: Partial<CampSettings>) => api.patch<void>("/admin/settings", input),
     closeCamp: (confirm: string) => api.post<void>("/admin/camp/close", { confirm }),

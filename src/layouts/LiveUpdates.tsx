@@ -19,12 +19,14 @@ export function LiveUpdates() {
     events.onmessage = event => {
       if (event?.data === "settings") {
         void refreshProfile().catch(() => undefined);
-        void client.invalidateQueries({queryKey: ["special"]});
       }
       void client.invalidateQueries({
         predicate: ({ queryKey }) =>
           queryKey.some((key) =>
             [
+              "schedule",
+              "special",
+              "announcements",
               "faculty",
               "scoreboard",
               "group",

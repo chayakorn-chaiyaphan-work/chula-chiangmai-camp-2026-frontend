@@ -36,7 +36,7 @@ export function LinkPage() {
     if (isCompleteCode(code)) check.mutate(code);
   };
 
-  const notFound = errorCode(check.error) === "CODE_NOT_FOUND";
+  const notFound = (code.length >= 4 && !isCompleteCode(code)) || errorCode(check.error) === "CODE_NOT_FOUND";
 
   if (profile?.pendingStaffCode && !editing) {
     return (

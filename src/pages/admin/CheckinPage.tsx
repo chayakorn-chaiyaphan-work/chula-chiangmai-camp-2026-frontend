@@ -157,6 +157,7 @@ export function CheckinPage() {
           <button type="button" className="icon-tile" style={{ width: 52, height: 52, border: 0 }} disabled={!round.data?.id || readOnly} onClick={scan} aria-label="สแกน QR"><Camera size={22} /></button>
         </div>
         <span className="muted" style={{ fontSize: 12 }}>พิมพ์รหัส{type === "staff" ? " staff" : "น้อง"} หรือกดปุ่มกล้องเพื่อสแกน QR จากหน้า “ฉัน” ของ{type === "staff" ? "พี่" : "น้อง"}</span>
+        {code.length >= 4 && !isCompleteCode(code, prefix) && <Alert>ไม่พบรหัสนี้ กรุณากรอกรหัส {prefix} ตามด้วยเลข 001–999</Alert>}
         {canLookup && lookup.isFetching && <span>กำลังตรวจสอบรหัส…</span>}
         {canLookup && lookup.error && <Alert>{errorMessage(lookup.error)}</Alert>}
         {person && <Card pad><strong>{person.nickname} · {person.name}</strong><div>{person.groupName ?? person.department}</div></Card>}

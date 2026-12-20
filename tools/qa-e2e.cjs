@@ -20,7 +20,7 @@ const base = "http://127.0.0.1:5192";
       logLevel: "error",
     });
     assert(
-      [undefined, "roles", "admin", "smoke", "extended", "rounds"].includes(
+      [undefined, "roles", "admin", "smoke", "extended", "rounds", "reset"].includes(
         process.env.QA_SUITE,
       ),
     );
@@ -473,12 +473,34 @@ const base = "http://127.0.0.1:5192";
         await view("/admin/accounts", "ยังไม่ผูก LINE", "ระงับ", "Admin");
         await view("/admin/accounts/s2", "ปลดผูก", "ระงับ", "Admin");
         await view("/admin/directory", "รายชื่อ");
+        for (const kind of ["staff", "participant"]) {
+          const path = "/directory/" + (kind === "staff" ? "staff" : "participants") + "/photo";
+          const pictureUrl = "/test-avatar.svg";
+          await page.route("**/test-avatar.svg", r => r.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9"/></svg>',
+          }));
+          await page.route("**/api" + path, r => r.fulfill({
+            json: { data: { id: "photo", nickname: "Photo", pictureUrl } },
+          }));
+          await go("/admin/directory/" + kind + "/photo");
+          await page.waitForFunction(() => document.querySelector('img[src="/test-avatar.svg"]')?.naturalWidth > 0);
+        }
         await view(
           "/admin/participants/p1/edit",
           "ออกรหัสใหม่",
           "บันทึกข้อมูล",
         );
+        await page.route("**/api/admin/audit?*", r => {
+          const cursor = new URL(r.request().url()).searchParams.get("cursor");
+          const data = cursor === "log99" ? [{ id: "last", action: "OlderLog" }]
+            : Array.from({ length: 100 }, (_, i) => ({ id: "log" + i, action: "view" }));
+          return r.fulfill({ json: { data } });
+        });
         await view("/admin/audit", "เข้าดูข้อมูล", "การแก้ไข");
+        await click("โหลดเพิ่มเติม");
+        await page.getByText(/OlderLog/).waitFor();
+        await page.unroute("**/api/admin/audit?*");
         await click("การแก้ไข");
         await view("/admin/settings", "กิจกรรมพิเศษ", "ปุ่มฉุกเฉิน");
         await page.locator("input[type=date]").last().fill("2001-01-01");
@@ -1091,6 +1113,54 @@ const base = "http://127.0.0.1:5192";
         await page.getByPlaceholder("เช่น รอบเช้า").fill("QA-round");
         await button("เปิดรอบเช็กชื่อ").click();
         await page.getByText(/วันที่ 1 · QA-round/).first().waitFor();
+      }
+      if (!process.env.QA_SUITE || process.env.QA_SUITE === "reset") {
+        await role("mentor");
+        let day = 26;
+        await page.route("**/api/schedule", r => r.fulfill({ json: { data: [{
+          id: "move", name: "Moved-" + day, campDay: day - 25, status: "published",
+          startsAt: "2026-12-" + day + "T08:45:00+07:00",
+          endsAt: "2026-12-" + day + "T09:45:00+07:00",
+        }] } }));
+        await go("/staff/schedule");
+        await page.getByText("Moved-26", { exact: true }).first().waitFor();
+        day = 27;
+        await page.evaluate(() => window.events.onmessage({ data: "refresh" }));
+        await page.getByText("Moved-27", { exact: true }).first().waitFor();
+        assert.equal(await page.locator(".schedule-days button").filter({ hasText: "26 ธ.ค." }).count(), 0);
+        await role("admin");
+        await go("/admin/view-as");
+        await page.getByText("เปิดตัวอย่าง", { exact: true }).first().click();
+        await page.waitForURL(base + "/home");
+        await page.locator(".sos-button").click();
+        await page.getByText(/โทรประธานค่าย 2/).waitFor();
+        assert.equal(await page.locator('a[href^="tel:"]').count(), 0);
+        await page.getByRole("button", { name: "ปิด", exact: true }).last().click();
+        await page.getByText("ออก", { exact: true }).last().click();
+        await page.waitForURL(base + "/admin/view-as");
+        await role("participant");
+        await page.route("**/api/groups/me", async r => {
+          const response = await r.fetch();
+          const json = await response.json();
+          json.data.emergencyPhones = ["0100000001", "0100000002"];
+          await r.fulfill({ response, json });
+        });
+        await go("/home");
+        await page.locator(".sos-button").click();
+        for (const phone of ["0100000001", "0100000002", "191", "1669"]) {
+          await page.locator('a[href="tel:' + phone + '"]').first().waitFor();
+        }
+        await role("admin");
+        await go("/admin/checkin");
+        const code = page.getByLabel("รหัสน้อง");
+        await code.fill("N000");
+        await page.getByText(/ไม่พบรหัสนี้/).first().waitFor();
+        await page.route("**/api/admin/checkins", r => r.fulfill({
+          status: 409, json: { error: { code: "ALREADY_CHECKED_IN", details: { createdAt: "2026-12-25T02:15:00Z" } } },
+        }));
+        await code.fill("N014");
+        await page.getByRole("button", { name: "ยืนยันเช็คชื่อเข้า" }).click();
+        await page.getByText(/เช็คชื่อรอบนี้ไปแล้ว.*09:15/).waitFor();
       }
       assert.deepEqual(faults, []);
 

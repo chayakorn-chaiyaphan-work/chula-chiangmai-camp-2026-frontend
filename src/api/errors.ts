@@ -1,3 +1,4 @@
+import { formatTime } from "../lib/time";
 import { ApiError } from "./client";
 
 /** Thai messages for backend error codes (see docs/design/openapi.yaml ErrorEnvelope). */
@@ -28,6 +29,9 @@ const MESSAGES: Record<string, string> = {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === "ALREADY_CHECKED_IN" && error.details?.createdAt) {
+      return `${MESSAGES.ALREADY_CHECKED_IN} · ${formatTime(error.details.createdAt)}`;
+    }
     if (error.code === "TOO_MANY_ATTEMPTS") {
       const seconds = Number(error.details?.retryAfterSeconds);
       if (seconds > 0) return `${MESSAGES.TOO_MANY_ATTEMPTS} ลองใหม่ในอีก ${Math.ceil(seconds / 60)} นาที`;

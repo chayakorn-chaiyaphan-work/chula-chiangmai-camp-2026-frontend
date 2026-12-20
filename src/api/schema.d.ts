@@ -3730,6 +3730,7 @@ export interface components {
             pictureUrl?: string;
         };
         MyGroup: {
+            emergencyPhones?: string[] | null;
             participantCount?: number;
             group?: components["schemas"]["GroupRef"];
             totalScore?: number;
@@ -3950,6 +3951,7 @@ export interface components {
             academicYear?: number | "บัณฑิต";
         };
         ParticipantDetail: components["schemas"]["PersonalInfo"] & {
+            pictureUrl?: string;
             id?: string;
             school?: string;
             grade?: string;
@@ -3969,6 +3971,7 @@ export interface components {
             presence?: components["schemas"]["PresenceItem"];
         };
         StaffDetail: components["schemas"]["PersonalInfo"] & {
+            pictureUrl?: string;
             id?: string;
             faculty?: string;
             academicYear?: number | "บัณฑิต";
@@ -4184,6 +4187,7 @@ export interface components {
             /** Format: date */
             endsOn?: string;
             emergencyPhone?: string;
+            emergencyPhone2?: string;
             checkinRoundsPerDay?: number;
             scoreboardVisible?: boolean;
             scoresLocked?: boolean;

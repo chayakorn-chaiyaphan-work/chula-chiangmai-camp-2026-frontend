@@ -735,6 +735,7 @@ components:
     MyGroup:
       type: object
       properties:
+        emergencyPhones: { type: [array, "null"], items: { type: string } }
         participantCount: { type: integer }
         group: { $ref: "#/components/schemas/GroupRef" }
         totalScore: { type: integer }
@@ -901,6 +902,7 @@ components:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
           properties:
+            pictureUrl: { type: string }
             id: { type: string }
             school: { type: string }
             grade: { type: string }
@@ -914,6 +916,7 @@ components:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
           properties:
+            pictureUrl: { type: string }
             id: { type: string }
             faculty: { type: string }
             academicYear: { oneOf: [{ type: integer, minimum: 1, maximum: 10 }, { type: string, enum: ["บัณฑิต"] }] }
@@ -1072,6 +1075,7 @@ components:
         startsOn: { type: string, format: date }
         endsOn: { type: string, format: date }
         emergencyPhone: { type: string }
+        emergencyPhone2: { type: string }
         checkinRoundsPerDay: { type: integer }
         scoreboardVisible: { type: boolean }
         scoresLocked: { type: boolean }

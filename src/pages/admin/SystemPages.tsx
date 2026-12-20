@@ -1,13 +1,13 @@
 import { ExcelDownload, ReportViewer } from "../../components/ReportTools";
 import { adminSettingsQuery } from "../../api/queries";
 import { examples, logPreview, startExample, type Example } from "../../api/preview";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, TriangleAlert } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
-import type { CampSettings } from "../../api/types";
+import type { AuditLog, CampSettings } from "../../api/types";
 import { Alert, Async, Button, Card, Chip, Chips, EmptyState, FieldPair, List, Note, Row, SearchInput, Segmented, Skeletons, TextInput, Toggle } from "../../components/ui";
 import { useSession } from "../../auth/SessionProvider";
 import { Page, useReadOnly } from "../../layouts/Shell";
@@ -82,7 +82,12 @@ export function AuditPage() {
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const deferred = useDeferredValue(q);
-  const query = useQuery({ queryKey: ["admin", "audit", kind, category, deferred], queryFn: ({ signal }) => endpoints.admin.audit({ kind: category === "export" ? "export" : kind, category: category && category !== "export" ? category : undefined, q: deferred || undefined }, signal) });
+  const query = useInfiniteQuery({
+    queryKey: ["admin", "audit", kind, category, deferred],
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page: AuditLog[]) => page.length === 100 ? page.at(-1)?.id : undefined,
+    select: data => data.pages.flat(),
+    queryFn: ({ signal, pageParam }) => endpoints.admin.audit({ cursor: pageParam, kind: category === "export" ? "export" : kind, category: category && category !== "export" ? category : undefined, q: deferred || undefined }, signal) });
   return (
     <Page title="บันทึก (log)" back="/admin/manage">
       <Segmented label="ประเภท log" value={kind} onChange={(v) => { setKind(v); setCategory(""); }} options={[{ value: "view", label: "เข้าดูข้อมูล" }, { value: "change", label: "การแก้ไข" }]} />
@@ -95,6 +100,7 @@ export function AuditPage() {
           </List>
         ) : <EmptyState title="ยังไม่มีบันทึก" />}
       </Async>
+      {query.hasNextPage && <Button variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>โหลดเพิ่มเติม</Button>}
       <Note>แก้หรือลบ log ไม่ได้</Note>
     </Page>
   );
@@ -115,7 +121,7 @@ function SettingsForm({ initial }: { initial: CampSettings }) {
   const readOnly = useReadOnly();
   const [s, setS] = useState<CampSettings>(initial);
   const f = s.features ?? {};
-  const save = useMutation({ mutationFn: () => endpoints.admin.updateSettings({ campName: s.campName, startsOn: s.startsOn, endsOn: s.endsOn, emergencyPhone: s.emergencyPhone, checkinRoundsPerDay: s.checkinRoundsPerDay, features: s.features, scoreboardVisible: s.scoreboardVisible }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
+  const save = useMutation({ mutationFn: () => endpoints.admin.updateSettings({ campName: s.campName, startsOn: s.startsOn, endsOn: s.endsOn, emergencyPhone: s.emergencyPhone, emergencyPhone2: s.emergencyPhone2, checkinRoundsPerDay: s.checkinRoundsPerDay, features: s.features, scoreboardVisible: s.scoreboardVisible }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
   const feature = (k: keyof NonNullable<CampSettings["features"]>, label: string) => (
     <Row title={label} trail={<Toggle label={label} checked={f[k] !== false} disabled={readOnly} onChange={(v) => setS({ ...s, features: { ...f, [k]: v } })} />} />
   );
@@ -126,7 +132,8 @@ function SettingsForm({ initial }: { initial: CampSettings }) {
         <TextInput label="เริ่มค่าย" type="date" value={s.startsOn ?? ""} onChange={(e) => setS({ ...s, startsOn: e.target.value })} />
         <TextInput label="จบค่าย" type="date" value={s.endsOn ?? ""} onChange={(e) => setS({ ...s, endsOn: e.target.value })} />
       </FieldPair>
-      <TextInput label="เบอร์ฉุกเฉินของค่าย" type="tel" value={s.emergencyPhone ?? ""} onChange={(e) => setS({ ...s, emergencyPhone: e.target.value })} />
+      <TextInput label="เบอร์ประธานค่าย 1" type="tel" value={s.emergencyPhone ?? ""} onChange={(e) => setS({ ...s, emergencyPhone: e.target.value })} />
+      <TextInput label="เบอร์ประธานค่าย 2" type="tel" value={s.emergencyPhone2 ?? ""} onChange={(e) => setS({ ...s, emergencyPhone2: e.target.value })} />
       <TextInput label="รอบเช็คชื่อต่อวัน" type="number" min={1} value={String(s.checkinRoundsPerDay ?? "")} onChange={(e) => setS({ ...s, checkinRoundsPerDay: Number(e.target.value) || undefined })} suffix="รอบ" />
       <p className="group-label">เปิด / ปิดฟีเจอร์</p>
       <List>
