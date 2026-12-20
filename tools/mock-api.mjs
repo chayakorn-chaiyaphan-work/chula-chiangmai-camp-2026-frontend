@@ -93,9 +93,9 @@ const checkins = [
   ...staff.slice(0, 7).map((s, i) => ({ id: nextId("c"), roundId: "r1", type: "staff", subjectId: s.id, createdAt: at(-260 + i), cancelledAt: null })),
 ];
 const announcements = [
-  { id: "n1", title: "คืนนี้ราตรีล้านนา แต่งชุดพื้นเมือง", message: "เริ่ม 19:00 ที่ลานกิจกรรม เตรียมผ้าซิ่น/เสื้อม่อฮ่อมมาด้วยนะ", status: "published", pinned: true, audience: "all", audienceGroupIds: [], audienceDepartments: [], sendLine: true, deliveryStatus: "sent", recipientCount: 28, by: "s10", publishedAt: at(-90) },
-  { id: "n2", title: "ข้าวเย็นวันนี้ย้ายไปทานที่โรงอาหารกลาง", message: "ทีมสวัสดิการแจ้งเปลี่ยนสถานที่", status: "published", pinned: false, audience: "participants", audienceGroupIds: [], audienceDepartments: [], sendLine: true, deliveryStatus: "sent", recipientCount: 18, by: "s7", publishedAt: at(-5) },
-  { id: "n3", title: "staff ประชุมสรุปวัน 21:30", message: "ห้องทีมจัดค่าย ทุกฝ่าย", status: "published", pinned: false, audience: "staff", audienceGroupIds: [], audienceDepartments: [], sendLine: false, deliveryStatus: "none", recipientCount: 0, by: "s10", publishedAt: at(-1400) },
+  { id: "n1", title: "คืนนี้ราตรีล้านนา แต่งชุดพื้นเมือง", message: "เริ่ม 19:00 ที่ลานกิจกรรม เตรียมผ้าซิ่น/เสื้อม่อฮ่อมมาด้วยนะ", status: "published", pinned: true, audience: "all", audienceGroupIds: [], audienceDepartments: [], by: "s10", publishedAt: at(-90) },
+  { id: "n2", title: "ข้าวเย็นวันนี้ย้ายไปทานที่โรงอาหารกลาง", message: "ทีมสวัสดิการแจ้งเปลี่ยนสถานที่", status: "published", pinned: false, audience: "participants", audienceGroupIds: [], audienceDepartments: [], by: "s7", publishedAt: at(-5) },
+  { id: "n3", title: "staff ประชุมสรุปวัน 21:30", message: "ห้องทีมจัดค่าย ทุกฝ่าย", status: "published", pinned: false, audience: "staff", audienceGroupIds: [], audienceDepartments: [], by: "s10", publishedAt: at(-1400) },
 ];
 const audit = [
   { id: "l1", kind: "view", action: "เปิดดูข้อมูลสุขภาพ", actor: "s4", target: "น้องภูมิ", category: "health", createdAt: at(-12) },
@@ -152,6 +152,7 @@ function viewer(req) {
   const role = cookie || process.env.MOCK_ROLE || "participant";
   if (role === "admin" && impersonating) return { role: impersonating.role, ...impersonating, admin: true };
   if (role === "participant" || role === "unlinked") return { role: "participant", p: participants[0], linked: role !== "unlinked" };
+  if (role === "staff") return { role: "staff", s: staff[2] };
   if (role === "mentor") return { role: "staff", s: staff[1] };
   if (role === "activity") return { role: "staff", s: staff[0] };
   return { role: "admin", s: staff[9] };
@@ -293,6 +294,7 @@ on("GET", "/admin/submissions/:id", ({ v, params }) => { needAdmin(v); return su
 on("POST", "/admin/submissions/:id/approve", ({ v, params }) => {
   needAdmin(v); if (settings.scoresLocked) fail(423, "SCORES_LOCKED");
   const s = submissions.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND");
+  if (s.status !== "pending") fail(409, "ALREADY_REVIEWED");
   s.status = "approved";
   scores.push({ id: nextId("e"), groupId: s.groupId, points: special.find((a) => a.id === s.activityId).points, reason: "", source: "submission", activityId: s.activityId, reversalOf: null, by: "s10", createdAt: iso(Date.now()) });
   return submissionView(s);
@@ -308,7 +310,8 @@ on("GET", "/admin/checkin-rounds/:id/missing", ({ v, url }) => {
 });
 on("GET","/map",()=>({items:[]}));
 on("GET","/staff/submissions",({v,url})=>{needStaff(v);return submissions.filter(s=>s.status===(q(url,"status")||"pending")).map(submissionView)});
-on("POST","/admin/announcements/audience",({v})=>{needAdmin(v);return {enabled:true,count:28}});
+on("GET","/admin/link-requests",({v})=>{needAdmin(v);return []});
+on("GET","/admin/line/status",({v})=>{needAdmin(v);return {connected:true,displayName:"Demo",basicId:"@demo",value:300,totalUsage:1,checkedAt:new Date().toISOString()}});
 on("POST","/admin/preview-log/:event/:role",({v})=>{needAdmin(v)});
 on("GET","/admin/reports/:type",({v})=>{needAdmin(v);return [{name:"ตัวอย่าง",count:1}]});
 on("POST", "/admin/checkins/preview", ({v,body}) => {
@@ -396,7 +399,7 @@ on("PATCH", "/admin/special-activities/:id", ({ v, params, body }) => { needAdmi
 on("DELETE", "/admin/special-activities/:id", ({ v, params }) => { needAdmin(v); const i = special.findIndex((x) => x.id === params.id); if (i >= 0) special.splice(i, 1); });
 on("POST", "/admin/special-activities/:id/extend", ({ v, params, body }) => { needAdmin(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); a.closesAt = iso(Date.parse(a.closesAt) + body.minutes * MIN); return specialView(a); });
 on("GET", "/admin/announcements", ({ v, url }) => { needAdmin(v); return announcements.filter((a) => (!q(url, "status") || a.status === q(url, "status")) && (!q(url, "pinned") || a.pinned)).map((a) => ({ ...a, createdByName: staffName(a.by) })); });
-on("POST", "/admin/announcements", ({ v, body }) => { needAdmin(v); const a = { id: nextId("n"), ...body, deliveryStatus: body.sendLine ? "sent" : "none", recipientCount: body.sendLine ? 28 : 0, by: "s10", publishedAt: body.status === "draft" ? null : iso(Date.now()) }; announcements.unshift(a); return { ...a, createdByName: staffName(a.by) }; }, 201);
+on("POST", "/admin/announcements", ({ v, body }) => { needAdmin(v); const a = { id: nextId("n"), ...body, by: "s10", publishedAt: body.status === "draft" ? null : iso(Date.now()) }; announcements.unshift(a); return { ...a, createdByName: staffName(a.by) }; }, 201);
 const adminGroup = (g) => {
   const mentors = staff.filter(s => s.groupId === g.id && s.departments.includes("GROUP") && !s.suspended)
     .map(s => ({ id: s.id, type: "staff", nickname: s.nickname, name: staffName(s.id), departments: s.departments, groupName: g.name }));
@@ -478,4 +481,4 @@ createServer(async (req, res) => {
     console.error(error);
     send(500, { error: { code: "INTERNAL", message: String(error) }, meta });
   }
-}).listen(8787, "127.0.0.1", () => console.log(`CUCM 26 mock API on http://127.0.0.1:8787 (role: ${process.env.MOCK_ROLE || "participant"})`));
+}).listen(Number(process.env.MOCK_PORT || 8787), "127.0.0.1", () => console.log(`CUCM 26 mock API on http://127.0.0.1:${process.env.MOCK_PORT || 8787} (role: ${process.env.MOCK_ROLE || "participant"})`));

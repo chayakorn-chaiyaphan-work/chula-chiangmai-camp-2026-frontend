@@ -2314,49 +2314,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/announcements/audience": {
+    "/admin/line/status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** นับบัญชี LINE ตามกลุ่มเป้าหมายโดยไม่ส่งข้อความ */
-        post: {
+        /** สถานะและยอดใช้โควตา LINE OA */
+        get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        audience: string;
-                        audienceGroupIds?: string[];
-                        audienceDepartments?: string[];
+            requestBody?: never;
+            responses: {
+                /** @description LINE account and monthly quota */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
                     };
+                    content?: never;
                 };
             };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/score-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Score invalidations */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
             responses: {
-                /** @description ok */
+                /** @description SSE */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            data?: {
-                                count?: number;
-                                enabled?: boolean;
-                            };
-                        };
+                        "text/event-stream": string;
                     };
                 };
             };
         };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2396,7 +2417,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** เขียนประกาศ (4.16) — sendLine ส่ง push แบบ async */
+        /** เขียนประกาศ (4.16) */
         post: {
             parameters: {
                 query?: never;
@@ -3727,10 +3748,6 @@ export interface components {
             audience?: "all" | "participants" | "staff" | "groups" | "departments";
             audienceGroupIds?: string[];
             audienceDepartments?: components["schemas"]["Department"][];
-            sendLine?: boolean;
-            /** @enum {string} */
-            deliveryStatus?: "none" | "pending" | "sent" | "failed";
-            recipientCount?: number;
             createdByName?: string;
             /** Format: date-time */
             publishedAt?: string | null;
@@ -3749,8 +3766,6 @@ export interface components {
             audience: "all" | "participants" | "staff" | "groups" | "departments";
             audienceGroupIds?: string[];
             audienceDepartments?: components["schemas"]["Department"][];
-            /** @default true */
-            sendLine: boolean;
         };
         StaffHome: {
             greetingName?: string;

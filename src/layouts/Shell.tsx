@@ -9,6 +9,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { myGroupQuery } from "../api/queries";
 import { MentorList } from "../components/MentorList";
 import { errorMessage } from "../api/errors";
+import { LiveUpdates } from "./LiveUpdates";
 import { resolveRole, type AppRole } from "../auth/role";
 import { useMe, useSession } from "../auth/SessionProvider";
 import { Avatar, Button, LoadingState, Note, Sheet, TopBar } from "../components/ui";
@@ -104,6 +105,7 @@ export function Shell() {
     <ShellContext.Provider value={{ role, openEmergency: () => setEmergency(true), desk: false }}>
       <div className="app">
         <ViewAsBar />
+        <LiveUpdates />
         <Outlet />
         <nav className="tabbar" aria-label="เมนูหลัก">
           {TABS[role].map(({ to, label, icon: Icon, end }) => (
@@ -148,6 +150,7 @@ function DeskShell() {
       </aside>
       <div className="desk__content">
         <ViewAsBar />
+        <LiveUpdates />
         <Outlet />
       </div>
     </div>

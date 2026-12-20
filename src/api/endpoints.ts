@@ -106,8 +106,7 @@ export const endpoints = {
     extendSpecial: (id: string, minutes: number) => api.post<SpecialActivity>(`/admin/special-activities/${encodeURIComponent(id)}/extend`, { minutes }),
 
     announcements: (params: { status?: "draft" | "published"; pinned?: boolean }, signal?: Sig) => api.get<Announcement[]>(`/admin/announcements${qs(params)}`, signal),
-    announcementAudience: (input: Pick<AnnouncementInput,"audience" | "audienceGroupIds" | "audienceDepartments">) =>
-      api.post<{count:number;enabled:boolean}>("/admin/announcements/audience",input),
+    lineStatus: (signal?: Sig) => api.get<{connected:boolean;displayName:string;basicId:string;totalUsage:number;value:number|null;checkedAt:string}>("/admin/line/status",signal),
     updateAnnouncement: (id: string, input: AnnouncementInput) => api.patch<Announcement>(`/admin/announcements/${encodeURIComponent(id)}`, input),
     publishAnnouncement: (input: AnnouncementInput) => api.post<Announcement>("/admin/announcements", input),
 

@@ -9,3 +9,5 @@ export { MainActivityFormPage, AnnouncementsPage, AnnouncementFormPage } from ".
 export { PeoplePage, GroupDetailPage, ImportPage } from "./PeoplePages";
 export { AccountsPage, AccountEditPage, PersonEditPage } from "./AccountPages";
 export { ReportsPage, ViewAsPage, AuditPage, SettingsPage, CloseCampPage } from "./SystemPages";
+
+export { LineStatusPage } from "./LineStatusPage";

@@ -419,20 +419,24 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [minutes], properties: { minutes: { type: integer, minimum: 1 } } } } } }
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } } }
-  /admin/announcements/audience:
-    post:
+  /admin/line/status:
+    get:
       tags: [admin]
       x-roles: [admin]
-      summary: นับบัญชี LINE ตามกลุ่มเป้าหมายโดยไม่ส่งข้อความ
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [audience], properties: { audience: { type: string }, audienceGroupIds: { type: array, items: { type: string } }, audienceDepartments: { type: array, items: { type: string } } } } } } }
+      summary: สถานะและยอดใช้โควตา LINE OA
       responses:
-        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { count: { type: integer }, enabled: { type: boolean } } } } } } } }
+        "200": { description: LINE account and monthly quota }
+  /score-events:
+    get:
+      summary: Score invalidations
+      responses:
+        "200": { description: SSE, content: { text/event-stream: { schema: { type: string } } } }
   /admin/announcements:
     get: { tags: [admin], x-roles: [admin], parameters: [{ name: status, in: query, schema: { type: string, enum: [draft, published] } }, { name: pinned, in: query, schema: { type: boolean } }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } } } } } }
     post:
       tags: [admin]
       x-roles: [admin]
-      summary: เขียนประกาศ (4.16) — sendLine ส่ง push แบบ async
+      summary: เขียนประกาศ (4.16)
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementInput" } } } }
       responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Announcement" } } } } } } }
   /admin/announcements/{id}:
@@ -783,9 +787,6 @@ components:
         audience: { type: string, enum: [all, participants, staff, groups, departments] }
         audienceGroupIds: { type: array, items: { type: string } }
         audienceDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
-        sendLine: { type: boolean }
-        deliveryStatus: { type: string, enum: [none, pending, sent, failed] }
-        recipientCount: { type: integer }
         createdByName: { type: string }
         publishedAt: { type: [string, "null"], format: date-time }
     AnnouncementInput:
@@ -799,7 +800,6 @@ components:
         audience: { type: string, enum: [all, participants, staff, groups, departments] }
         audienceGroupIds: { type: array, items: { type: string } }
         audienceDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
-        sendLine: { type: boolean, default: true }
     StaffHome:
       type: object
       properties:

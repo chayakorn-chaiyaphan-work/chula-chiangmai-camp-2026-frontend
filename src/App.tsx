@@ -57,6 +57,7 @@ const StaffSpecialForm = pageWith(shared, "SpecialFormPage", { admin: false });
 const AdminHomePage = page(admin, "AdminHomePage");
 const AdminGroupsPage = page(admin, "AdminGroupsPage");
 const StaffRequestsPage = page(admin, "StaffRequestsPage");
+const LineStatusPage = page(admin,"LineStatusPage");
 const ManagePage = page(admin, "ManagePage");
 const EvidenceQueuePage = page(admin, "EvidenceQueuePage");
 const EvidenceReviewPage = page(admin, "EvidenceReviewPage");
@@ -163,6 +164,7 @@ export default function App() {
               <Route path="schedule" element={<AdminSchedule />} />
               <Route path="groups/:id?" element={<GroupsRoute />} />
               <Route path="link-requests" element={<StaffRequestsPage />} />
+              <Route path="line" element={<LineStatusPage />} />
               <Route path="manage" element={<ManagePage />} />
               <Route path="evidence/:id?" element={<EvidenceRoute />} />
               <Route path="checkin" element={<CheckinPage />} />
