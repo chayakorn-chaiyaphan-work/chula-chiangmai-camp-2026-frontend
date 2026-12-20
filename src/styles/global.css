@@ -362,3 +362,13 @@ button.pill { min-height: 32px; }
 .plan-choices { display:grid; gap:8px; max-height:28dvh; overflow:auto; flex-shrink:0; }
 .plan-choices label { display:flex; gap:8px; align-items:center; padding:8px; }
 .sheet > * { flex-shrink:0; }
+
+.score-input { width: 124px; max-width: 100%; padding: 0 8px 0 0; }
+.score-input button { background: var(--bg-surface); color: inherit; min-width:44px; min-height:44px; font-size:22px; border:0; border-right:1px solid var(--border-default); border-radius:10px 0 0 10px; }
+.score-input button[aria-pressed=true] { background:var(--pink-100,#fbe1ea); color:#a02232; }
+main :is(h1,h2,h3,strong,p,.card,.row), .sheet { overflow-wrap:anywhere; }
+:is(.row,.sheet,.card,main) > :is(div,span,a,section) { min-width:0; }
+
+.report-table { border-collapse:collapse; font-size:14px; text-align:left; width:100%; }
+.report-table :is(th,td) { white-space:nowrap; padding:10px; border-bottom:1px solid var(--border-default); }
+.report-table th { background:var(--olive-100,#eff0d4); }

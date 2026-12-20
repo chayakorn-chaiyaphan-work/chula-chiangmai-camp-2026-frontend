@@ -20,6 +20,7 @@ type Source = {
 };
 
 type PreviewSession = {
+  role: Example;
   preview: Me;
   source: Pick<Source, "board" | "schedule" | "map" | "news">;
   activities: SpecialActivity[];
@@ -78,6 +79,7 @@ export function startExample(key: Example, data: Source = {}): Me {
   };
   const activities = previewActivities(data, key);
   session = {
+    role: key,
     preview, source, activities,
     faculty: data.facultyStatus === "revealed"
       ? { status: "revealed", revealedAt: new Date().toISOString(),
@@ -103,6 +105,11 @@ function sampleSubmissions(activities: SpecialActivity[]): Submission[] {
   });
 }
 
+export function logPreview(event: "enter" | "exit", role = session?.role) {
+  if (!role) return;
+  const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+  void fetch(`${base}/admin/preview-log/${event}/${role}`, {method:"POST", credentials:"include", keepalive:true,headers:{"Content-Type":"application/json"},body:"{}"}).catch(() => undefined);
+}
 export function inPreview() { return Boolean(session); }
 
 // Never fall through to the authenticated client, even for unsupported actions.

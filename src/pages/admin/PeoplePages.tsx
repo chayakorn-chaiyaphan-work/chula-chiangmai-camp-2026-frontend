@@ -1,3 +1,4 @@
+import { ExcelDownload } from "../../components/ReportTools";
 import { groupMentors, mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -66,10 +67,11 @@ export function GroupDetailPage() {
   const groups = useQuery(adminGroupsQuery);
   const staff = useQuery({ queryKey: ["admin", "users", "group-staff"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff", department: "GROUP" }, signal) });
   const [moving, setMoving] = useState<DirectoryItem | null>(null);
+  const [replaceId, setReplaceId] = useState<string>();
   const [mentorOpen, setMentorOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["admin", "group"] }), queryClient.invalidateQueries({ queryKey: ["admin", "groups"] })]);
-  const setMentor = useMutation({ mutationFn: (userId: string) => endpoints.admin.setMentor(id, userId), onSuccess: async () => { await refresh(); setMentorOpen(false); } });
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["admin","users"] }), queryClient.invalidateQueries({queryKey:["directory"]}),queryClient.invalidateQueries({ queryKey: ["admin", "group"] }), queryClient.invalidateQueries({ queryKey: ["admin", "groups"] })]);
+  const setMentor = useMutation({ mutationFn: (userId: string) => endpoints.admin.setMentor(id, userId, replaceId), onSuccess: async () => { await refresh(); setMentorOpen(false); } });
   const move = useMutation({ mutationFn: (groupId: string) => endpoints.admin.moveParticipant(moving!.id!, groupId), onSuccess: async () => { await refresh(); setMoving(null); } });
   const [name, setName] = useState("");
   const rename = useMutation({ mutationFn: () => endpoints.admin.updateGroup(id, { name: name.trim() }), onSuccess: async () => { await refresh(); setRenaming(false); } });
@@ -88,12 +90,13 @@ export function GroupDetailPage() {
               <span className="muted" style={{ fontSize: 12 }}>น้อง {g.participantCount} คน · อยู่ในค่าย {g.inCampCount} · รหัสกลุ่ม {g.group?.code}</span>
             </Card>
             <SectionTitle title={`พี่กลุ่ม (${mentors.length})`} action={
-              !readOnly && mentors.length < 3 && <Pill onClick={() => setMentorOpen(true)}>เพิ่มพี่กลุ่ม</Pill>
+              !readOnly && mentors.length < 3 && <Pill onClick={() => { setReplaceId(undefined); setMentorOpen(true); }}>เพิ่มพี่กลุ่ม</Pill>
             } />
             {mentors.length ? (
               <List>
                 {mentors.map(m => (
-                  <PersonRow key={m.id} item={m} to={m.id && !readOnly ? `/admin/staff/${m.id}/edit?from=${from}&group=${id}` : undefined} />
+                  <div key={m.id} style={{display:"flex",alignItems:"center"}}><div style={{flex:1}}><PersonRow item={m} to={m.id && !readOnly ? `/admin/staff/${m.id}/edit?from=${from}&group=${id}` : undefined} /></div>
+                  {!readOnly && m.id && <Pill onClick={() => { setReplaceId(m.id); setMentorOpen(true); }}>เปลี่ยน</Pill>}</div>
                 ))}
               </List>
             ) : <p className="muted">ยังไม่มีพี่กลุ่ม</p>}
@@ -112,13 +115,13 @@ export function GroupDetailPage() {
       <Sheet open={mentorOpen} onClose={() => setMentorOpen(false)} title="เลือกพี่กลุ่ม">
         {setMentor.error && <Alert>{errorMessage(setMentor.error)}</Alert>}
         <List>
-          {(staff.data ?? []).filter(u => u.group?.id !== id).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && setMentor.mutate(u.id)} />)}
+          {(staff.data ?? []).filter(u => !u.suspended && u.group?.id !== id && u.departments?.includes("GROUP")).map((u) => <Row key={u.id} title={u.name} sub={u.group ? `ดูแล${u.group.name}อยู่` : "ยังไม่ได้ดูแลกลุ่ม"} onClick={() => u.id && !setMentor.isPending && window.confirm((replaceId && u.group ? "สลับพี่กลุ่มกับ " : "ยืนยันเลือก ") + u.name + (u.group ? " จาก" + u.group.name : "") + "?") && setMentor.mutate(u.id)} />)}
         </List>
       </Sheet>
       <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={`ย้ายน้อง${moving?.nickname ?? ""}ไปกลุ่ม`}>
         {move.error && <Alert>{errorMessage(move.error)}</Alert>}
         <List>
-          {(groups.data ?? []).filter((x) => x.group?.id !== id).map((x) => <Row key={x.group?.id} title={x.group?.name} sub={`น้อง ${x.participantCount} คน`} onClick={() => x.group?.id && move.mutate(x.group.id)} />)}
+          {(groups.data ?? []).filter((x) => x.group?.id !== id).map((x) => <Row key={x.group?.id} title={x.group?.name} sub={`น้อง ${x.participantCount} คน`} onClick={() => x.group?.id && !move.isPending && window.confirm(`ยืนยันย้ายไป${x.group.name}?`) && move.mutate(x.group.id)} />)}
         </List>
       </Sheet>
       <Sheet open={renaming} onClose={() => setRenaming(false)} title="แก้ชื่อกลุ่ม">
@@ -150,12 +153,14 @@ export function ImportPage() {
     <Page title="นำเข้าข้อมูล" back="/admin/people">
       <Segmented label="ประเภทข้อมูล" value={type} onChange={(v) => { if (check.isPending || commit.isPending) return; setType(v); reset(); }} options={(Object.keys(IMPORT_LABEL) as ImportType[]).map((k) => ({ value: k, label: IMPORT_LABEL[k] }))} />
       <List>
-        <Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="1. ดาวน์โหลดแม่แบบ" sub="ใช้คอลัมน์ตามแม่แบบเท่านั้น" trail={<a className="pill" href={endpoints.admin.importTemplateUrl(type)}>ดาวน์โหลด</a>} />
+        <Row lead={<IconTile><FileSpreadsheet size={18} /></IconTile>} title="1. ดาวน์โหลดแม่แบบ" sub="ใช้คอลัมน์ตามแม่แบบเท่านั้น" trail={<ExcelDownload key={type} name={type+"-template"} url={endpoints.admin.importTemplateUrl(type)} />} />
       </List>
       <label className="dropzone">
         <FileSpreadsheet size={28} className="accent-text" aria-hidden="true" />
         <strong>{file ? file.name : "2. แตะเพื่อเลือกไฟล์ Excel หรือ CSV"}</strong>
         <span className="muted" style={{ fontSize: 12 }}>{file ? `${Math.ceil(file.size / 1024)} KB · แตะเพื่อเปลี่ยนไฟล์` : ".xlsx หรือ .csv (UTF-8)"}</span>
+        <p className="muted">ใช้หัวคอลัมน์ตามลำดับนี้ แถวละหนึ่งรายการ เก็บเบอร์โทรเป็นข้อความเพื่อรักษาเลข 0 นำหน้า</p>
+        <code style={{overflowWrap:"anywhere"}}>{type === "groups" ? "code, name, color" : type === "faculty_results" ? "code, faculty1, faculty2, faculty3" : "code, firstName, lastName, nickname, phone, emergencyContactName, emergencyContactPhone, religion, dietType, foodAllergies, medicalConditions, drugAllergies, groupCode, " + (type === "staff" ? "faculty, academicYear, departments" : "school, grade")}</code>
         <input type="file" disabled={check.isPending || commit.isPending} accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); commit.reset(); check.mutate(f); } e.target.value = ""; }} />
       </label>
       {check.isPending && <p className="muted">กำลังตรวจไฟล์…</p>}

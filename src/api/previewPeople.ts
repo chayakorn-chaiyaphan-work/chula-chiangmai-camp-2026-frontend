@@ -29,7 +29,7 @@ const mentors = [
   { nickname: "พิม", phone: "0000000001" },
   { nickname: "เมฆ", phone: "0000000002" },
 ];
-export const myGroup = { group, members: friends, mentor, mentors, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
+export const myGroup = { group, participantCount: members.length, members: friends.filter(f => f.userId !== child.userId), mentor, mentors, memberCount: members.length, attentionCount: 1, rank: 1, totalScore: 50 };
 
 const roster = [...members, mentor];
 type Person = typeof roster[number];
@@ -57,6 +57,7 @@ function mealSummary(items: Person[]) {
     if (person.tags.includes("vegetarian") || person.tags.includes("jay")) categories.push("vegetarian");
     if (person.tags.includes("food_allergy")) categories.push("foodAllergy");
     if (!categories.length) categories.push("normal");
+    categories.push("all");
     for (const key of categories) {
       const meal = meals[key] ?? { total: 0, staff: 0, participants: 0 };
       const role = person.type === "staff" ? "staff" : "participants";

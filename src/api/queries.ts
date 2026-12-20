@@ -24,12 +24,13 @@ export const adminScheduleQuery = queryOptions({
 });
 
 export const scoreboardQuery = queryOptions({
+  refetchInterval: 15000, refetchOnWindowFocus: "always",
   queryKey: ["scoreboard"],
   queryFn: ({ signal }) => endpoints.scoreboard(signal),
 });
 
 export const myGroupQuery = queryOptions({
-  queryKey: ["group", "me"],
+  queryKey: ["group", "me"], refetchInterval: 15000, refetchOnWindowFocus: "always",
   queryFn: ({ signal }) => endpoints.myGroup(signal),
 });
 

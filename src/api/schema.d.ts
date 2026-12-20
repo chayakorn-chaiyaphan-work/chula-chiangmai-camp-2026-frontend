@@ -1449,6 +1449,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/checkins/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ตรวจชื่อก่อนเช็คชื่อโดยไม่ลงเวลา */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: components["schemas"]["PersonRef"];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/preview-log/{event}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกการเข้าออกโหมดจำลอง */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    event: "enter" | "exit";
+                    role: "participant" | "staff" | "mentor" | "activity";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/checkins": {
         parameters: {
             query?: never;
@@ -1460,7 +1541,7 @@ export interface paths {
         put?: never;
         /**
          * เช็คชื่อลูกค่ายหรือ staff ด้วยรหัส/สแกน QR (4.4, 4.4b) — สำเร็จแล้วตั้งสถานะ in_camp อัตโนมัติ
-         * @description รหัส CC- = ลูกค่าย, ST- = staff
+         * @description รหัส N = ลูกค่าย, P = staff
          */
         post: {
             parameters: {
@@ -1473,6 +1554,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         code?: string;
+                        expectedPersonId?: string;
                         participantId?: string;
                         staffId?: string;
                         roundId?: string;
@@ -2232,6 +2314,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/announcements/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** นับบัญชี LINE ตามกลุ่มเป้าหมายโดยไม่ส่งข้อความ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        audience: string;
+                        audienceGroupIds?: string[];
+                        audienceDepartments?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: {
+                                count?: number;
+                                enabled?: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/announcements": {
         parameters: {
             query?: never;
@@ -2474,7 +2605,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** กำหนดพี่กลุ่ม (1 กลุ่ม 1 คน) */
+        /** กำหนดพี่กลุ่มสูงสุด 3 คน หรือสลับกับพี่กลุ่มเดิมด้วย replaceId */
         put: {
             parameters: {
                 query?: never;
@@ -2488,6 +2619,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         userId: string;
+                        replaceId?: string;
                     };
                 };
             };
@@ -3506,6 +3638,7 @@ export interface components {
             pictureUrl?: string;
         };
         MyGroup: {
+            participantCount?: number;
             group?: components["schemas"]["GroupRef"];
             totalScore?: number;
             /** @description null ถ้าซ่อนอันดับ */
@@ -3690,6 +3823,7 @@ export interface components {
             };
             /** @description type=all เท่านั้น */
             mealSummary?: {
+                all?: components["schemas"]["MealCount"];
                 halal?: components["schemas"]["MealCount"];
                 vegetarian?: components["schemas"]["MealCount"];
                 foodAllergy?: components["schemas"]["MealCount"];
@@ -3809,7 +3943,7 @@ export interface components {
             createdAt?: string;
         };
         ScoreBatchInput: {
-            activityId?: string | null;
+            activityId: string;
             reason?: string;
             entries: {
                 groupId: string;

@@ -1,3 +1,4 @@
+import { ScoreInput } from "../../components/ScoreInput";
 import { adminGroupsQuery, adminSettingsQuery, adminScheduleQuery } from "../../api/queries";
 import { GroupFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { ApiError } from "../../api/client";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { AdminGroup } from "../../api/types";
-import { Alert, Async, Badge, Button, Card, Chip, ChipSep, Chips, EmptyState, List, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, TextInput, Toggle } from "../../components/ui";
+import { Alert, Async, Badge, Button, Card, Chip, ChipSep, Chips, EmptyState, List, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 import { hasInvalidScore, parseInteger, parseScore, scoreEntries } from "../../lib/score";
@@ -43,7 +44,7 @@ export function ScoreGivePage() {
   const activityName = activities.data?.find((a) => a.id === activityId)?.name;
 
   const save = useMutation({
-    mutationFn: () => endpoints.admin.scoreBatch({ activityId: activityId || null, reason: reason.trim() || undefined, entries: entries.map((e) => ({ groupId: e.group.group!.id!, points: e.points })) }),
+    mutationFn: () => endpoints.admin.scoreBatch({ activityId, reason: reason.trim() || undefined, entries: entries.map((e) => ({ groupId: e.group.group!.id!, points: e.points })) }),
     onSuccess: async () => {
       await Promise.all(["groups", "scores", "dashboard"].map((k) => queryClient.invalidateQueries({ queryKey: ["admin", k] })));
       await queryClient.invalidateQueries({ queryKey: ["scoreboard"] });
@@ -86,8 +87,9 @@ export function ScoreGivePage() {
         label="กิจกรรม"
         value={activityId}
         onChange={(e) => setActivityId(e.target.value)}
-        options={[{ value: "", label: "ไม่ระบุกิจกรรม" }, ...(activities.data ?? []).map((a) => ({ value: a.id ?? "", label: `${a.name}${a.campDay ? ` · วันที่ ${a.campDay}` : ""}` }))]}
+        options={[{ value: "", label: "เลือกกิจกรรม (จำเป็น)" }, ...(activities.data ?? []).filter(a => a.status !== "cancelled").map((a) => ({ value: a.id ?? "", label: `${a.name}${a.campDay ? ` · วันที่ ${a.campDay}` : ""}` }))]}
       />
+      {!activityId && <small>กรุณาเลือกกิจกรรมก่อนบันทึกคะแนน</small>}
       <Async query={groups}>
         {(list) => (
           <List>
@@ -101,17 +103,7 @@ export function ScoreGivePage() {
                   title={g.group?.name}
                   sub={bad ? <span className="danger-text">ใส่ได้เฉพาะจำนวนเต็ม</span> : `รวม ${g.totalScore ?? 0} คะแนน`}
                   trail={
-                    <label className="score-input">
-                      <input
-                        inputMode="numeric"
-                        aria-label={`คะแนนของ${g.group?.name}`}
-                        value={raw}
-                        disabled={locked || readOnly}
-                        placeholder="—"
-                        onChange={(e) => setValues({ ...values, [id]: e.target.value.replace(/[^\d-]/g, "") })}
-                      />
-                      <span>คะแนน</span>
-                    </label>
+                    <ScoreInput label={`คะแนนของ${g.group?.name}`} value={raw} disabled={locked || readOnly} onChange={v => setValues({ ...values, [id]: v })} />
                   }
                 />
               );
@@ -120,8 +112,8 @@ export function ScoreGivePage() {
         )}
       </Async>
       <TextArea label="เหตุผล / หมายเหตุ (ไม่บังคับ)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ทำฐานครบ, หักเพราะมาสาย" />
-      <Note>พิมพ์คะแนนในช่องของแต่ละกลุ่ม · ใส่เครื่องหมายลบ (-) เพื่อหักคะแนน · เว้นว่าง = ไม่ให้คะแนน</Note>
-      <Button disabled={!entries.length || invalid || locked || readOnly} onClick={() => setConfirming(true)}>ตรวจสอบก่อนบันทึก ({entries.length} กลุ่ม)</Button>
+      <Note>พิมพ์คะแนนในช่องของแต่ละกลุ่ม · แตะ + เพื่อเปลี่ยนเป็นหักคะแนน · เว้นว่าง = ไม่ให้คะแนน</Note>
+      <Button disabled={!activityId || !entries.length || invalid || locked || readOnly} onClick={() => setConfirming(true)}>ตรวจสอบก่อนบันทึก ({entries.length} กลุ่ม)</Button>
     </Page>
   );
 }
@@ -231,13 +223,8 @@ export function ScoreAdjustPage() {
         <>
           <div className="split">
             <div className="stat stat--subtle"><span>คะแนนรวมตอนนี้</span><strong className="big-number">{current}</strong></div>
-            <TextInput
-              label={mode === "total" ? "คะแนนรวมใหม่ (พิมพ์)" : "จำนวนที่เพิ่ม/ลด (พิมพ์)"}
-              inputMode="numeric"
-              value={value}
-              onChange={(e) => setValue(e.target.value.replace(/[^\d-]/g, ""))}
-              placeholder={mode === "total" ? String(current) : "-10"}
-            />
+            <div><span>{mode === "total" ? "คะแนนรวมใหม่" : "จำนวนที่เพิ่ม/ลด"} · แตะ + เพื่อเปลี่ยนเป็นลบ</span>
+            <ScoreInput label="คะแนนที่ปรับ" value={value} onChange={setValue} disabled={locked || readOnly} /></div>
           </div>
           {delta !== null && delta !== 0 && (
             <div className="note note--pink" style={{ justifyContent: "space-between", fontSize: 13 }}>
@@ -251,6 +238,7 @@ export function ScoreAdjustPage() {
       )}
       <Note icon={<Clock size={16} />}>ถ้าผิดเพราะรายการเดียว แนะนำกด “ยกเลิก” รายการนั้นในประวัติแทน</Note>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
+      {!reason.trim() && <small>กรุณาระบุเหตุผลก่อนบันทึก</small>}
       <Button loading={save.isPending} disabled={!group || delta === null || delta === 0 || !reason.trim() || locked || readOnly} onClick={() => save.mutate()}>บันทึกการปรับคะแนน</Button>
       {group && <Badge tone="muted">อันดับปัจจุบัน #{group.rank}</Badge>}
     </Page>

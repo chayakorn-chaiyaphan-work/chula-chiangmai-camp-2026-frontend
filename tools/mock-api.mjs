@@ -197,7 +197,7 @@ on("GET", "/groups/me", ({ v }) => {
   const mentor = staff.find((s) => s.id === groupRef(p.groupId).mentorId);
   return { group: groupRef(p.groupId), totalScore: totalOf(p.groupId), rank: settings.scoreboardVisible ? rankOf(p.groupId) : null,
     mentor: mentor && { userId: mentor.userId, name: `${mentor.firstName} ${mentor.lastName}`, nickname: `พี่${mentor.nickname}`, faculty: mentor.faculty, academicYear: mentor.academicYear, phone: mentor.phone, pictureUrl: "" },
-    members: participants.filter((x) => x.groupId === p.groupId).map((x) => ({ userId: x.userId, firstName: x.firstName, nickname: x.nickname, school: x.school, grade: x.grade, pictureUrl: "" })) };
+    participantCount: participants.filter(x=>x.groupId===p.groupId).length, members: participants.filter((x) => x.groupId === p.groupId && x.id !== p.id).map((x) => ({ userId: x.userId, firstName: x.firstName, nickname: x.nickname, school: x.school, grade: x.grade, pictureUrl: "" })) };
 });
 on("GET", "/groups/me/members/:userId", ({ params }) => { const x = participants.find((p) => p.userId === params.userId) ?? fail(404, "NOT_FOUND"); return { userId: x.userId, firstName: x.firstName, nickname: x.nickname, school: x.school, grade: x.grade }; });
 on("GET", "/special-activities", ({ v }) => special.filter((a) => v.role !== "participant" || a.status !== "draft").map((a) => specialView(a, v.p?.groupId)));
@@ -305,6 +305,22 @@ on("GET", "/admin/checkin-rounds/:id/missing", ({ v, url }) => {
   const type = q(url, "type") || "participant";
   const active = new Set(checkins.filter((c) => c.roundId === round.id && !c.cancelledAt && c.type === type).map((c) => c.subjectId));
   return type === "staff" ? staff.filter((s) => !active.has(s.id)).map(personRefS) : participants.filter((p) => !active.has(p.id)).map(personRefP);
+});
+on("GET","/map",()=>({items:[]}));
+on("GET","/staff/submissions",({v,url})=>{needStaff(v);return submissions.filter(s=>s.status===(q(url,"status")||"pending")).map(submissionView)});
+on("POST","/admin/announcements/audience",({v})=>{needAdmin(v);return {enabled:true,count:28}});
+on("POST","/admin/preview-log/:event/:role",({v})=>{needAdmin(v)});
+on("GET","/admin/reports/:type",({v})=>{needAdmin(v);return [{name:"ตัวอย่าง",count:1}]});
+on("POST", "/admin/checkins/preview", ({v,body}) => {
+  needAdmin(v);
+  const p = participants.find(x => x.camperCode === body.code);
+  const s = staff.find(x => x.staffCode === body.code);
+  return p ? personRefP(p) : s ? personRefS(s) : fail(404,"CODE_NOT_FOUND");
+});
+on("PATCH", "/admin/announcements/:id", ({v,body,params}) => {
+  needAdmin(v);
+  const a = announcements.find(a => a.id === params.id) ?? fail(404,"NOT_FOUND");
+  return Object.assign(a,body,{publishedAt:body.status==="draft"?null:iso(Date.now())});
 });
 on("POST", "/admin/checkins", ({ v, body }) => {
   needAdmin(v);

@@ -11,7 +11,7 @@ import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatTime } from "../../lib/time";
 import { isCompleteCode, normalizeCode } from "../../lib/code";
 
-const loadLiff = async () => (await import("@line/liff")).default;
+import { initLiff } from "../../lib/liff";
 
 /** 4.4 / 4.4b — check in campers (N) or staff (P) by code or QR scan. */
 export function CheckinPage() {
@@ -37,8 +37,16 @@ export function CheckinPage() {
     queryFn: ({ signal }) => endpoints.admin.missing(round.data!.id!, type, signal),
     enabled: showMissing && Boolean(round.data?.id),
   });
+  const canLookup = Boolean(round.data?.id) && !readOnly && isCompleteCode(code, prefix);
+  const lookup = useQuery({
+    queryKey: ["admin", "checkin-preview", code, round.data?.id],
+    enabled: canLookup,
+    queryFn: () => endpoints.admin.previewCheckin(code),
+    staleTime: 0, retry: false,
+  });
+  const person = canLookup && !lookup.isFetching && !lookup.error ? lookup.data : undefined;
   const checkin = useMutation({
-    mutationFn: (value: string) => endpoints.admin.checkin({ code: value, roundId: round.data?.id }),
+    mutationFn: (value: string) => endpoints.admin.checkin({ expectedPersonId: person?.id, code: value, roundId: round.data?.id }),
     onSuccess: async (c) => {
       setRecent((list) => [c, ...list].slice(0, 20));
       setCode("");
@@ -55,22 +63,22 @@ export function CheckinPage() {
     },
   });
 
-  const valid = Boolean(round.data?.id) && !readOnly && isCompleteCode(code, prefix);
+  const valid = Boolean(person?.id) && person?.type === type && !checkin.isPending;
   const submit = (e: FormEvent) => { e.preventDefault(); if (valid) checkin.mutate(code); };
 
   const scan = async () => {
     setScanError("");
     try {
-      const liff = await loadLiff();
+      const liff = await initLiff();
       if (!liff.isApiAvailable?.("scanCodeV2")) throw new Error("สแกนได้เฉพาะในแอป LINE");
       const result = await liff.scanCodeV2();
       if (result.value) {
         const next = normalizeCode(result.value, prefix);
         setCode(next);
-        if (isCompleteCode(next, prefix)) checkin.mutate(next);
+        checkin.reset();
       }
-    } catch (error) {
-      setScanError(error instanceof Error ? error.message : "สแกนไม่สำเร็จ");
+    } catch {
+      setScanError("สแกนไม่ได้ กรุณาเปิดผ่าน LINE และอนุญาตกล้อง หรือพิมพ์รหัสแทน");
     }
   };
 
@@ -120,12 +128,15 @@ export function CheckinPage() {
           <button type="button" className="icon-tile" style={{ width: 52, height: 52, border: 0 }} disabled={!round.data?.id || readOnly} onClick={scan} aria-label="สแกน QR"><Camera size={22} /></button>
         </div>
         <span className="muted" style={{ fontSize: 12 }}>พิมพ์รหัส{type === "staff" ? " staff" : "น้อง"} หรือกดปุ่มกล้องเพื่อสแกน QR จากหน้า “ฉัน” ของ{type === "staff" ? "พี่" : "น้อง"}</span>
+        {canLookup && lookup.isFetching && <span>กำลังตรวจสอบรหัส…</span>}
+        {canLookup && lookup.error && <Alert>{errorMessage(lookup.error)}</Alert>}
+        {person && <Card pad><strong>{person.nickname} · {person.name}</strong><div>{person.groupName ?? person.department}</div></Card>}
         {scanError && <Alert>{scanError}</Alert>}
         {checkin.error && <Alert>{errorMessage(checkin.error)}</Alert>}
         {checkin.data && !checkin.isPending && !checkin.error && (
           <Alert ok>เช็คชื่อ {checkin.data.subject?.nickname || checkin.data.subject?.name} แล้ว · {formatTime(checkin.data.createdAt)}</Alert>
         )}
-        <Button type="submit" icon={<CircleCheck size={18} />} loading={checkin.isPending} disabled={!valid || readOnly}>เช็คชื่อเข้า</Button>
+        <Button type="submit" icon={<CircleCheck size={18} />} loading={checkin.isPending} disabled={!valid || readOnly}>ยืนยันเช็คชื่อเข้า</Button>
       </form>
       {mine.length > 0 && (
         <>

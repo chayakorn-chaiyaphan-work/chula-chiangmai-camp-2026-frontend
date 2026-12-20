@@ -1,5 +1,6 @@
+import { ExcelDownload, ReportViewer } from "../../components/ReportTools";
 import { adminSettingsQuery } from "../../api/queries";
-import { examples, startExample, type Example } from "../../api/preview";
+import { examples, logPreview, startExample, type Example } from "../../api/preview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, TriangleAlert } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -20,7 +21,6 @@ const REPORTS = [
   { type: "checkins", title: "เช็คชื่อและสถานะในค่าย", desc: "ทุกรอบเช็คชื่อ (น้อง + staff) + ประวัติเข้า-ออกค่าย" },
 ];
 
-/** 4.24 — downloads go straight to the API (cookie auth); the backend logs every export. */
 export function ReportsPage() {
   return (
     <Page title="รายงานและส่งออก" back="/admin/manage">
@@ -31,7 +31,8 @@ export function ReportsPage() {
             <div style={{ flex: 1 }}><strong>{r.title}</strong><p className="muted" style={{ fontSize: 12 }}>{r.desc}</p></div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <a className="button button--primary button--small" href={endpoints.admin.reportUrl(r.type, "xlsx")}>ดาวน์โหลด Excel</a>
+            <ReportViewer type={r.type} title={r.title} />
+            <ExcelDownload url={endpoints.admin.reportUrl(r.type, "xlsx")} name={r.type} />
           </div>
         </Card>
       ))}
@@ -58,6 +59,7 @@ export function ViewAsPage() {
   });
   function open(key: Example, data: NonNullable<typeof shared.data>) {
     client.clear();
+    logPreview("enter",key);
     setProfile(startExample(key, { ...data, facultyStatus: revealed ? "revealed" : "pending" }));
     navigate(key === "participant" ? "/home" : "/staff", { replace: true });
   }
@@ -136,7 +138,8 @@ function SettingsForm({ initial }: { initial: CampSettings }) {
       <Note>แก้ชื่อกลุ่มได้ที่ จัดการ › คนและกลุ่ม</Note>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       {save.isSuccess && <Alert ok>บันทึกแล้ว</Alert>}
-      <Button loading={save.isPending} disabled={readOnly} onClick={() => save.mutate()}>บันทึกการตั้งค่า</Button>
+      {s.startsOn && s.endsOn && s.endsOn < s.startsOn && <Alert>วันจบค่ายต้องไม่อยู่ก่อนวันเริ่มค่าย</Alert>}
+      <Button loading={save.isPending} disabled={readOnly || Boolean(s.startsOn && s.endsOn && s.endsOn < s.startsOn)} onClick={() => save.mutate()}>บันทึกการตั้งค่า</Button>
     </>
   );
 }

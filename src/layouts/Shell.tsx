@@ -12,7 +12,7 @@ import { errorMessage } from "../api/errors";
 import { resolveRole, type AppRole } from "../auth/role";
 import { useMe, useSession } from "../auth/SessionProvider";
 import { Avatar, Button, LoadingState, Note, Sheet, TopBar } from "../components/ui";
-import { inPreview } from "../api/preview";
+import { inPreview, logPreview } from "../api/preview";
 import { useIsDesktop } from "../lib/media";
 
 interface Tab { to: string; label: string; icon: typeof House; end?: boolean }
@@ -264,7 +264,7 @@ function ViewAsBar() {
   return (
     <div ref={bar} className="viewas-bar" role="status">
       <span>{profile.impersonating.displayName} · บุคคลจำลอง · ไม่บันทึกลงระบบจริง</span>
-      <button type="button" onClick={() => window.location.replace("/admin/view-as")}>ออก</button>
+      <button type="button" onClick={() => { logPreview("exit"); window.location.replace("/admin/view-as"); }}>ออก</button>
     </div>
   );
 }

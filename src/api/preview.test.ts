@@ -58,8 +58,9 @@ it("simulates evidence submission without uploading", async () => {
 
 it("opens the other camper by userId and only shares public profile fields", async () => {
   const me = startExample("participant");
-  const { members = [] } = await endpoints.myGroup();
-  expect(members.filter(m => m.userId === me.user?.id)).toHaveLength(1);
+  const { members = [], participantCount } = await endpoints.myGroup();
+  expect(participantCount).toBe(members.length + 1);
+  expect(members.filter(m => m.userId === me.user?.id)).toHaveLength(0);
   const peer = members.find(m => m.userId !== me.user?.id);
   expect(peer?.userId).toBeTruthy();
   const friend = await endpoints.friend(peer!.userId!);
@@ -77,6 +78,7 @@ it("counts only filtered people present for meals, including overlapping allergi
   const all = await endpoints.directory({ type: "all" });
   expect(all.total).toBe(3);
   expect(all.mealSummary).toEqual({
+    all: { total: 2, staff: 1, participants: 1 },
     halal: { total: 1, staff: 0, participants: 1 },
     foodAllergy: { total: 1, staff: 0, participants: 1 },
     vegetarian: { total: 1, staff: 1, participants: 0 },

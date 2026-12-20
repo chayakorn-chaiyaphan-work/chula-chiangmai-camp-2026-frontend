@@ -1,3 +1,5 @@
+import { validPhone } from "../../lib/phone";
+import { PhoneInput } from "../../components/PhoneInput";
 import { mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery } from "../../api/queries";
 import { DepartmentFilter } from "../../components/RosterFilters";
@@ -70,10 +72,10 @@ function AddStaffSheet({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Sheet open={open} onClose={onClose} title="เพิ่ม staff">
       <FieldPair><TextInput label="ชื่อ" value={firstName} onChange={(e) => setFirstName(e.target.value)} /><TextInput label="นามสกุล" value={lastName} onChange={(e) => setLastName(e.target.value)} /></FieldPair>
-      <FieldPair><TextInput label="ชื่อเล่น" value={nickname} onChange={(e) => setNickname(e.target.value)} /><TextInput label="เบอร์โทร" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></FieldPair>
+      <FieldPair><TextInput label="ชื่อเล่น" value={nickname} onChange={(e) => setNickname(e.target.value)} /><PhoneInput label="เบอร์โทร" value={phone} onChange={(e) => setPhone(e.target.value)} /></FieldPair>
       <Field label="ฝ่าย"><Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips></Field>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
-      <Button loading={save.isPending} disabled={!firstName.trim() || !depts.length} onClick={() => save.mutate()}>เพิ่ม staff</Button>
+      <Button loading={save.isPending} disabled={!firstName.trim() || !depts.length || !validPhone(phone)} onClick={() => save.mutate()}>เพิ่ม staff</Button>
     </Sheet>
   );
 }
@@ -188,11 +190,11 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
         </List>
       )}
       <FieldPair><TextInput label="ชื่อ" value={form.firstName ?? ""} onChange={set("firstName")} /><TextInput label="นามสกุล" value={form.lastName ?? ""} onChange={set("lastName")} /></FieldPair>
-      <FieldPair><TextInput label="ชื่อเล่น" value={form.nickname ?? ""} onChange={set("nickname")} /><TextInput label="เบอร์ติดต่อ" type="tel" value={form.phone ?? ""} onChange={set("phone")} /></FieldPair>
+      <FieldPair><TextInput label="ชื่อเล่น" value={form.nickname ?? ""} onChange={set("nickname")} /><PhoneInput label="เบอร์ติดต่อ" value={form.phone ?? ""} onChange={set("phone")} /></FieldPair>
       {kind === "participant"
         ? <FieldPair><TextInput label="โรงเรียน" value={form.school ?? ""} onChange={set("school")} /><TextInput label="ชั้น" value={form.grade ?? ""} onChange={set("grade")} /></FieldPair>
         : <FieldPair><TextInput label="คณะ" value={form.faculty ?? ""} onChange={set("faculty")} /><SelectInput label="ชั้นปี" value={String(form.academicYear ?? "")} options={[{ value: "", label: "ไม่ระบุ" }, ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), { value: "บัณฑิต", label: "บัณฑิต" }]} onChange={(e) => setForm({ ...form, academicYear: e.target.value === "บัณฑิต" ? "บัณฑิต" : Number(e.target.value) || undefined })} /></FieldPair>}
-      <FieldPair><TextInput label="ผู้ติดต่อฉุกเฉิน" value={form.emergencyContactName ?? ""} onChange={set("emergencyContactName")} /><TextInput label="เบอร์ฉุกเฉิน" type="tel" value={form.emergencyContactPhone ?? ""} onChange={set("emergencyContactPhone")} /></FieldPair>
+      <FieldPair><TextInput label="ผู้ติดต่อฉุกเฉิน" value={form.emergencyContactName ?? ""} onChange={set("emergencyContactName")} /><PhoneInput label="เบอร์ฉุกเฉิน" value={form.emergencyContactPhone ?? ""} onChange={set("emergencyContactPhone")} /></FieldPair>
       <TextInput label="ศาสนา" value={form.religion ?? ""} onChange={set("religion")} />
       <Field label="ข้อจำกัดด้านอาหาร">
         <Chips wrap>{([["none", "ไม่มี"], ["halal", "ฮาลาล"], ["vegetarian", "มังสวิรัติ"], ["jay", "เจ"]] as const).map(([k, l]) => <Chip key={k} on={form.dietType === k} onClick={() => setForm({ ...form, dietType: k })}>{l}</Chip>)}</Chips>
@@ -202,7 +204,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
       <TextInput label="ยาที่แพ้" value={form.drugAllergies ?? ""} onChange={set("drugAllergies")} />
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       {save.isSuccess && <Alert ok>บันทึกแล้ว</Alert>}
-      <Button loading={save.isPending} disabled={readOnly} onClick={() => save.mutate()}>บันทึกข้อมูล</Button>
+      <Button loading={save.isPending} disabled={readOnly || !validPhone(form.phone) || !validPhone(form.emergencyContactPhone)} onClick={() => save.mutate()}>บันทึกข้อมูล</Button>
       <Note icon={<Clock size={16} />}>ทุกการแก้ไขถูกบันทึกใน log</Note>
       <Sheet open={confirm === "code"} onClose={() => setConfirm("")} title="ออกรหัสใหม่?">
         <p>รหัสเดิม ({code}) จะใช้ไม่ได้ทันที ต้องแจ้งรหัสใหม่ให้น้อง</p>
@@ -217,4 +219,3 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
     </>
   );
 }
-

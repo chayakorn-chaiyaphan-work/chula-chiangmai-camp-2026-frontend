@@ -79,7 +79,8 @@ export const endpoints = {
     openRound: (campDay: number, label: string) => api.post<CheckinRound>("/admin/checkin-rounds", { campDay, label }),
     currentRound: (signal?: Sig) => api.get<CheckinRound>("/admin/checkin-rounds/current", signal),
     missing: (roundId: string, type: SubjectType, signal?: Sig) => api.get<PersonRef[]>(`/admin/checkin-rounds/${encodeURIComponent(roundId)}/missing${qs({ type })}`, signal),
-    checkin: (input: { code?: string; participantId?: string; staffId?: string; roundId?: string }) => api.post<Checkin>("/admin/checkins", input),
+    previewCheckin: (code: string) => api.post<PersonRef>("/admin/checkins/preview", { code }),
+    checkin: (input: { expectedPersonId?: string; code?: string; participantId?: string; staffId?: string; roundId?: string }) => api.post<Checkin>("/admin/checkins", input),
     cancelCheckin: (id: string) => api.delete<void>(`/admin/checkins/${encodeURIComponent(id)}`),
 
     updatePresence: (input: PresenceUpdate) => api.post<PresenceItem>("/admin/presence", input),
@@ -105,13 +106,16 @@ export const endpoints = {
     extendSpecial: (id: string, minutes: number) => api.post<SpecialActivity>(`/admin/special-activities/${encodeURIComponent(id)}/extend`, { minutes }),
 
     announcements: (params: { status?: "draft" | "published"; pinned?: boolean }, signal?: Sig) => api.get<Announcement[]>(`/admin/announcements${qs(params)}`, signal),
+    announcementAudience: (input: Pick<AnnouncementInput,"audience" | "audienceGroupIds" | "audienceDepartments">) =>
+      api.post<{count:number;enabled:boolean}>("/admin/announcements/audience",input),
+    updateAnnouncement: (id: string, input: AnnouncementInput) => api.patch<Announcement>(`/admin/announcements/${encodeURIComponent(id)}`, input),
     publishAnnouncement: (input: AnnouncementInput) => api.post<Announcement>("/admin/announcements", input),
 
     groups: (signal?: Sig) => api.get<AdminGroup[]>("/admin/groups", signal),
     group: (id: string, signal?: Sig) => api.get<AdminGroupDetail>(`/admin/groups/${encodeURIComponent(id)}`, signal),
     createGroup: (input: { code: string; name: string; color?: string }) => api.post<void>("/admin/groups", input),
     updateGroup: (id: string, input: { name?: string; color?: string }) => api.patch<void>(`/admin/groups/${encodeURIComponent(id)}`, input),
-    setMentor: (groupId: string, userId: string) => api.put<void>(`/admin/groups/${encodeURIComponent(groupId)}/mentor`, { userId }),
+    setMentor: (groupId: string, userId: string, replaceId?: string) => api.put<void>(`/admin/groups/${encodeURIComponent(groupId)}/mentor`, { userId, replaceId }),
     moveParticipant: (participantId: string, groupId: string) => api.post<void>(`/admin/participants/${encodeURIComponent(participantId)}/move`, { groupId }),
 
     importTemplateUrl: (type: ImportType) => `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "")}/admin/imports/template${qs({ type })}`,
@@ -134,6 +138,7 @@ export const endpoints = {
     staff: (id: string, signal?: Sig) => api.get<StaffDetail>(`/admin/staff/${encodeURIComponent(id)}`, signal),
     updateStaff: (id: string, input: PersonalInfoInput) => api.patch<void>(`/admin/staff/${encodeURIComponent(id)}`, input),
 
+    report: (type: string, signal?: Sig) => api.get<Record<string, unknown>[]>(`/admin/reports/${encodeURIComponent(type)}?format=json`, signal),
     reportUrl: (type: string, format: "json" | "xlsx") => `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "")}/admin/reports/${type}${qs({ format })}`,
     audit: (params: { kind?: "view" | "change" | "export" | "auth"; category?: string; q?: string }, signal?: Sig) => api.get<AuditLog[]>(`/admin/audit${qs(params)}`, signal),
     settings: (signal?: Sig) => api.get<CampSettings>("/admin/settings", signal),

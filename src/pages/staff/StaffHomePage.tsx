@@ -1,3 +1,4 @@
+import { AnnouncementList } from "../../components/AnnouncementList";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Sparkles, TriangleAlert, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -83,6 +84,7 @@ export function StaffHomePage() {
           </>
         )}
       </Async>
+      <AnnouncementList />
     </Page>
   );
 }

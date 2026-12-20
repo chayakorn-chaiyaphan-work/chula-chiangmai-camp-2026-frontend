@@ -27,10 +27,13 @@ export function SubmitEvidencePage() {
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const submit = useMutation({
+    networkMode: "always",
+    retry: false,
     mutationFn: () => {
       const form = new FormData();
       if (text.trim()) form.set("text", text.trim());
       files.forEach((f) => form.append("images", f));
+      if (!navigator.onLine) throw new TypeError("offline");
       return endpoints.submitEvidence(id, form);
     },
     onSuccess: async () => {
@@ -54,7 +57,7 @@ export function SubmitEvidencePage() {
           const needImage = a.evidenceTypes?.includes("IMAGE");
           const needText = a.evidenceTypes?.includes("TEXT");
           const ready = (!needImage || files.length > 0) && (!needText || text.trim().length > 0 || needImage);
-          const onSubmit = (e: FormEvent) => { e.preventDefault(); if (ready) submit.mutate(); };
+          const onSubmit = (e: FormEvent) => { e.preventDefault(); if (ready && !submit.isPending) submit.mutate(); };
           if (!canSubmit(a)) {
             return (
               <Card pad>
@@ -101,7 +104,8 @@ export function SubmitEvidencePage() {
                   placeholder="เช่น ถ่ายตอนพระอาทิตย์ตก ทุกคนอยู่ครบ"
                 />
               )}
-              {submit.error && <Alert>{errorMessage(submit.error)}</Alert>}
+              {submit.error && <Alert>{submit.error instanceof TypeError || submit.error instanceof DOMException ? "เชื่อมต่อไม่ได้ กรุณาตรวจสถานะการส่งก่อนลองอีกครั้ง รูปและข้อความยังอยู่" : errorMessage(submit.error)}</Alert>}
+              {needImage && !files.length && <small>กรุณาแนบรูปอย่างน้อย 1 รูปก่อนส่ง</small>}
               <Button type="submit" loading={submit.isPending} disabled={!ready || readOnly}>ส่งหลักฐานของกลุ่ม</Button>
             </form>
           );

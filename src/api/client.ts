@@ -46,6 +46,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     ...init,
     headers,
     credentials: "include",
+    signal: init.signal ?? AbortSignal.timeout?.(init.body instanceof FormData ? 60000 : 30000),
   });
 
   if (response.status === 204) {

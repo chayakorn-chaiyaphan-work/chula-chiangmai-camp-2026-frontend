@@ -21,7 +21,7 @@ export function GroupPage() {
             <Card pad tone="dark">
               <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{g.group?.code}</span>
               <strong style={{ font: "600 24px var(--font-heading)" }}>{g.group?.name}</strong>
-              <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>น้อง {g.members?.length ?? 0} คน · พี่กลุ่ม {groupMentors(g).length} คน</span>
+              <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>น้อง {g.participantCount ?? (g.members?.length ?? 0) + 1} คน · พี่กลุ่ม {groupMentors(g).length} คน</span>
             </Card>
             <MentorList group={g} />
             <SectionTitle title="เพื่อนในกลุ่ม" action={<span className="muted" style={{ fontSize: 13 }}>{g.members?.length ?? 0} คน</span>} />

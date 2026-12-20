@@ -2,10 +2,10 @@ import { adminGroupsQuery, adminScheduleQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
-import type { AnnouncementInput, Department, MainActivity } from "../../api/types";
+import type { Announcement, AnnouncementInput, Department, MainActivity } from "../../api/types";
 import { DEPARTMENT_LABEL } from "../../api/types";
 import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, Field, FieldPair, List, Row, Sheet, Skeletons, TextArea, TextInput, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
@@ -46,7 +46,11 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   const [depts, setDepts] = useState<Department[]>(current?.responsibleDepartments ?? []);
   const [notes, setNotes] = useState(current?.staffNotes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const valid = name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
+  const schedule = useQuery(adminScheduleQuery);
+  const existingDay = schedule.data?.find(a => a.id !== current?.id && a.status !== "cancelled" && a.campDay === Number(campDay));
+  const expectedDate = isoToParts(existingDay?.startsAt).date;
+  const mismatch = expectedDate && date && date !== expectedDate;
+  const valid = !mismatch && name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
   const done = async () => { await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes("schedule") || q.queryKey.includes("camp-map") }); navigate("/admin/activities", { replace: true }); };
   const save = useMutation({
     mutationFn: () => {
@@ -61,7 +65,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
     <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
       <FieldPair>
-        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={(e) => setCampDay(e.target.value)} />
+        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={e => { const day = e.target.value; setCampDay(day); const item = schedule.data?.find(a => a.status !== "cancelled" && a.campDay === Number(day)); if (item?.startsAt) setDate(isoToParts(item.startsAt).date); }} />
         <TextInput label="วันที่" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </FieldPair>
       <FieldPair>
@@ -75,6 +79,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
       <TextArea label="รายละเอียดสำหรับพี่ ๆ" value={notes} onChange={(e) => setNotes(e.target.value)} />
       <label><input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} /> เผยแพร่ให้ทีมงานเห็น</label>
       {(save.error || remove.error) && <Alert>{errorMessage(save.error || remove.error)}</Alert>}
+      {!valid && <small className="danger-text">{mismatch ? "วันที่ไม่ตรงกับตารางวันนี้ กรุณาเลือก " + expectedDate : !name.trim() ? "กรุณาระบุชื่อกิจกรรม" : "ตรวจสอบวันที่ วันค่าย และเวลาสิ้นสุดที่ต้องอยู่หลังเวลาเริ่ม"}</small>}
       <Button loading={save.isPending} disabled={!valid || readOnly} onClick={() => save.mutate()}>บันทึกกิจกรรม</Button>
       {current && !readOnly && <Button variant="ghost" className="danger-text" onClick={() => setConfirmDelete(true)}>ยกเลิกกิจกรรมนี้</Button>}
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="ยกเลิกกิจกรรมหลัก?">
@@ -110,8 +115,9 @@ export function AnnouncementsPage() {
                 </div>
                 <p style={{ fontSize: 14 }}>{a.message}</p>
                 <span className="muted" style={{ fontSize: 12 }}>
-                  {audience(a)} · {a.sendLine ? (a.deliveryStatus === "sent" ? `ส่ง LINE แล้ว ${a.recipientCount ?? ""} คน` : a.deliveryStatus === "failed" ? "ส่ง LINE ไม่สำเร็จ" : "กำลังส่ง LINE") : "ประกาศบนเว็บ"} · {a.createdByName} · {formatWhen(a.publishedAt)}
+                  {audience(a)} · {a.status === "draft" ? "ยังไม่เผยแพร่" : a.sendLine ? (a.deliveryStatus === "sent" ? `ส่ง LINE แล้ว ${a.recipientCount ?? ""} คน` : a.deliveryStatus === "failed" ? "ส่ง LINE ไม่สำเร็จ" : "กำลังส่ง LINE") : "ประกาศบนเว็บ"} · {a.createdByName} · {a.publishedAt && formatWhen(a.publishedAt)}
                 </span>
+                {a.id && <div><Link className="pill" to={`/admin/announcements/new?edit=${a.id}`}>{a.status === "draft" ? "แก้ไข / เผยแพร่" : "แก้ไข"}</Link></div>}
               </Card>
             ))}
           </div>
@@ -123,23 +129,44 @@ export function AnnouncementsPage() {
 
 /** 4.16 */
 export function AnnouncementFormPage() {
+  const [params] = useSearchParams();
+  const id = params.get("edit");
+  const list = useQuery({ queryKey: ["admin", "announcements", "edit"], enabled: !!id,
+    queryFn: ({ signal }) => endpoints.admin.announcements({}, signal) });
+  const current = list.data?.find(a => a.id === id);
+  if (id && list.isPending) return <Skeletons count={2} />;
+  if (id && !current) return <Alert>ไม่พบประกาศ กรุณากลับไปที่รายการ</Alert>;
+  return <AnnouncementForm key={id} current={current} />;
+}
+
+function AnnouncementForm({ current }: { current?: Announcement }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const groups = useQuery(adminGroupsQuery);
-  const [title, setTitle] = useState("");
-  const [message, setMessage] = useState("");
-  const [audience, setAudience] = useState<AnnouncementInput["audience"]>("all");
-  const [groupIds, setGroupIds] = useState<string[]>([]);
-  const [depts, setDepts] = useState<Department[]>([]);
-  const [pinned, setPinned] = useState(false);
+  const [title, setTitle] = useState(current?.title ?? "");
+  const [message, setMessage] = useState(current?.message ?? "");
+  const [audience, setAudience] = useState<AnnouncementInput["audience"]>(current?.audience ?? "all");
+  const [groupIds, setGroupIds] = useState<string[]>(current?.audienceGroupIds ?? []);
+  const [depts, setDepts] = useState<Department[]>(current?.audienceDepartments ?? []);
+  const [pinned, setPinned] = useState(Boolean(current?.pinned));
+  const [sendLine, setSendLine] = useState(false);
+  const published = current?.status === "published";
+  const target = { audience, audienceGroupIds: audience === "groups" ? groupIds : undefined, audienceDepartments: audience === "departments" ? depts : undefined };
+  const recipients = useQuery({
+    queryKey: ["admin", "line-recipients", target],
+    queryFn: () => endpoints.admin.announcementAudience(target),
+    enabled: sendLine && !published && !readOnly, staleTime: 0, retry: false,
+  });
+  const canSend = !sendLine || (recipients.data?.enabled && recipients.data.count > 0 && !recipients.isFetching && !recipients.error);
+  const write = (data: AnnouncementInput) => current?.id ? endpoints.admin.updateAnnouncement(current.id, data) : endpoints.admin.publishAnnouncement(data);
   const valid = title.trim() && message.trim() && (audience !== "groups" || groupIds.length) && (audience !== "departments" || depts.length);
   const save = useMutation({
-    mutationFn: (status: "draft" | "published") => endpoints.admin.publishAnnouncement({ title: title.trim(), message: message.trim(), audience, audienceGroupIds: audience === "groups" ? groupIds : undefined, audienceDepartments: audience === "departments" ? depts : undefined, pinned, sendLine: false, status }),
+    mutationFn: (status: "draft" | "published") => write({ title: title.trim(), message: message.trim(), ...target, pinned, sendLine: published ? !!current.sendLine : status === "published" && sendLine, status }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "announcements"] }); await queryClient.invalidateQueries({ queryKey: ["announcements"] }); navigate("/admin/announcements", { replace: true }); },
   });
   return (
-    <Page title="เขียนประกาศ" back="/admin/announcements">
+    <Page title={current ? "แก้ไขประกาศ" : "เขียนประกาศ"} back="/admin/announcements">
       <TextInput label="หัวข้อ" value={title} onChange={(e) => setTitle(e.target.value)} />
       <TextArea label="ข้อความ" value={message} onChange={(e) => setMessage(e.target.value)} />
       <Field label="ส่งถึง">
@@ -150,11 +177,14 @@ export function AnnouncementFormPage() {
       {audience === "groups" && <Chips wrap>{(groups.data ?? []).map((g) => { const id = g.group?.id ?? ""; return <Chip key={id} on={groupIds.includes(id)} onClick={() => setGroupIds(groupIds.includes(id) ? groupIds.filter((x) => x !== id) : [...groupIds, id])}>{g.group?.name}</Chip>; })}</Chips>}
       {audience === "departments" && <Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips>}
       <List>
+        {!published && <Row title="ส่งแจ้งเตือนผ่าน LINE OA" sub="ส่งเฉพาะเมื่อเผยแพร่" trail={<Toggle label="ส่ง LINE" checked={sendLine} onChange={setSendLine} />} />}
         <Row title="ปักหมุดไว้บนสุด" trail={<Toggle label="ปักหมุด" checked={pinned} onChange={setPinned} />} />
       </List>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
-      <Button loading={save.isPending && save.variables === "published"} disabled={!valid || readOnly} onClick={() => save.mutate("published")}>เผยแพร่ประกาศ</Button>
-      <Button variant="secondary" loading={save.isPending && save.variables === "draft"} disabled={!title.trim() || readOnly} onClick={() => save.mutate("draft")}>บันทึกฉบับร่าง</Button>
+      {sendLine && <p role="status">{recipients.error ? "ตรวจสอบผู้รับไม่ได้" : !recipients.data ? "กำลังนับผู้รับ…" : !recipients.data.enabled ? "ยังไม่ได้ตั้งค่า LINE OA" : `บัญชีที่เข้าเงื่อนไข ${recipients.data.count} คน · จำนวนที่ได้รับจริงขึ้นอยู่กับการเพิ่มเพื่อนและการบล็อก OA`}</p>}
+      <Button loading={save.isPending && save.variables === "published"} disabled={!valid || !canSend || readOnly || save.isPending} onClick={() => { if (!sendLine || window.confirm(`ยืนยันเผยแพร่และส่ง LINE ถึงกลุ่มเป้าหมายประมาณ ${recipients.data?.count} คน?`)) save.mutate("published"); }}>{published ? "บันทึกการแก้ไข" : "เผยแพร่ประกาศ"}</Button>
+      {!valid && <small>กรุณาใส่หัวข้อ ข้อความ และเลือกผู้รับก่อนเผยแพร่</small>}
+      {!published && <Button variant="secondary" loading={save.isPending && save.variables === "draft"} disabled={!title.trim() || readOnly || save.isPending} onClick={() => save.mutate("draft")}>บันทึกฉบับร่าง</Button>}
     </Page>
   );
 }

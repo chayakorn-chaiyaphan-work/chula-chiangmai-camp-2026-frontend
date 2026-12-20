@@ -67,7 +67,7 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
   const submit = (openNow: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
     setTouched(true);
-    if (valid && !readOnly) save.mutate(openNow);
+    if (valid && !readOnly && (pointsLocked || Number(points) < 1000 || window.confirm("กำหนดคะแนนสูงถึง " + points + " คะแนนต่อกลุ่ม ยืนยันหรือไม่?"))) save.mutate(openNow);
   };
   const toggleEvidence = (t: Evidence) => setEvidence((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]));
   const show = (key: keyof typeof errors) => (touched ? errors[key] : "") || undefined;

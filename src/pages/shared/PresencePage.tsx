@@ -126,6 +126,7 @@ function PresenceEditSheet({ item, type, onClose }: { item: PresenceItem | null;
         </div>
       )}
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
+      {needNote && !note.trim() && <small className="danger-text">กรุณาระบุเหตุผลก่อนบันทึกสถานะ</small>}
       <Button loading={save.isPending} disabled={!status || (needNote && !note.trim())} onClick={() => save.mutate()}>บันทึกสถานะ</Button>
     </Sheet>
   );

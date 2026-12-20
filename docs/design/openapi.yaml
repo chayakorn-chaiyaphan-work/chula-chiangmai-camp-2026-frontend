@@ -285,13 +285,30 @@ paths:
       x-roles: [admin]
       parameters: [{ $ref: "#/components/parameters/Id" }, { name: type, in: query, schema: { type: string, enum: [participant, staff], default: participant } }, { name: groupId, in: query, schema: { type: string } }, { name: department, in: query, schema: { $ref: "#/components/schemas/Department" } }]
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/PersonRef" } } } } } } } }
+  /admin/checkins/preview:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ตรวจชื่อก่อนเช็คชื่อโดยไม่ลงเวลา
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/PersonRef" } } } } } }
+  /admin/preview-log/{event}/{role}:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: บันทึกการเข้าออกโหมดจำลอง
+      parameters:
+        - { name: event, in: path, required: true, schema: { type: string, enum: [enter, exit] } }
+        - { name: role, in: path, required: true, schema: { type: string, enum: [participant, staff, mentor, activity] } }
+      responses: { "204": { description: ok } }
   /admin/checkins:
     post:
       tags: [admin]
       x-roles: [admin]
       summary: เช็คชื่อลูกค่ายหรือ staff ด้วยรหัส/สแกน QR (4.4, 4.4b) — สำเร็จแล้วตั้งสถานะ in_camp อัตโนมัติ
-      description: รหัส CC- = ลูกค่าย, ST- = staff
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { code: { type: string }, participantId: { type: string }, staffId: { type: string }, roundId: { type: string } } } } } }
+      description: รหัส N = ลูกค่าย, P = staff
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { code: { type: string }, expectedPersonId: { type: string }, participantId: { type: string }, staffId: { type: string }, roundId: { type: string } } } } } }
       responses:
         "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Checkin" } } } } } }
         "404": { $ref: "#/components/responses/Error" }
@@ -402,6 +419,14 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [minutes], properties: { minutes: { type: integer, minimum: 1 } } } } } }
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } } }
+  /admin/announcements/audience:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      summary: นับบัญชี LINE ตามกลุ่มเป้าหมายโดยไม่ส่งข้อความ
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [audience], properties: { audience: { type: string }, audienceGroupIds: { type: array, items: { type: string } }, audienceDepartments: { type: array, items: { type: string } } } } } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { count: { type: integer }, enabled: { type: boolean } } } } } } } }
   /admin/announcements:
     get: { tags: [admin], x-roles: [admin], parameters: [{ name: status, in: query, schema: { type: string, enum: [draft, published] } }, { name: pinned, in: query, schema: { type: boolean } }], responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } } } } } }
     post:
@@ -436,9 +461,9 @@ paths:
     put:
       tags: [admin]
       x-roles: [admin]
-      summary: กำหนดพี่กลุ่ม (1 กลุ่ม 1 คน)
+      summary: กำหนดพี่กลุ่มสูงสุด 3 คน หรือสลับกับพี่กลุ่มเดิมด้วย replaceId
       parameters: [{ $ref: "#/components/parameters/Id" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string }, replaceId: { type: string } } } } } }
       responses: { "200": { description: ok }, "409": { $ref: "#/components/responses/Error" } }
   /admin/participants/{id}/move:
     post:
@@ -693,6 +718,7 @@ components:
     MyGroup:
       type: object
       properties:
+        participantCount: { type: integer }
         group: { $ref: "#/components/schemas/GroupRef" }
         totalScore: { type: integer }
         rank: { type: [integer, "null"], description: null ถ้าซ่อนอันดับ }
@@ -823,7 +849,7 @@ components:
       properties:
         total: { type: integer }
         counts: { type: object, additionalProperties: { type: integer }, description: จำนวนต่อ tag สำหรับ chip ตัวกรอง }
-        mealSummary: { type: [object, "null"], description: type=all เท่านั้น, properties: { halal: { $ref: "#/components/schemas/MealCount" }, vegetarian: { $ref: "#/components/schemas/MealCount" }, foodAllergy: { $ref: "#/components/schemas/MealCount" }, normal: { $ref: "#/components/schemas/MealCount" } } }
+        mealSummary: { type: [object, "null"], description: type=all เท่านั้น, properties: { all: { $ref: "#/components/schemas/MealCount" }, halal: { $ref: "#/components/schemas/MealCount" }, vegetarian: { $ref: "#/components/schemas/MealCount" }, foodAllergy: { $ref: "#/components/schemas/MealCount" }, normal: { $ref: "#/components/schemas/MealCount" } } }
         items: { type: array, items: { $ref: "#/components/schemas/DirectoryItem" } }
     MealCount:
       type: object
@@ -911,9 +937,9 @@ components:
       properties: { id: { type: string }, roundId: { type: string }, subject: { $ref: "#/components/schemas/PersonRef" }, createdAt: { type: string, format: date-time } }
     ScoreBatchInput:
       type: object
-      required: [entries]
+      required: [entries, activityId]
       properties:
-        activityId: { type: [string, "null"] }
+        activityId: { type: string }
         reason: { type: string }
         entries:
           type: array

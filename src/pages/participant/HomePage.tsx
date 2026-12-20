@@ -1,22 +1,22 @@
 import { MentorList } from "../../components/MentorList";
 import { myGroupQuery, participantSpecialQuery } from "../../api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, Hourglass, Sparkles, Trophy } from "lucide-react";
+import { AnnouncementList } from "../../components/AnnouncementList";
+import { CircleCheck, Hourglass, Sparkles, Trophy } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import type { MyFacultyResults } from "../../api/types";
 import { useMe } from "../../auth/SessionProvider";
-import { Avatar, Badge, Card, List, ProfileHeader, QueryError, Row, SectionTitle, Skeletons } from "../../components/ui";
+import { Avatar, Badge, Card, List, ProfileHeader, QueryError, SectionTitle, Skeletons } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
-import { formatDate, formatTime, formatWhen, serverNow } from "../../lib/time";
+import { formatDate, formatTime, serverNow } from "../../lib/time";
 import { SpecialRow } from "./SpecialPage";
 
 export function HomePage() {
   const me = useMe();
   const group = useQuery(myGroupQuery);
   const special = useQuery(participantSpecialQuery);
-  const news = useQuery({ queryKey: ["announcements"], queryFn: ({ signal }) => endpoints.announcements(signal) });
   const p = me.participant;
   const open = (special.data ?? []).filter((a) => a.status === "open").slice(0, 2);
 
@@ -60,14 +60,7 @@ export function HomePage() {
         </>
       )}
 
-      <SectionTitle title="ประกาศจากพี่ ๆ" />
-      {news.isPending ? <Skeletons count={1} /> : news.error ? <QueryError error={news.error} onRetry={() => news.refetch()} /> : (news.data ?? []).length ? (
-        <List>
-          {(news.data ?? []).slice(0, 3).map((n) => (
-            <Row key={n.id} lead={<Bell size={18} className="accent-text" />} title={n.title} sub={`${n.message} · ${n.createdByName ?? ""} ${formatWhen(n.publishedAt)}`} />
-          ))}
-        </List>
-      ) : <p className="muted">ยังไม่มีประกาศ</p>}
+      <AnnouncementList />
     </Page>
   );
 }

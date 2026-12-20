@@ -33,14 +33,14 @@ export function SchedulePage({ admin = false, manage = false }: { admin?: boolea
     for (const a of query.data ?? []) if (a.campDay != null && a.status !== "cancelled" && !map.has(a.campDay)) map.set(a.campDay, a.startsAt ?? "");
     return [...map.entries()].sort((a, b) => a[0] - b[0]);
   }, [query.data]);
-  const currentDay = query.data?.find(a => selected && a.id === selected)?.campDay ?? day ?? days.find(([, start]) => start && new Date(start).toDateString() === new Date(now).toDateString())?.[0] ?? days[0]?.[0] ?? 1;
+  const currentDay = query.data?.find(a => selected && a.id === selected)?.campDay ?? day ?? days.find(([, start]) => start && campDate(start) === campDate(now))?.[0] ?? days[0]?.[0] ?? 1;
 
   return (
     <Page title={manage ? "จัดการกิจกรรม" : "ตารางกิจกรรม"}>
       {manage && <ActivityTabs value="main" />}
       <Async query={query}>
         {(list) => {
-          const items = list.filter((a) => a.campDay === currentDay && a.status !== "cancelled" && (!mine || a.support === "ALL STAFF" || a.responsibleDepartments?.some(d => me.staff?.departments?.includes(d)))).sort((a, b) => (a.startsAt ?? "").localeCompare(b.startsAt ?? ""));
+          const items = list.filter((a) => a.campDay === currentDay && a.status !== "cancelled" && (!mine || a.support === "ALL STAFF" || a.responsibleDepartments?.some(d => me.staff?.departments?.includes(d)))).sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!));
           const active = list.find(a => selected && a.id === selected);
           const next = active && list.filter(a => a.status === "published" && a.startsAt && Date.parse(a.startsAt) > Date.parse(active.startsAt ?? ""))
             .sort((a,b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))[0];
@@ -83,3 +83,6 @@ export function SchedulePage({ admin = false, manage = false }: { admin?: boolea
     </Page>
   );
 }
+
+const bangkok = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
+function campDate(value: number | string | Date) { return bangkok.format(new Date(value)); }

@@ -58,7 +58,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
               <Card pad tone="dark">
                 <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>อาหารต่อมื้อ (คนที่อยู่ในค่ายตอนนี้)</span>
                 <div className="stats stats--2">
-                  {([["halal", "ฮาลาล"], ["vegetarian", "มังสวิรัติและเจ"], ["foodAllergy", "แพ้อาหาร"], ["normal", "ปกติ"]] as const).map(([k, label]) => {
+                  {([["all", "รวมทุกคน"], ["halal", "ฮาลาล"], ["vegetarian", "มังสวิรัติและเจ"], ["foodAllergy", "แพ้อาหาร"], ["normal", "ปกติ"]] as const).map(([k, label]) => {
                     const m = data.mealSummary?.[k];
                     return (
                       <div key={k} className="stat stat--dark">
