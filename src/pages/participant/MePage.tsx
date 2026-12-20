@@ -1,7 +1,8 @@
+import { CheckinCard } from "../../components/CheckinCard";
 import { Info, LogOut } from "lucide-react";
 import { DIET_LABEL } from "../../api/types";
 import { useMe, useSession } from "../../auth/SessionProvider";
-import { Avatar, Button, CheckinCard, KeyValues, Note, ProfileHeader, SectionTitle } from "../../components/ui";
+import { Avatar, Button, KeyValues, Note, ProfileHeader, SectionTitle } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 
 export function MePage() {

@@ -1,6 +1,18 @@
 const { chromium } = require("playwright"),
-  { spawn } = require("child_process"),
+  { spawn, spawnSync } = require("child_process"),
   assert = require("node:assert/strict");
+// Suites mutate mock state and install route overrides. Give each a fresh server.
+const suites = ["roles", "admin", "smoke", "extended", "rounds", "reset", "images", "refresh"];
+if (!process.env.QA_SUITE) {
+  for (const suite of suites) {
+    const result = spawnSync(process.execPath, [__filename], {
+      env: { ...process.env, QA_SUITE: suite }, stdio: "inherit", windowsHide: true,
+    });
+    if (result.status !== 0) process.exit(result.status ?? 1);
+  }
+  process.exit(0);
+}
+assert(suites.includes(process.env.QA_SUITE));
 process.env.MOCK_PORT = "8795";
 const mock = spawn(process.execPath, ["tools/mock-api.mjs"], {
   windowsHide: true,
@@ -19,11 +31,6 @@ const base = "http://127.0.0.1:5192";
       server: { host: "127.0.0.1", port: 5192, strictPort: true },
       logLevel: "error",
     });
-    assert(
-      [undefined, "roles", "admin", "smoke", "extended", "rounds", "reset"].includes(
-        process.env.QA_SUITE,
-      ),
-    );
     await vite.listen();
     await new Promise((resolve) => setTimeout(resolve, 350));
     assert.equal(mock.exitCode, null, "Mock server failed to start");
@@ -78,7 +85,26 @@ const base = "http://127.0.0.1:5192";
             page.url() + " missing " + p + " " + text.slice(-150),
           );
       };
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "roles") {
+      if (process.env.QA_SUITE === "refresh") {
+        await role("participant");
+        await go("/home");
+        await page.waitForLoadState("networkidle");
+        const paths = [];
+        page.on("request", req => paths.push(new URL(req.url()).pathname));
+        const refreshed = page.waitForResponse("**/api/groups/me");
+        await page.evaluate(() => window.events.onmessage({ data: "scores" }));
+        await refreshed;
+        assert(!paths.some(path => ["/api/special-activities", "/api/me/faculty-results", "/api/announcements"].includes(path)));
+        await role("mentor");
+        await go("/staff/directory");
+        await page.waitForLoadState("networkidle");
+        paths.length = 0;
+        const searched = page.waitForResponse("**/api/directory*");
+        await page.locator("input").first().pressSequentially("abcdef", { delay: 65 });
+        await searched;
+        assert.equal(paths.filter(path => path === "/api/directory").length, 1);
+      }
+      if (process.env.QA_SUITE === "roles") {
         const click = async (label) =>
           page.getByText(label, { exact: true }).last().click();
         const view = async (path, ...words) => {
@@ -331,7 +357,7 @@ const base = "http://127.0.0.1:5192";
         await view("/staff/me", "QR");
         await role("admin");
       }
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "admin") {
+      if (process.env.QA_SUITE === "admin") {
         const click = async (label) =>
           page.getByText(label, { exact: true }).last().click();
         const view = async (path, ...words) => {
@@ -548,7 +574,7 @@ const base = "http://127.0.0.1:5192";
           await page.setViewportSize({ width, height: 900 });
         }
       }
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "smoke") {
+      if (process.env.QA_SUITE === "smoke") {
         await role("admin");
         await go("/admin/line");
         await check("@demo", "299", "เชื่อมต่อแล้ว");
@@ -736,7 +762,7 @@ const base = "http://127.0.0.1:5192";
           assert.equal(sent, 1);
         }
       }
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "extended") {
+      if (process.env.QA_SUITE === "extended") {
         if (width === 375) {
           await role("unlinked");
           await go("/home");
@@ -1102,7 +1128,7 @@ const base = "http://127.0.0.1:5192";
           assert((await get("/admin/settings")).closedAt);
         }
       }
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "rounds") {
+      if (process.env.QA_SUITE === "rounds") {
         await role("admin");
         await go("/admin/checkin");
         await page.evaluate(() => fetch("/api/admin/settings", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({checkinRoundsPerDay:4})}));
@@ -1114,7 +1140,7 @@ const base = "http://127.0.0.1:5192";
         await button("เปิดรอบเช็กชื่อ").click();
         await page.getByText(/วันที่ 1 · QA-round/).first().waitFor();
       }
-      if (!process.env.QA_SUITE || process.env.QA_SUITE === "reset") {
+      if (process.env.QA_SUITE === "reset") {
         await role("mentor");
         let day = 26;
         await page.route("**/api/schedule", r => r.fulfill({ json: { data: [{
@@ -1161,6 +1187,44 @@ const base = "http://127.0.0.1:5192";
         await code.fill("N014");
         await page.getByRole("button", { name: "ยืนยันเช็คชื่อเข้า" }).click();
         await page.getByText(/เช็คชื่อรอบนี้ไปแล้ว.*09:15/).waitFor();
+      }
+      if (process.env.QA_SUITE === "images") {
+        await role("participant");
+        await page.route("**/api/special-activities/photo", r => r.fulfill({
+          json: {data: {id:"photo", title:"Photo", evidenceTypes:["IMAGE"], status:"open", points:1}}
+        }));
+        await go("/special/photo/submit");
+        const input = page.locator('input[type="file"]');
+        const tiny = { name:"tiny.heic", mimeType:"image/heic", buffer:Buffer.from("fixture") };
+        await input.setInputFiles(Array(5).fill(tiny));
+        await check("เลือกได้สูงสุด 4 รูป");
+        const bytes = await input.evaluate(async el => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 2048;
+          canvas.height = 1536;
+          const ctx = canvas.getContext("2d");
+          const pixels = ctx.createImageData(canvas.width,canvas.height);
+          for (let i=0; i<pixels.data.length; i+=4) {
+            pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = Math.random()*255;
+            pixels.data[i+3] = 255;
+          }
+          ctx.putImageData(pixels,0,0);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.97));
+          const dt = new DataTransfer();
+          dt.items.add(new File([blob],"camera.jpg",{type:blob.type}));
+          el.files = dt.files;
+          el.dispatchEvent(new Event("change",{bubbles:true}));
+          return blob.size;
+        });
+        let payload;
+        await page.route("**/api/special-activities/photo/submissions", r => {
+          payload = r.request().postDataBuffer();
+          return r.fulfill({status:201,json:{data:{id:"done"}}});
+        });
+        await page.getByText("ส่งหลักฐานของกลุ่ม",{exact:true}).click();
+        await page.waitForURL(base+"/special");
+        assert(payload.length < bytes && payload.includes("image/jpeg"));
+        console.log("JPEG original / multipart bytes", width, bytes, payload.length);
       }
       assert.deepEqual(faults, []);
 

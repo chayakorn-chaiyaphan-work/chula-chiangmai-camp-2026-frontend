@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { startExample } from "../../api/preview";
+import { startExample } from "../../api/previewExample";
 import { DEPARTMENT_LABEL } from "../../api/types";
 import { ScheduleDetailSheet } from "./ScheduleDetailSheet";
 

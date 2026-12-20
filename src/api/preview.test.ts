@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { endpoints } from "./endpoints";
 import { api } from "./client";
-import { startExample } from "./preview";
+import { startExample } from "./previewExample";
 import { resolveRole } from "../auth/role";
 
 it("isolates all role previews from the network and blocks writes", async () => {

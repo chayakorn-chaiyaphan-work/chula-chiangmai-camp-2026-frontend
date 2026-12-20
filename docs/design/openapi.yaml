@@ -108,7 +108,7 @@ paths:
               type: object
               properties:
                 text: { type: string, maxLength: 2000 }
-                images: { type: array, maxItems: 5, items: { type: string, format: binary } }
+                images: { type: array, maxItems: 4, items: { type: string, format: binary } }
       responses:
         "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Submission" } } } } } }
         "409": { $ref: "#/components/responses/Error" }

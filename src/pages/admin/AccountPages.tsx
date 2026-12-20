@@ -1,3 +1,4 @@
+import { useSearch } from "../../lib/useSearch";
 import { validPhone } from "../../lib/phone";
 import { PhoneInput } from "../../components/PhoneInput";
 import { mentorNames } from "../../lib/groupMentors";
@@ -5,7 +6,7 @@ import { adminGroupsQuery } from "../../api/queries";
 import { DepartmentFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, KeyRound, Plus } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
@@ -24,7 +25,7 @@ export function AccountsPage() {
   const [department, setDepartment] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
-  const deferred = useDeferredValue(q);
+  const deferred = useSearch(q);
   const [adding, setAdding] = useState(false);
   const query = useQuery({ queryKey: ["admin", "users", type, department, filter, deferred], queryFn: ({ signal }) => endpoints.admin.users({ type, department: (department || undefined) as Department | undefined, filter, q: deferred || undefined }, signal) });
   const roleBadge = (u: AdminUser) => (u.suspended ? <Badge tone="danger">ระงับ</Badge> : u.role === "admin" ? <Badge tone="pink">Admin</Badge> : <Badge tone="muted">{u.role === "staff" ? "Staff" : "ลูกค่าย"}</Badge>);

@@ -1,7 +1,6 @@
 import clsx from "clsx";
 import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
-import qrcode from "qrcode-generator";
-import { useEffect, useId, useMemo } from "react";
+import { useEffect, useId } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { errorMessage } from "../api/errors";
@@ -337,32 +336,4 @@ export function Async<T>({ query, children, skeletons = 3 }: { query: { data: T 
   if (query.isPending) return <Skeletons count={skeletons} />;
   if (query.error || query.data === undefined) return <QueryError error={query.error} onRetry={() => query.refetch()} />;
   return <>{children(query.data)}</>;
-}
-
-/* ---------- QR ---------- */
-
-export function CheckinCard({ code }: { code: string }) {
-  return (
-    <Card pad as="div">
-      <div className="code-card">
-        <QrCode value={code} label={"QR รหัส " + code} />
-        <div>
-          <small>รหัสประจำตัว</small>
-          <strong>{code}</strong>
-          <small>แสดงรหัสหรือ QR ให้ผู้ดูแลเช็กชื่อ</small>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-export function QrCode({ value, label }: { value: string; label: string }) {
-  const svg = useMemo(() => {
-    const qr = qrcode(0, "M");
-    qr.addData(value);
-    qr.make();
-    return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-  }, [value]);
-  // svg is generated locally from our own string by the QR library (no user markup)
-  return <div className="qr" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

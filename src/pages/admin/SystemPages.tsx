@@ -1,9 +1,11 @@
+import { useSearch } from "../../lib/useSearch";
 import { ExcelDownload, ReportViewer } from "../../components/ReportTools";
 import { adminSettingsQuery } from "../../api/queries";
-import { examples, logPreview, startExample, type Example } from "../../api/preview";
+import { logPreview } from "../../api/preview";
+import { examples, startExample, type Example } from "../../api/previewExample";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, TriangleAlert } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { CircleCheck, Clock, Copy, FileSpreadsheet, Navigation, CircleAlert } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
@@ -81,7 +83,7 @@ export function AuditPage() {
   const [kind, setKind] = useState<"view" | "change">("view");
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
-  const deferred = useDeferredValue(q);
+  const deferred = useSearch(q);
   const query = useInfiniteQuery({
     queryKey: ["admin", "audit", kind, category, deferred],
     initialPageParam: undefined as string | undefined,
@@ -172,7 +174,7 @@ export function CloseCampPage() {
   const copy = () => navigator.clipboard?.writeText(CONFIRM_TEXT).catch(() => undefined);
   return (
     <Page title="ปิดค่าย" back="/admin/manage">
-      <Note tone="danger" icon={<TriangleAlert size={16} />}>การปิดค่ายย้อนกลับไม่ได้ · ลูกค่ายและ staff จะเข้าแอปไม่ได้</Note>
+      <Note tone="danger" icon={<CircleAlert size={16} />}>การปิดค่ายย้อนกลับไม่ได้ · ลูกค่ายและ staff จะเข้าแอปไม่ได้</Note>
       {s?.closedAt && <Alert ok>ปิดค่ายแล้วเมื่อ {formatWhen(s.closedAt)}</Alert>}
       <p className="group-label">ก่อนปิดค่าย</p>
       <List>

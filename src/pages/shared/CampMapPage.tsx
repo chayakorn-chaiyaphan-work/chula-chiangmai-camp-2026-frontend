@@ -1,3 +1,4 @@
+import { scheduleQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -82,8 +83,7 @@ export default function CampMapPage() {
   const [problem, warn] = useState("");
   const query = useQuery({ queryKey: ["camp-map", admin ? "admin" : staff ? "staff" : "participant", inPreview()], queryFn: ({ signal }) => endpoints.campMap(signal), refetchOnMount: "always", refetchInterval: 60000 });
   const schedule = useQuery({
-    queryKey: [admin ? "admin" : "staff", "schedule"],
-    queryFn: ({ signal }) => admin ? endpoints.admin.activities(undefined, signal) : endpoints.schedule(undefined, signal),
+    ...scheduleQuery(admin),
     enabled: staff && category === "activity",
   });
   const activities = staff ? schedule.data ?? [] : [];

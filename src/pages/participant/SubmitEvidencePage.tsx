@@ -16,9 +16,10 @@ import {
 } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
+import { compressEvidence } from "../../lib/compressEvidence";
 import { canSubmit } from "./SpecialPage";
 
-const MAX_FILES = 5;
+const MAX_FILES = 4;
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
@@ -50,11 +51,11 @@ export function SubmitEvidencePage() {
     },
     networkMode: "always",
     retry: false,
-    mutationFn: () => {
+    mutationFn: async () => {
       const form = new FormData();
       if (text.trim()) form.set("text", text.trim());
-      files.forEach((f) => form.append("images", f));
       if (!navigator.onLine) throw new TypeError("offline");
+      for (const file of files) form.append("images", await compressEvidence(file));
       return endpoints.submitEvidence(id, form);
     },
     onSuccess: async () => {
@@ -65,7 +66,11 @@ export function SubmitEvidencePage() {
 
   const pick = (list: FileList | null) => {
     if (!list) return;
-    const next = [...files, ...Array.from(list)].slice(0, MAX_FILES);
+    const next = [...files, ...Array.from(list)];
+    if (next.length > MAX_FILES) {
+      setFileError(`เลือกได้สูงสุด ${MAX_FILES} รูป กรุณาเลือกใหม่`);
+      return;
+    }
     const bad = next.find((f) => !TYPES.includes(f.type) || f.size > MAX_BYTES);
     setFileError(
       bad ? "รองรับเฉพาะรูป JPG, PNG, WEBP หรือ HEIC ไม่เกิน 10 MB" : "",
@@ -127,11 +132,12 @@ export function SubmitEvidencePage() {
                     />
                     <strong>แตะเพื่อถ่ายรูปหรือเลือกรูป</strong>
                     <span className="muted" style={{ fontSize: 12 }}>
-                      JPG หรือ PNG ไม่เกิน 10 MB · สูงสุด {MAX_FILES} รูป
+                      JPG, PNG, WEBP หรือ HEIC ไม่เกิน 10 MB · สูงสุด {MAX_FILES} รูป
                     </span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={submit.isPending}
                       multiple
                       onChange={(e) => {
                         pick(e.target.files);
@@ -150,6 +156,7 @@ export function SubmitEvidencePage() {
                           onClick={() =>
                             setFiles(files.filter((_, j) => j !== i))
                           }
+                          disabled={submit.isPending}
                           aria-label={`ลบรูปที่ ${i + 1}`}
                         >
                           <img src={src} alt={`รูปหลักฐาน ${i + 1}`} />
@@ -168,10 +175,12 @@ export function SubmitEvidencePage() {
                   }
                   value={text}
                   maxLength={2000}
+                  disabled={submit.isPending}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="เช่น ถ่ายตอนพระอาทิตย์ตก ทุกคนอยู่ครบ"
                 />
               )}
+              {submit.isPending && needImage && <p role="status">กำลังเตรียมและส่งรูป…</p>}
               {submit.error && (
                 <Alert>
                   {submit.error instanceof TypeError ||

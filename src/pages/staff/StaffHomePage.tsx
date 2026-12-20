@@ -1,6 +1,6 @@
 import { AnnouncementList } from "../../components/AnnouncementList";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Sparkles, TriangleAlert, UsersRound } from "lucide-react";
+import { CalendarDays, Sparkles, CircleAlert, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { useMe } from "../../auth/SessionProvider";
@@ -41,7 +41,7 @@ export function StaffHomePage() {
             )}
             {h.myGroup && (h.myGroup.attentionCount ?? 0) > 0 && (
               <Link to="/staff/my-group?attention=1" className="note note--pink" style={{ fontSize: 13 }}>
-                <TriangleAlert size={16} aria-hidden="true" />
+                <CircleAlert size={16} aria-hidden="true" />
                 <span style={{ flex: 1 }}>น้อง {h.myGroup.attentionCount} คนมีเรื่องสุขภาพหรืออาหารที่ต้องระวัง</span> ›
               </Link>
             )}

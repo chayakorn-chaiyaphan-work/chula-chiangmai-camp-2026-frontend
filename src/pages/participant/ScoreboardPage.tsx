@@ -1,6 +1,6 @@
 import { scoreboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
-import { EyeOff } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useMe } from "../../auth/SessionProvider";
 import { Async, Badge, EmptyState, List, Row } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
@@ -15,7 +15,7 @@ export function ScoreboardPage() {
       <Async query={query}>
         {(board) => {
           if (!board.visible) {
-            return <EmptyState icon={<EyeOff />} title="ซ่อนอันดับอยู่" description="ทีมจัดค่ายซ่อนอันดับไว้ลุ้นตอนประกาศผล" />;
+            return <EmptyState icon={<Lock />} title="ซ่อนอันดับอยู่" description="ทีมจัดค่ายซ่อนอันดับไว้ลุ้นตอนประกาศผล" />;
           }
           const entries = [...(board.entries ?? [])].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
           const top = [entries[1], entries[0], entries[2]];

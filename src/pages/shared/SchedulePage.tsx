@@ -1,3 +1,4 @@
+import { scheduleQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -99,13 +100,8 @@ export function SchedulePage({
   const readOnly = useReadOnly();
   const [mine, setMine] = useState(false);
   const query = useQuery({
-    refetchInterval: 60000,
     refetchOnWindowFocus: true,
-    queryKey: [admin ? "admin" : "staff", "schedule"],
-    queryFn: ({ signal }) =>
-      admin
-        ? endpoints.admin.activities(undefined, signal)
-        : endpoints.schedule(undefined, signal),
+    ...scheduleQuery(admin),
   });
   const specials = useQuery({
     queryKey: ["special", "schedule", admin ? "admin" : "staff"],
@@ -116,10 +112,6 @@ export function SchedulePage({
   const [selected, select] = useState<string>();
   const [specialId, setSpecialId] = useState<string>();
   const [now, setNow] = useState(serverNow);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(serverNow()), 10000);
-    return () => window.clearInterval(timer);
-  }, []);
   const [params, setParams] = useSearchParams();
   const day = params.get("date");
   const setDay = (date: string) => {
@@ -142,6 +134,16 @@ export function SchedulePage({
       ),
     [current, manage, specials.data, mine, departments],
   );
+  // Wake at the next status change, with a minute fallback for clock corrections.
+  useEffect(() => {
+    let delay = selected ? 10000 : 60000;
+    for (const { start, end } of items) {
+      if (start > now) delay = Math.min(delay, start - now);
+      if (end > now) delay = Math.min(delay, end - now);
+    }
+    const timer = window.setTimeout(() => setNow(serverNow()), Math.max(0, now + delay - serverNow()));
+    return () => window.clearTimeout(timer);
+  }, [items, now, selected]);
   const active = selected
     ? query.data?.find((a) => a.id === selected && a.status !== "cancelled")
     : undefined;
@@ -158,6 +160,7 @@ export function SchedulePage({
           Date.parse(a.startsAt!) > Date.parse(active.startsAt!),
       );
   function show(a: MainActivity) {
+    setNow(serverNow());
     setDay(campDate(a.startsAt!));
     select(a.id);
   }

@@ -1,7 +1,8 @@
+import { CheckinCard } from "../../components/CheckinCard";
 import { CircleCheck, Info, LogOut } from "lucide-react";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
 import { useMe, useSession } from "../../auth/SessionProvider";
-import { Avatar, Button, Card, CheckinCard, KeyValues, Note, ProfileHeader } from "../../components/ui";
+import { Avatar, Button, Card, KeyValues, Note, ProfileHeader } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 

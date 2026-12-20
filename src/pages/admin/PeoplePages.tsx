@@ -2,7 +2,7 @@ import { ExcelDownload } from "../../components/ReportTools";
 import { groupMentors, mentorNames } from "../../lib/groupMentors";
 import { adminGroupsQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, FileSpreadsheet, Trophy, TriangleAlert } from "lucide-react";
+import { CircleCheck, FileSpreadsheet, Trophy, CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
@@ -195,7 +195,7 @@ export function ImportPage() {
           <SectionTitle title="3. ตรวจผลก่อนนำเข้า" />
           <List>
             <Row lead={<IconTile><CircleCheck size={18} /></IconTile>} title={`พร้อมนำเข้า ${ok} แถว`} sub={`ใหม่ ${preview.toCreate ?? 0} · อัปเดตข้อมูลเดิม ${preview.toUpdate ?? 0}`} />
-            {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><TriangleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
+            {(preview.errors ?? []).map((e, i) => <Row key={i} lead={<IconTile tone="danger"><CircleAlert size={18} /></IconTile>} title={`แถว ${e.row}: ${e.message}`} sub={`${e.field ? `ช่อง ${e.field} · ` : ""}จะข้ามแถวนี้`} />)}
           </List>
           {type !== "faculty_results" && type !== "groups" && (
             <List><Row title="สร้างรหัสประจำตัวให้คนใหม่อัตโนมัติ" sub={type === "staff" ? "ใช้รหัสว่างถัดไปตั้งแต่ P001 ถึง P999" : "ใช้รหัสว่างถัดไปตั้งแต่ N001 ถึง N999"} trail={<Toggle label="สร้างรหัสอัตโนมัติ" checked={generateCodes} onChange={setGenerateCodes} />} /></List>

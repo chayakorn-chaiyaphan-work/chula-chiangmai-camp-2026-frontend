@@ -1,7 +1,7 @@
+import { useSearch } from "../../lib/useSearch";
 import { DepartmentFilter } from "../../components/RosterFilters";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, ShieldCheck } from "lucide-react";
-import { useDeferredValue } from "react";
+import { Pencil, Lock } from "lucide-react";
 import { useUrlFilters } from "../../lib/useUrlFilters";
 import { endpoints } from "../../api/endpoints";
 import type { Department, DirectoryItem, DirectoryTag } from "../../api/types";
@@ -25,7 +25,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
   const me = useMe();
   const tags = (params.get("tags") ?? "").split(",").filter(Boolean) as DirectoryTag[];
   const department = (params.get("department") || "") as Department | "";
-  const deferredQ = useDeferredValue(q);
+  const deferredQ = useSearch(q);
 
   const toggleTag = (t: DirectoryTag) => set({ tags: (tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]).join(",") });
 
@@ -85,7 +85,7 @@ export function DirectoryPage({ admin = false }: { admin?: boolean }) {
       </Async>
       {admin
         ? <Note icon={<Pencil size={16} />}>Admin แตะชื่อเพื่อดูและแก้ไขข้อมูล · ระบบบันทึกทุกการแก้ไข</Note>
-        : <Note icon={<ShieldCheck size={16} />}>ข้อมูลศาสนาและสุขภาพใช้เพื่อจัดอาหารและดูแลความปลอดภัยเท่านั้น · การเปิดดูรายละเอียดถูกบันทึก</Note>}
+        : <Note icon={<Lock size={16} />}>ข้อมูลศาสนาและสุขภาพใช้เพื่อจัดอาหารและดูแลความปลอดภัยเท่านั้น · การเปิดดูรายละเอียดถูกบันทึก</Note>}
     </Page>
   );
 }

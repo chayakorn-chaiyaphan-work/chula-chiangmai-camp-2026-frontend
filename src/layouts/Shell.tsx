@@ -2,7 +2,7 @@ import { PhoneLink } from "../components/PhoneLink";
 import { UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, PhoneCall, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
+import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHandshake, Hourglass, House, LogOut, MapPin, Phone, Settings, Sparkles, Trophy, UserRound, UsersRound, X } from "lucide-react";
 import { createContext, Suspense, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -221,7 +221,7 @@ export function Page({ title, subtitle, back, action, children }: { title: strin
         title={title}
         back={back}
         action={action ?? (sos ? (
-          <button type="button" className="sos-button" onClick={openEmergency}><PhoneCall size={16} aria-hidden="true" /> ฉุกเฉิน</button>
+          <button type="button" className="sos-button" onClick={openEmergency}><Phone size={16} aria-hidden="true" /> ฉุกเฉิน</button>
         ) : undefined)}
       />
       <main className="app__main">

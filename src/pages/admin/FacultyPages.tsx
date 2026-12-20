@@ -1,8 +1,9 @@
+import { useSearch } from "../../lib/useSearch";
 import { adminGroupsQuery } from "../../api/queries";
 import { GroupFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, FileSpreadsheet, Sparkles, TriangleAlert } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { Clock, FileSpreadsheet, Sparkles, CircleAlert } from "lucide-react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
@@ -27,7 +28,7 @@ export function FacultyPage() {
   const [groupId, setGroupId] = useState("");
   const [has, setHas] = useState<"all" | "with" | "missing">("all");
   const [q, setQ] = useState("");
-  const deferred = useDeferredValue(q);
+  const deferred = useSearch(q);
   const [scheduling, setScheduling] = useState(false);
   const [confirmNow, setConfirmNow] = useState(false);
   const groups = useQuery(adminGroupsQuery);
@@ -56,7 +57,7 @@ export function FacultyPage() {
           <Stat tone="pink" value={missing} label="ยังไม่มีผล" />
         </StatsGrid>
       )}
-      {missing > 0 && !reveal?.revealed && <Note tone="pink" icon={<TriangleAlert size={16} />}>ยังมีน้อง {missing} คนที่ไม่มีผล · ระบบจะเตือนก่อนประกาศ</Note>}
+      {missing > 0 && !reveal?.revealed && <Note tone="pink" icon={<CircleAlert size={16} />}>ยังมีน้อง {missing} คนที่ไม่มีผล · ระบบจะเตือนก่อนประกาศ</Note>}
       <List><Row lead={<FileSpreadsheet size={18} className="accent-text" />} title="นำเข้าผลคณะจาก Excel" sub="รหัสน้อง, คณะที่ 1, คณะที่ 2, คณะที่ 3" to="/admin/import?type=faculty_results" /></List>
       <SearchInput value={q} onChange={setQ} placeholder="ค้นหาชื่อน้อง" />
       <Chips>

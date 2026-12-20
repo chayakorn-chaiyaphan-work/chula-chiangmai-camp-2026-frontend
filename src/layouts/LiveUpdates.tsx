@@ -3,9 +3,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe, useSession } from "../auth/SessionProvider";
 import { resolveRole } from "../auth/role";
 import { apiBaseUrl } from "../api/client";
-import { endpoints } from "../api/endpoints";
+import { scheduleQuery, setConnected } from "../api/queries";
+import { serverNow } from "../lib/time";
 import { inPreview } from "../api/preview";
 import { Note } from "../components/ui";
+
+const scores = ["scoreboard", "group", "groups", "scores", "score-history", "dashboard", "home"];
+const topics: Record<string, string[]> = {
+  scores,
+  schedule: ["schedule", "dashboard", "home"],
+  news: ["announcements", "home"],
+  faculty: ["faculty", "dashboard"],
+  special: ["special", "submissions", "dashboard", "home"],
+  approval: [...scores, "special", "submissions"],
+  groups: [...scores, "directory", "presence"],
+};
+const all = Object.values(topics).flat();
 
 export function LiveUpdates() {
   const client = useQueryClient();
@@ -16,47 +29,34 @@ export function LiveUpdates() {
     const events = new EventSource(apiBaseUrl + "/score-events", {
       withCredentials: true,
     });
+    events.onopen = () => setConnected(true);
+    events.onerror = () => setConnected(false);
     events.onmessage = event => {
-      if (event?.data === "settings") {
-        void refreshProfile().catch(() => undefined);
-      }
+      const topic = event?.data;
+      if (topic === "ready") return;
+      if (topic === "settings") void refreshProfile().catch(() => undefined);
+      const keys = topics[topic] ?? all;
       void client.invalidateQueries({
-        predicate: ({ queryKey }) =>
-          queryKey.some((key) =>
-            [
-              "schedule",
-              "special",
-              "announcements",
-              "faculty",
-              "scoreboard",
-              "group",
-              "groups",
-              "scores",
-              "dashboard",
-              "score-history",
-              "home",
-            ].includes(String(key)),
-          ),
+        predicate: ({ queryKey }) => queryKey.some(key => keys.includes(String(key))),
       });
     };
-    return () => events.close();
+    return () => {
+      setConnected(false);
+      events.close();
+    };
   }, [client, role, refreshProfile]);
   return role === "participant" ? null : <Reminder admin={role === "admin"} />;
 }
 
 function Reminder({ admin }: { admin: boolean }) {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(serverNow);
   const [dismissed, setDismissed] = useState<string[]>([]);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    const timer = window.setInterval(() => setNow(serverNow()), 15000);
     return () => clearInterval(timer);
   }, []);
   const { data } = useQuery({
-    queryKey: [admin ? "admin" : "staff", "schedule"],
-    queryFn: ({ signal }) =>
-      admin
-        ? endpoints.admin.activities(undefined, signal)
-        : endpoints.schedule(undefined, signal),
+    ...scheduleQuery(admin),
     refetchInterval: 60000,
   });
   const next = data

@@ -1,8 +1,9 @@
+import { useSearch } from "../../lib/useSearch";
 import { scoreboardQuery } from "../../api/queries";
 import { GroupFilter, DepartmentFilter } from "../../components/RosterFilters";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Lock } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { useUrlFilters } from "../../lib/useUrlFilters";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
@@ -22,7 +23,7 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
   const status = (params.get("status") || "") as PresenceStatus | "";
   const groupId = params.get("groupId") || "";
   const department = (params.get("department") || "") as Department | "";
-  const deferredQ = useDeferredValue(q);
+  const deferredQ = useSearch(q);
   const readOnly = useReadOnly();
   const [editing, setEditing] = useState<PresenceItem | null>(null);
 

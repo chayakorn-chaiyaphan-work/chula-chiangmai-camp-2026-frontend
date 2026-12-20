@@ -1,5 +1,5 @@
+import { useSearch } from "../../lib/useSearch";
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue } from "react";
 import { useUrlFilters } from "../../lib/useUrlFilters";
 import { useMe } from "../../auth/SessionProvider";
 import { endpoints } from "../../api/endpoints";
@@ -10,7 +10,7 @@ import { PersonRow } from "../shared/people";
 export function MyGroupPage() {
   const [params, set, q, setQuery] = useUrlFilters();
   const attention = params.get("attention") === "1";
-  const deferred = useDeferredValue(q);
+  const deferred = useSearch(q);
   const { staff } = useMe();
   const groupId = staff?.groupId ?? staff?.profile?.group?.id;
   const query = useQuery({

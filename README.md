@@ -76,7 +76,7 @@ VITE_BACKEND_PROXY_TARGET=http://localhost:8080
 
 ### Rich menu (สำหรับลูกค่าย)
 
-รูป [`public/rich-menu.png`](public/rich-menu.png) 2500 × 1686 แบ่ง 3 × 2 → `/home` `/special` `/scoreboard` `/group` `/me` `/emergency`
+รูป [`tools/rich-menu.png`](tools/rich-menu.png) 2500 × 1686 แบ่ง 3 × 2 → `/home` `/special` `/scoreboard` `/group` `/me` `/emergency`
 (staff/admin ที่กดจะถูกพาไปหน้าหลักของตัวเองอัตโนมัติ) · แก้หน้าตาที่ `rich-menu.html`, `src/rich-menu.tsx`, `src/styles/rich-menu.css`
 
 ```powershell

@@ -1,10 +1,11 @@
+import { useSearch } from "../../lib/useSearch";
 import { adminGroupsQuery, adminDashboardQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell, CalendarDays, CircleCheck, ClipboardCheck, Clock, FileSpreadsheet, Navigation, Search, Settings, Sparkles,
-  TriangleAlert, Trophy, UserRound, UsersRound,
+  CircleAlert, Trophy, UserRound, UsersRound,
 } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { endpoints } from "../../api/endpoints";
 import { Badge, GroupLabel, IconTile, List, Row, SearchInput, Stat, StatsGrid } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
@@ -32,14 +33,14 @@ const SECTIONS: Array<[string, Item[]]> = [
     { title: "ตัวอย่างตามบทบาท", sub: "ดูแบบน้อง / พี่กลุ่ม / พี่กิจกรรม", to: "/admin/view-as", icon: <Navigation size={18} /> },
     { title: "บันทึกการเข้าดูและแก้ไข", sub: "ใครดูข้อมูลใคร · ใครแก้อะไร เมื่อไร", to: "/admin/audit", icon: <Clock size={18} /> },
     { title: "ตั้งค่าค่าย", sub: "วันเวลา · เบอร์ฉุกเฉิน · เปิด/ปิดฟีเจอร์", to: "/admin/settings", icon: <Settings size={18} /> },
-    { title: "ปิดค่ายและข้อมูลส่วนตัว", sub: "ปิดระบบ · ลบ/ปิดการเข้าถึงข้อมูลส่วนตัว", to: "/admin/close", icon: <TriangleAlert size={18} />, tone: "danger" },
+    { title: "ปิดค่ายและข้อมูลส่วนตัว", sub: "ปิดระบบ · ลบ/ปิดการเข้าถึงข้อมูลส่วนตัว", to: "/admin/close", icon: <CircleAlert size={18} />, tone: "danger" },
   ]],
 ];
 
 /** 4.1 — every admin menu, plus search over menus and people/groups. */
 export function ManagePage() {
   const [q, setQ] = useState("");
-  const deferred = useDeferredValue(q.trim());
+  const deferred = useSearch(q.trim());
   const dashboard = useQuery(adminDashboardQuery);
   const groups = useQuery(adminGroupsQuery);
   const hits = useQuery({ queryKey: ["admin", "search", deferred], queryFn: ({ signal }) => endpoints.admin.search(deferred, signal), enabled: deferred.length >= 2 });

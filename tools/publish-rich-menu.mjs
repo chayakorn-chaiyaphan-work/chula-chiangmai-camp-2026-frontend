@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 const token = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
 const liffId = process.env.LINE_LIFF_ID?.trim() || process.env.VITE_LIFF_ID?.trim();
-const imagePath = resolve(process.env.RICH_MENU_IMAGE || "public/rich-menu.png");
+const imagePath = resolve(process.env.RICH_MENU_IMAGE || "tools/rich-menu.png");
 
 if (!token || !liffId) {
   throw new Error("LINE_CHANNEL_ACCESS_TOKEN and LINE_LIFF_ID (or VITE_LIFF_ID) are required");

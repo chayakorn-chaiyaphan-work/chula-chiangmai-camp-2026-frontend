@@ -18,19 +18,24 @@ export const adminDashboardQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
-export const adminScheduleQuery = queryOptions({
-  queryKey: ["admin", "schedule"],
-  queryFn: ({ signal }) => endpoints.admin.activities(undefined, signal),
+export const scheduleQuery = (admin: boolean) => queryOptions({
+  queryKey: [admin ? "admin" : "staff", "schedule"],
+  queryFn: ({ signal }) => admin ? endpoints.admin.activities(undefined, signal) : endpoints.schedule(undefined, signal),
 });
+export const adminScheduleQuery = scheduleQuery(true);
+
+let connected = false;
+export function setConnected(open: boolean) { connected = open; }
+const scoreInterval = () => connected ? 60000 : 15000;
 
 export const scoreboardQuery = queryOptions({
-  refetchInterval: 15000, refetchOnWindowFocus: "always",
+  refetchInterval: scoreInterval, refetchOnWindowFocus: "always",
   queryKey: ["scoreboard"],
   queryFn: ({ signal }) => endpoints.scoreboard(signal),
 });
 
 export const myGroupQuery = queryOptions({
-  queryKey: ["group", "me"], refetchInterval: 15000, refetchOnWindowFocus: "always",
+  queryKey: ["group", "me"], refetchInterval: scoreInterval, refetchOnWindowFocus: "always",
   queryFn: ({ signal }) => endpoints.myGroup(signal),
 });
 
