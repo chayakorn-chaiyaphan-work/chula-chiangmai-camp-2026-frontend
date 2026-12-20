@@ -34,6 +34,13 @@ const CampMapPage = lazy(() => import("./pages/shared/CampMapPage"));
 const LinkPage = page(() => import("./pages/link/LinkPage"), "LinkPage");
 const NotFoundPage = page(() => import("./pages/NotFoundPage"), "NotFoundPage");
 
+function FeatureGuard({ feature, children }: {
+  feature: "specialActivities" | "friendProfiles" | "emergencyButton";
+  children: React.ReactElement;
+}) {
+  return useMe().features?.[feature] === false ? <Navigate to="/home" replace /> : children;
+}
+
 const HomePage = page(participant, "HomePage");
 const SpecialPage = page(participant, "SpecialPage");
 const SubmitEvidencePage = page(participant, "SubmitEvidencePage");
@@ -132,13 +139,13 @@ export default function App() {
             {/* ลูกค่าย */}
             <Route element={<RoleGuard allow={["participant"]}><Shell /></RoleGuard>}>
               <Route path="home" element={<HomePage />} />
-              <Route path="special" element={<SpecialPage />} />
-              <Route path="special/:id/submit" element={<SubmitEvidencePage />} />
+              <Route path="special" element={<FeatureGuard feature="specialActivities"><SpecialPage /></FeatureGuard>} />
+              <Route path="special/:id/submit" element={<FeatureGuard feature="specialActivities"><SubmitEvidencePage /></FeatureGuard>} />
               <Route path="scoreboard" element={<ScoreboardPage />} />
               <Route path="group" element={<GroupPage />} />
-              <Route path="group/friends/:userId" element={<FriendPage />} />
+              <Route path="group/friends/:userId" element={<FeatureGuard feature="friendProfiles"><FriendPage /></FeatureGuard>} />
               <Route path="me" element={<MePage />} />
-              <Route path="emergency" element={<EmergencyPage />} />
+              <Route path="emergency" element={<FeatureGuard feature="emergencyButton"><EmergencyPage /></FeatureGuard>} />
             </Route>
 
             {/* พี่กลุ่ม + พี่กิจกรรม */}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMe } from "../auth/SessionProvider";
+import { useMe, useSession } from "../auth/SessionProvider";
 import { resolveRole } from "../auth/role";
 import { apiBaseUrl } from "../api/client";
 import { endpoints } from "../api/endpoints";
@@ -10,16 +10,22 @@ import { Note } from "../components/ui";
 export function LiveUpdates() {
   const client = useQueryClient();
   const role = resolveRole(useMe());
+  const { refreshProfile } = useSession();
   useEffect(() => {
     if (inPreview() || !window.EventSource) return;
     const events = new EventSource(apiBaseUrl + "/score-events", {
       withCredentials: true,
     });
-    events.onmessage = () =>
+    events.onmessage = event => {
+      if (event?.data === "settings") {
+        void refreshProfile().catch(() => undefined);
+        void client.invalidateQueries({queryKey: ["special"]});
+      }
       void client.invalidateQueries({
         predicate: ({ queryKey }) =>
           queryKey.some((key) =>
             [
+              "faculty",
               "scoreboard",
               "group",
               "groups",
@@ -30,8 +36,9 @@ export function LiveUpdates() {
             ].includes(String(key)),
           ),
       });
+    };
     return () => events.close();
-  }, [client, role]);
+  }, [client, role, refreshProfile]);
   return role === "participant" ? null : <Reminder admin={role === "admin"} />;
 }
 

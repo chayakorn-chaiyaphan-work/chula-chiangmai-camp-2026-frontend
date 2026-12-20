@@ -27,9 +27,31 @@ export function CheckinPage() {
 
   const [day, setDay] = useState("1");
   const [label, setLabel] = useState("");
+  const [closing, setClosing] = useState<string>();
+  const resetRound = () => {
+    setClosing(undefined);
+    setRecent([]);
+    setShowMissing(false);
+    setCode("");
+    setLabel("");
+    checkin.reset();
+    void queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+  };
+  const closeRound = useMutation({
+    mutationFn: endpoints.admin.closeRound,
+    onSuccess: () => {
+      queryClient.setQueryData(["admin", "round"], {});
+      resetRound();
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["admin", "round"] }),
+  });
   const openRound = useMutation({
     mutationFn: () => endpoints.admin.openRound(Number(day), label.trim()),
-    onSuccess: (value) => queryClient.setQueryData(["admin", "round"], value),
+    onSuccess: (value) => {
+      queryClient.setQueryData(["admin", "round"], value);
+      resetRound();
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin", "round"] }),
   });
   const round = useQuery({ queryKey: ["admin", "round"], queryFn: ({ signal }) => endpoints.admin.currentRound(signal), refetchInterval: 30_000 });
   const missing = useQuery({
@@ -47,6 +69,7 @@ export function CheckinPage() {
   const person = canLookup && !lookup.isFetching && !lookup.error ? lookup.data : undefined;
   const checkin = useMutation({
     mutationFn: (value: string) => endpoints.admin.checkin({ expectedPersonId: person?.id, code: value, roundId: round.data?.id }),
+    onError: () => queryClient.invalidateQueries({queryKey:["admin","round"]}),
     onSuccess: async (c) => {
       setRecent((list) => [c, ...list].slice(0, 20));
       setCode("");
@@ -84,7 +107,7 @@ export function CheckinPage() {
 
   const counts = type === "staff" ? round.data?.staff : round.data?.participants;
   const percent = counts?.total ? Math.round(((counts.checkedIn ?? 0) / counts.total) * 100) : 0;
-  const mine = recent.filter((c) => c.subject?.type === type);
+  const mine = recent.filter((c) => c.roundId === round.data?.id && c.subject?.type === type);
 
   return (
     <Page title="เช็คชื่อ" back="/admin/manage">
@@ -110,10 +133,16 @@ export function CheckinPage() {
             </div>
             <strong className="big-number">{counts?.checkedIn ?? 0} / {counts?.total ?? 0} คน</strong>
             <div className="progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+            {!readOnly && <Button variant="secondary" disabled={checkin.isPending} onClick={() => { closeRound.reset(); setClosing(r.id); }}>จบรอบเช็กชื่อ</Button>}
           </Card>
         )}
       </Async>
-      <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
+      <Sheet open={!!closing} title="จบรอบเช็กชื่อ?" onClose={() => setClosing(undefined)}>
+        <p>ประวัติการเช็กชื่อจะยังอยู่ เมื่อจบรอบแล้วจะรับเช็กชื่อในรอบนี้เพิ่มไม่ได้</p>
+        {closeRound.error && <Alert>{errorMessage(closeRound.error)}</Alert>}
+        <Button variant="danger" loading={closeRound.isPending} disabled={readOnly || !closing || closing !== round.data?.id} onClick={() => closing && closeRound.mutate(closing)}>ยืนยันจบรอบ</Button>
+      </Sheet>
+      {round.data?.id && <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
         <div style={{ display: "flex", gap: 8 }}>
           <input
             className="input input--code"
@@ -133,11 +162,11 @@ export function CheckinPage() {
         {person && <Card pad><strong>{person.nickname} · {person.name}</strong><div>{person.groupName ?? person.department}</div></Card>}
         {scanError && <Alert>{scanError}</Alert>}
         {checkin.error && <Alert>{errorMessage(checkin.error)}</Alert>}
-        {checkin.data && !checkin.isPending && !checkin.error && (
+        {checkin.data && checkin.data.roundId === round.data?.id && !checkin.isPending && !checkin.error && (
           <Alert ok>เช็คชื่อ {checkin.data.subject?.nickname || checkin.data.subject?.name} แล้ว · {formatTime(checkin.data.createdAt)}</Alert>
         )}
         <Button type="submit" icon={<CircleCheck size={18} />} loading={checkin.isPending} disabled={!valid || readOnly}>ยืนยันเช็คชื่อเข้า</Button>
-      </form>
+      </form>}
       {mine.length > 0 && (
         <>
           <SectionTitle title="เช็คชื่อล่าสุด (เครื่องนี้)" />

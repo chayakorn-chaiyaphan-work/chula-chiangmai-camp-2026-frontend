@@ -167,6 +167,7 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
     case "/me/faculty-results": return session.faculty;
     case "/staff/submissions": return session.submissions.filter(s => !params.get("status") || s.status === params.get("status"));
     case "/staff/home": return {
+      openActivities: activities.filter(a => a.status === "open").map(a => ({ id: a.id, title: a.title, closesAt: a.closesAt, submitted: false })),
       greetingName: preview.user?.displayName,
       nextActivity: source.schedule?.find(a => Date.parse(a.startsAt ?? "") > Date.now()),
       myGroup: preview.staff?.departments?.includes("GROUP") ? myGroup : undefined,
@@ -175,7 +176,7 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
         draft: activities.filter(a => a.status === "draft").length,
         groupsSubmitted: activities.reduce((n, a) => n + (a.submittedGroups ?? 0), 0),
       } : undefined,
-      presenceSummary: { participantsInCamp: members.filter(p => p.presence.status === "in_camp").length, participantsTotal: members.length, staffInCamp: 1, staffTotal: 1 },
+      presenceSummary: { participantsInCamp: members.filter(p => p.presence.status === "in_camp").length, participantsTotal: members.length, staffInCamp: mentors.filter(p => p.presence.status === "in_camp").length, staffTotal: mentors.length },
     };
     case "/directory": return previewDirectory(params);
     case "/staff/my-group/participants": return previewDirectory(params).items.filter(x => x.type === "participant" && (params.get("attention") !== "true" || x.tags.length));

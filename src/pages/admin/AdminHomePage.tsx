@@ -31,17 +31,15 @@ export function AdminHomePage() {
         {(d) => {
           const round = d.currentCheckinRound;
           const missingParticipants = (d.missingByGroup ?? []).reduce((s, g) => s + (g.count ?? 0), 0);
-          const missingText = (d.missingByGroup ?? []).slice(0, 2).map((g) => `${g.group?.name} ${g.count}`).join(" · ");
+          const missingText = (d.missingByGroup ?? []).slice(0, 2).map((g) => `${g.group?.name ?? "ยังไม่มีกลุ่ม"} ${g.count}`).join(" · ");
           return (
             <>
-              <p className="muted" style={{ fontSize: 13 }}>วันที่ {d.campDay} ของค่าย · {formatDateYear(new Date(serverNow()).toISOString())} · {formatTime(new Date(serverNow()).toISOString())}</p>
+              <p className="muted" style={{ fontSize: 13 }}>{d.campDay ? `วันที่ ${d.campDay} ของค่าย` : "ยังไม่เปิดรอบ"} · {formatDateYear(new Date(serverNow()).toISOString())} · {formatTime(new Date(serverNow()).toISOString())}</p>
               <div className="split dash-quick">
                 <Quick main to="/admin/checkin" title="เช็คชื่อ" sub="น้อง / staff · รหัสหรือ QR" icon={<CircleCheck size={20} />} />
                 <Quick main to="/admin/status" title="อัปเดตสถานะ" sub="เข้า-ออกค่าย ลูกค่าย / staff" icon={<UsersRound size={20} />} />
                 <Quick to="/admin/scores/new" title="ให้คะแนนกลุ่ม" sub="พิมพ์คะแนน" icon={<Trophy size={20} />} />
-                {desk
-                  ? <Quick to="/admin/evidence" title="ตรวจหลักฐาน" sub={`${d.pendingSubmissions ?? 0} รายการรอตรวจ`} icon={<ClipboardCheck size={20} />} />
-                  : <Quick to="/admin/announcements/new" title="เขียนประกาศ" sub="เผยแพร่บนหน้าเว็บ" icon={<Bell size={20} />} />}
+                <Quick to="/admin/announcements/new" title="เขียนประกาศ" sub="เผยแพร่บนหน้าเว็บ" icon={<Bell size={20} />} />
               </div>
               <div className="stats stats--2 dash-stats">
                 <Stat value={`${d.presence?.participantsInCamp ?? 0}/${d.presence?.participantsTotal ?? 0}`} label="ลูกค่ายอยู่ในค่าย" />
@@ -99,7 +97,7 @@ export function AdminGroupsPage() {
               <Row
                 key={g.group?.id}
                 lead={<span className="rank">#{g.rank}</span>}
-                title={g.group?.name}
+                title={g.group?.name ?? "ยังไม่มีกลุ่ม"}
                 sub={`${mentorNames(g)} · อยู่ในค่าย ${g.inCampCount ?? 0}/${g.participantCount ?? 0} คน`}
                 trail={<strong className="accent-text">{g.totalScore} คะแนน</strong>}
                 to={`/admin/groups/${g.group?.id}`}

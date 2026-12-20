@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "rich-menu:publish": "node tools/publish-rich-menu.mjs",
-    "api:types": "openapi-typescript docs/design/openapi.yaml -o src/api/schema.d.ts",
+    "api:types": "npx --yes --package=typescript@5.9.3 --package=openapi-typescript@7.13.0 openapi-typescript docs/design/openapi.yaml -o src/api/schema.d.ts",
     "mock": "node tools/mock-api.mjs"
   },
   "dependencies": {

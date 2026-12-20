@@ -16,7 +16,7 @@ import { SpecialRow } from "./SpecialPage";
 export function HomePage() {
   const me = useMe();
   const group = useQuery(myGroupQuery);
-  const special = useQuery(participantSpecialQuery);
+  const special = useQuery({ ...participantSpecialQuery, enabled: me.features?.specialActivities !== false });
   const p = me.participant;
   const open = (special.data ?? []).filter((a) => a.status === "open").slice(0, 2);
 
@@ -67,7 +67,7 @@ export function HomePage() {
 
 function FacultyCard() {
   const queryClient = useQueryClient();
-  const faculty = useQuery({ queryKey: ["faculty", "me"], queryFn: ({ signal }) => endpoints.myFaculty(signal), refetchOnWindowFocus: true });
+  const faculty = useQuery({ queryKey: ["faculty", "me"], queryFn: ({ signal }) => endpoints.myFaculty(signal), refetchInterval: 30_000, refetchOnWindowFocus: "always" });
 
   // When a reveal time is set, refetch right after it passes (server time). The backend decides what we see.
   const revealAt = faculty.data?.status === "pending" ? faculty.data.revealAt : null;

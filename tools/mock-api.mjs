@@ -87,7 +87,8 @@ setPresence("participant", "p4", "temporarily_out", "ไปห้องพยา
 setPresence("participant", "p5", "left_camp", "ผู้ปกครองมารับ (ไม่สบาย)", "admin", "s10", at(-120));
 staff.forEach((s, i) => setPresence("staff", s.id, "in_camp", null, "checkin", "s10", at(-260 + i)));
 setPresence("staff", "s1", "temporarily_out", "ไปซื้ออุปกรณ์ที่ตลาด กลับ 12:00", "admin", "s10", at(-30));
-const round = { id: "r1", campDay: 2, label: "เช้า", startsAt: dayAt(2, 7) };
+let roundsToday = 1;
+let round = { id: "r1", campDay: 2, label: "เช้า", startsAt: dayAt(2, 7) };
 const checkins = [
   ...participants.slice(0, 14).map((p, i) => ({ id: nextId("c"), roundId: "r1", type: "participant", subjectId: p.id, createdAt: at(-200 + i), cancelledAt: null })),
   ...staff.slice(0, 7).map((s, i) => ({ id: nextId("c"), roundId: "r1", type: "staff", subjectId: s.id, createdAt: at(-260 + i), cancelledAt: null })),
@@ -141,6 +142,7 @@ const specialView = (a, viewerGroupId) => {
 };
 const scoreView = (e) => ({ id: e.id, batchId: e.batchId ?? null, group: groupRef(e.groupId), points: e.points, reason: e.reason, source: e.source, activityName: e.activityId ? (activities.find((a) => a.id === e.activityId)?.name ?? special.find((a) => a.id === e.activityId)?.title) : null, reversalOf: e.reversalOf, reversedBy: scores.find((x) => x.reversalOf === e.id)?.id ?? null, createdByName: staffName(e.by), createdAt: e.createdAt });
 const roundView = () => {
+  if (!round.id) return {};
   const active = checkins.filter((c) => c.roundId === round.id && !c.cancelledAt);
   return { ...round, participants: { checkedIn: active.filter((c) => c.type === "participant").length, total: participants.length }, staff: { checkedIn: active.filter((c) => c.type === "staff").length, total: staff.length } };
 };
@@ -164,7 +166,7 @@ function meOf(v) {
     return { ...base, user: { id: p.userId, displayName: p.nickname, pictureUrl: "", role: "participant" }, linked: v.linked !== false, participant: { id: p.id, camperCode: p.camperCode, firstName: p.firstName, lastName: p.lastName, nickname: p.nickname, school: p.school, grade: p.grade, group: groupRef(p.groupId), info: info(p) }, staff: null };
   }
   const s = v.s;
-  return { ...base, user: { id: s.userId, displayName: s.nickname, pictureUrl: "", role: v.role }, linked: true, participant: null, staff: { departments: s.departments, groupId: s.groupId, staffCode: s.staffCode, profile: staffDetail(s), presence: presenceItem("staff", s) } };
+  return { ...base, user: { id: s.userId, displayName: s.nickname, pictureUrl: "", role: v.role }, linked: true, participant: null, staff: { lineLinkedAt: at(-3000), departments: s.departments, groupId: s.groupId, staffCode: s.staffCode, profile: staffDetail(s), presence: presenceItem("staff", s) } };
 }
 
 // ---------- routing ----------
@@ -223,6 +225,10 @@ on("GET", "/staff/home", ({ v }) => {
   const members = participants.filter((p) => p.groupId === g);
   const nextA = activities.filter((a) => Date.parse(a.startsAt) > Date.now()).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null;
   return {
+    openActivities: settings.features.specialActivities && (g || s.departments.includes("ACTIVITY")) ? special.filter(a => effectiveStatus(a) === "open").map(a => ({
+      id: a.id, title: a.title, closesAt: a.closesAt,
+      submitted: submissions.some(b => b.groupId === g && b.activityId === a.id && ["pending", "approved"].includes(b.status)),
+    })) : [],
     greetingName: `พี่${s.nickname}`,
     myGroup: g && !s.departments.includes("ACTIVITY") ? { group: groupRef(g), memberCount: members.length, rank: rankOf(g), totalScore: totalOf(g), attentionCount: members.filter((p) => tagsOf(p).some((t) => t !== "halal" && t !== "vegetarian")).length } : null,
     special: s.departments.includes("ACTIVITY") ? { open: special.filter((a) => effectiveStatus(a) === "open").length, draft: special.filter((a) => a.status === "draft").length, groupsSubmitted: submissions.filter((x) => x.status !== "rejected").length } : null,
@@ -276,8 +282,8 @@ on("GET", "/admin/dashboard", ({ v }) => {
   const missing = groups.map((g) => ({ group: g, count: participants.filter((p) => p.groupId === g.id && !active.has(p.id)).length })).filter((x) => x.count);
   const staffActive = new Set(checkins.filter((c) => c.roundId === round.id && !c.cancelledAt && c.type === "staff").map((c) => c.subjectId));
   const pending = submissions.filter((s) => s.status === "pending");
-  return { campDay: 2, presence: { participantsInCamp: participants.filter((p) => latest("participant", p.id).status === "in_camp").length, participantsTotal: participants.length, staffInCamp: staff.filter((s) => latest("staff", s.id).status === "in_camp").length, staffTotal: staff.length, temporarilyOut: [...participants.map((p) => latest("participant", p.id)), ...staff.map((s) => latest("staff", s.id))].filter((l) => l.status === "temporarily_out").length },
-    currentCheckinRound: roundView(), missingByGroup: missing, missingStaff: staff.filter((s) => !staffActive.has(s.id)).length, pendingSubmissions: pending.length, oldestPendingAt: pending.map((s) => s.createdAt).sort()[0] ?? null,
+  return { campDay: round.campDay ?? null, presence: { participantsInCamp: participants.filter((p) => latest("participant", p.id).status === "in_camp").length, participantsTotal: participants.length, staffInCamp: staff.filter((s) => latest("staff", s.id).status === "in_camp").length, staffTotal: staff.length, temporarilyOut: [...participants.map((p) => latest("participant", p.id)), ...staff.map((s) => latest("staff", s.id))].filter((l) => l.status === "temporarily_out").length },
+    currentCheckinRound: round.id ? roundView() : null, missingByGroup: round.id ? missing : [], missingStaff: round.id ? staff.filter((s) => !staffActive.has(s.id)).length : 0, pendingSubmissions: pending.length, oldestPendingAt: pending.map((s) => s.createdAt).sort()[0] ?? null,
     currentActivity: activities.find((a) => Date.parse(a.startsAt) <= Date.now() && Date.now() < Date.parse(a.endsAt)) ?? null };
 });
 on("GET", "/admin/search", ({ v, url }) => {
@@ -301,6 +307,19 @@ on("POST", "/admin/submissions/:id/approve", ({ v, params }) => {
 });
 on("POST", "/admin/submissions/:id/reject", ({ v, params, body }) => { needAdmin(v); const s = submissions.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); if (!body.reason) fail(422, "VALIDATION_FAILED"); s.status = "rejected"; s.rejectReason = body.reason; return submissionView(s); });
 on("POST", "/admin/submissions/:id/allow-resubmit", ({ v, params }) => { needAdmin(v); const s = submissions.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); s.canResubmit = true; });
+on("POST", "/admin/checkin-rounds", ({ v, body }) => {
+  needAdmin(v);
+  if (round.id) fail(409, "ROUND_ACTIVE");
+  if (roundsToday >= settings.checkinRoundsPerDay) fail(409, "ROUND_LIMIT");
+  roundsToday++;
+  round = { id: nextId("round"), campDay: body.campDay, label: body.label, startsAt: iso(Date.now()) };
+  return roundView();
+}, 201);
+on("POST", "/admin/checkin-rounds/:id/close", ({ v, params }) => {
+  needAdmin(v);
+  if (!round.id || params.id !== round.id) fail(409, "ROUND_CHANGED");
+  round = {};
+}, 204);
 on("GET", "/admin/checkin-rounds/current", ({ v }) => { needAdmin(v); return roundView(); });
 on("GET", "/admin/checkin-rounds/:id/missing", ({ v, url }) => {
   needAdmin(v);
@@ -327,6 +346,7 @@ on("PATCH", "/admin/announcements/:id", ({v,body,params}) => {
 });
 on("POST", "/admin/checkins", ({ v, body }) => {
   needAdmin(v);
+  if (!round.id || (body.roundId && body.roundId !== round.id)) fail(409, "ROUND_CHANGED");
   const p = participants.find((x) => x.camperCode === body.code || x.id === body.participantId);
   const s = staff.find((x) => x.staffCode === body.code || x.id === body.staffId);
   if (!p && !s) fail(404, "CODE_NOT_FOUND");
@@ -387,7 +407,9 @@ on("GET", "/admin/faculty-results", ({ v, url }) => {
     .filter((it) => has === "all" || (has === "with" ? it.results : !it.results));
   return { reveal: { revealAt: settings.facultyRevealAt, revealed: Boolean(revealed()) }, summary: { withResults: faculty.size, missing: participants.length - faculty.size }, items };
 });
-on("PUT", "/admin/faculty-results/:pid", ({ v, params, body }) => { needAdmin(v); faculty.set(params.pid, { ...body, updatedAt: iso(Date.now()) }); });
+on("PUT", "/admin/faculty-results/:pid", ({ v, params, body }) => { needAdmin(v);
+  if ([body.faculty1, body.faculty2, body.faculty3].some(x => x?.trim())) faculty.set(params.pid, { ...body, updatedAt: iso(Date.now()) });
+  else faculty.delete(params.pid); });
 on("PUT", "/admin/faculty-reveal", ({ v, body }) => { needAdmin(v); settings.facultyRevealAt = body.revealAt; });
 on("POST", "/admin/faculty-reveal/now", ({ v }) => { needAdmin(v); settings.facultyRevealAt = iso(Date.now()); });
 on("GET", "/admin/activities", ({ v }) => { needAdmin(v); return activities; });
@@ -449,8 +471,8 @@ on("POST", "/admin/view-as", ({ v, body }) => {
 on("DELETE", "/admin/view-as", () => { impersonating = null; });
 on("GET", "/admin/audit", ({ v, url }) => { needAdmin(v); return audit.filter((l) => (!q(url, "kind") || l.kind === q(url, "kind")) && (!q(url, "category") || l.category === q(url, "category"))).map((l) => ({ id: l.id, kind: l.kind, action: l.action, actorName: staffName(l.actor), actorRole: "staff", targetName: l.target, category: l.category, createdAt: l.createdAt })); });
 on("GET", "/admin/settings", ({ v }) => { needAdmin(v); const { facultyRevealAt: _skip, ...rest } = settings; return rest; });
-on("PATCH", "/admin/settings", ({ v, body }) => { needAdmin(v); Object.assign(settings, body); if (body.features) settings.features = { ...settings.features, ...body.features }; });
-on("POST", "/admin/camp/close", ({ v, body }) => { needAdmin(v); if (body.confirm !== "ปิดค่าย26") fail(422, "VALIDATION_FAILED"); settings.closedAt = iso(Date.now()); });
+on("PATCH", "/admin/settings", ({ v, body }) => { needAdmin(v); Object.assign(settings, { ...body, features: { ...settings.features, ...body.features } }); });
+on("POST", "/admin/camp/close", ({ v, body }) => { needAdmin(v); if (body.confirm !== "ปิดค่าย26") fail(422, "VALIDATION_FAILED"); settings.closedAt ??= iso(Date.now()); settings.retentionDueAt ??= iso(Date.parse(settings.closedAt) + settings.personalDataRetentionDays * 86400000); });
 
 // ---------- server ----------
 async function readBody(req) {

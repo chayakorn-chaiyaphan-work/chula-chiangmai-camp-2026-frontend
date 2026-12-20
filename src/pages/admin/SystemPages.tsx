@@ -115,7 +115,7 @@ function SettingsForm({ initial }: { initial: CampSettings }) {
   const readOnly = useReadOnly();
   const [s, setS] = useState<CampSettings>(initial);
   const f = s.features ?? {};
-  const save = useMutation({ mutationFn: () => endpoints.admin.updateSettings({ campName: s.campName, startsOn: s.startsOn, endsOn: s.endsOn, emergencyPhone: s.emergencyPhone, checkinRoundsPerDay: s.checkinRoundsPerDay, features: s.features, personalDataRetentionDays: s.personalDataRetentionDays }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
+  const save = useMutation({ mutationFn: () => endpoints.admin.updateSettings({ campName: s.campName, startsOn: s.startsOn, endsOn: s.endsOn, emergencyPhone: s.emergencyPhone, checkinRoundsPerDay: s.checkinRoundsPerDay, features: s.features, scoreboardVisible: s.scoreboardVisible }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
   const feature = (k: keyof NonNullable<CampSettings["features"]>, label: string) => (
     <Row title={label} trail={<Toggle label={label} checked={f[k] !== false} disabled={readOnly} onChange={(v) => setS({ ...s, features: { ...f, [k]: v } })} />} />
   );
@@ -154,7 +154,13 @@ export function CloseCampPage() {
   const [typed, setTyped] = useState("");
   const [days, setDays] = useState("");
   const close = useMutation({ mutationFn: () => endpoints.admin.closeCamp(typed), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
-  const retention = useMutation({ mutationFn: () => endpoints.admin.updateSettings({ personalDataRetentionDays: Number(days) }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }) });
+  const retention = useMutation({
+    mutationFn: () => endpoints.admin.updateSettings({ personalDataRetentionDays: Number(days) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
+      setDays("");
+    },
+  });
   const s = settings.data;
   const copy = () => navigator.clipboard?.writeText(CONFIRM_TEXT).catch(() => undefined);
   return (
@@ -168,11 +174,17 @@ export function CloseCampPage() {
         <Row lead={<CircleCheck size={18} className="muted" />} title="แจ้งทุกคนว่าแอปจะปิด" sub="เขียนประกาศ" to="/admin/announcements/new" />
       </List>
       <p className="group-label">ข้อมูลส่วนตัว (PDPA)</p>
+      {s?.retentionCompletedAt ? <Alert ok>ล้างข้อมูลติดต่อและสุขภาพแล้ว {formatWhen(s.retentionCompletedAt)}</Alert> :
+        s?.retentionDueAt ? <Note>กำหนดล้างข้อมูลติดต่อและสุขภาพ {formatWhen(s.retentionDueAt)}</Note> :
+        s?.closedAt ? <Note>ไม่มีการตั้งเวลาล้างข้อมูล</Note> : <>
       <TextInput label="ลบเบอร์ ผู้ติดต่อฉุกเฉิน และข้อมูลสุขภาพ อัตโนมัติหลังจบค่าย" type="number" min={1} suffix="วัน" value={days || String(s?.personalDataRetentionDays ?? "")} onChange={(e) => setDays(e.target.value)} />
-      {days && <Button variant="secondary" loading={retention.isPending} disabled={readOnly || !(Number(days) > 0)} onClick={() => retention.mutate()}>บันทึกระยะเวลาเก็บข้อมูล</Button>}
+      {days && <Button variant="secondary" loading={retention.isPending} disabled={readOnly || !Number.isInteger(Number(days)) || Number(days) < 1 || Number(days) > 36500} onClick={() => retention.mutate()}>บันทึกระยะเวลาเก็บข้อมูล</Button>}
+      {retention.error && <Alert>{errorMessage(retention.error)}</Alert>}
+      {days && <Note>บันทึกระยะเวลาเก็บข้อมูลก่อนยืนยันปิดค่าย</Note>}
+      </>}
       <TextInput label={<>พิมพ์ “{CONFIRM_TEXT}” เพื่อยืนยัน <button type="button" className="pill" onClick={copy} aria-label="คัดลอกข้อความยืนยัน"><Copy size={12} /></button></>} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
       {close.error && <Alert>{errorMessage(close.error)}</Alert>}
-      <Button variant="danger" loading={close.isPending} disabled={typed !== CONFIRM_TEXT || readOnly || Boolean(s?.closedAt)} onClick={() => close.mutate()}>ปิดค่ายและปิดระบบ</Button>
+      <Button variant="danger" loading={close.isPending} disabled={!s || !!days || retention.isPending || typed !== CONFIRM_TEXT || readOnly || Boolean(s?.closedAt)} onClick={() => close.mutate()}>ปิดค่ายและปิดระบบ</Button>
     </Page>
   );
 }

@@ -1406,6 +1406,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/checkin-rounds/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Closed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/checkin-rounds/{id}/missing": {
         parameters: {
             query?: never;
@@ -3623,6 +3658,8 @@ export interface components {
                 departments?: components["schemas"]["Department"][];
                 /** @description กลุ่มที่ดูแล (ฝ่าย GROUP) */
                 groupId?: string | null;
+                /** Format: date-time */
+                lineLinkedAt?: string | null;
                 /** @description รหัส staff (ST-XXXXX) สำหรับเช็คชื่อ แสดง + QR ในหน้า "ฉัน" */
                 staffCode?: string;
                 profile?: components["schemas"]["StaffDetail"];
@@ -3802,6 +3839,13 @@ export interface components {
             audienceDepartments?: components["schemas"]["Department"][];
         };
         StaffHome: {
+            openActivities?: {
+                id: string;
+                title: string;
+                /** Format: date-time */
+                closesAt: string;
+                submitted: boolean;
+            }[];
             greetingName?: string;
             /** @description ฝ่าย GROUP */
             myGroup?: {
@@ -4149,6 +4193,10 @@ export interface components {
                 friendProfiles?: boolean;
             };
             personalDataRetentionDays?: number;
+            /** Format: date-time */
+            readonly retentionDueAt?: string | null;
+            /** Format: date-time */
+            readonly retentionCompletedAt?: string | null;
             /** Format: date-time */
             readonly closedAt?: string | null;
         };

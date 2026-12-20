@@ -109,14 +109,14 @@ export function Shell() {
         <LiveUpdates />
         <Outlet />
         <nav className="tabbar" aria-label="เมนูหลัก">
-          {TABS[role].map(({ to, label, icon: Icon, end }) => (
+          {TABS[role].filter(tab => tab.to !== "/special" || me.features?.specialActivities !== false).map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx("tab", isActive && "is-active")}>
               <span className="tab__icon"><Icon size={21} aria-hidden="true" /></span>
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
-        {role === "participant" && <EmergencySheet open={emergency} onClose={() => setEmergency(false)} />}
+        {role === "participant" && me.features?.emergencyButton !== false && <EmergencySheet open={emergency} onClose={() => setEmergency(false)} />}
       </div>
     </ShellContext.Provider>
   );

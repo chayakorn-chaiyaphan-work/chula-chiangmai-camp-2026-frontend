@@ -83,7 +83,7 @@ export function LinkPage() {
         <h1 style={{ font: "600 24px/1.2 var(--font-heading)", marginTop: 12 }}>{notFound ? "ไม่พบข้อมูลนี้" : "ยืนยันตัวตนครั้งแรก"}</h1>
         <p className="muted">
           {notFound
-            ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น N001 หรือ P001"
+            ? "ไม่พบรหัสนี้ในระบบ ลองเช็กว่าพิมพ์ครบและถูกต้อง เช่น N001 หรือ P001 ใช้เลข 0 แทนตัว O"
             : "น้องค่ายใช้รหัส N ตามด้วยเลข 3 หลัก ส่วนพี่สตาฟและแอดมินใช้รหัส P ตามด้วยเลข 3 หลัก"}
         </p>
         <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
@@ -103,7 +103,7 @@ export function LinkPage() {
             {notFound ? "ลองอีกครั้ง" : "ตรวจสอบรหัส"}
           </Button>
         </form>
-        <p className="muted" style={{ fontSize: 13, textAlign: "center" }}>หารหัสไม่เจอ? ทักแชต LINE ค่าย หรือถามพี่ทีมงาน</p>
+        <p className="muted" style={{ fontSize: 13, textAlign: "center" }}>หารหัสไม่เจอ? <a className="accent-text" href="https://line.me/R/oaMessage/%40944zwqfc/">ทักแชต LINE ค่าย</a> หรือถามพี่ทีมงาน</p>
       </div>
     </main>
   );

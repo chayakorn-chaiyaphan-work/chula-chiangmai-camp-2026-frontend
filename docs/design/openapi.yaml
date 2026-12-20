@@ -279,6 +279,12 @@ paths:
       responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CheckinRound" } } } } } } }
   /admin/checkin-rounds/current:
     get: { tags: [admin], x-roles: [admin], summary: "รอบปัจจุบัน + ตัวเลข (4.4)", responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/CheckinRound" } } } } } } } }
+  /admin/checkin-rounds/{id}/close:
+    post:
+      tags: [admin]
+      x-roles: [admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { description: Closed } }
   /admin/checkin-rounds/{id}/missing:
     get:
       tags: [admin]
@@ -693,6 +699,7 @@ components:
           properties:
             departments: { type: array, items: { $ref: "#/components/schemas/Department" } }
             groupId: { type: [string, "null"], description: กลุ่มที่ดูแล (ฝ่าย GROUP) }
+            lineLinkedAt: { type: [string, "null"], format: date-time }
             staffCode: { type: string, description: รหัส staff (ST-XXXXX) สำหรับเช็คชื่อ แสดง + QR ในหน้า "ฉัน" }
             profile: { $ref: "#/components/schemas/StaffDetail" }
             presence: { $ref: "#/components/schemas/PresenceItem" }
@@ -809,6 +816,16 @@ components:
     StaffHome:
       type: object
       properties:
+        openActivities:
+          type: array
+          items:
+            type: object
+            required: [id, title, closesAt, submitted]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              closesAt: { type: string, format: date-time }
+              submitted: { type: boolean }
         greetingName: { type: string }
         myGroup: { type: [object, "null"], description: ฝ่าย GROUP, properties: { group: { $ref: "#/components/schemas/GroupRef" }, memberCount: { type: integer }, rank: { type: integer }, totalScore: { type: integer }, attentionCount: { type: integer } } }
         special: { type: [object, "null"], description: ฝ่าย ACTIVITY, properties: { open: { type: integer }, draft: { type: integer }, groupsSubmitted: { type: integer } } }
@@ -1060,4 +1077,6 @@ components:
         scoresLocked: { type: boolean }
         features: { type: object, properties: { specialActivities: { type: boolean }, emergencyButton: { type: boolean }, friendProfiles: { type: boolean } } }
         personalDataRetentionDays: { type: integer }
+        retentionDueAt: { type: [string, "null"], format: date-time, readOnly: true }
+        retentionCompletedAt: { type: [string, "null"], format: date-time, readOnly: true }
         closedAt: { type: [string, "null"], format: date-time, readOnly: true }

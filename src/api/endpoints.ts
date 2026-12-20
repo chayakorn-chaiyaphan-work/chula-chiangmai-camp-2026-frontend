@@ -77,6 +77,7 @@ export const endpoints = {
     allowResubmit: (id: string) => api.post<void>(`/admin/submissions/${encodeURIComponent(id)}/allow-resubmit`),
 
     openRound: (campDay: number, label: string) => api.post<CheckinRound>("/admin/checkin-rounds", { campDay, label }),
+    closeRound: (id: string) => api.post<void>(`/admin/checkin-rounds/${encodeURIComponent(id)}/close`),
     currentRound: (signal?: Sig) => api.get<CheckinRound>("/admin/checkin-rounds/current", signal),
     missing: (roundId: string, type: SubjectType, signal?: Sig) => api.get<PersonRef[]>(`/admin/checkin-rounds/${encodeURIComponent(roundId)}/missing${qs({ type })}`, signal),
     previewCheckin: (code: string) => api.post<PersonRef>("/admin/checkins/preview", { code }),

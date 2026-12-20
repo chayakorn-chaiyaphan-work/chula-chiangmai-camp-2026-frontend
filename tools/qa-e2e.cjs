@@ -20,7 +20,7 @@ const base = "http://127.0.0.1:5192";
       logLevel: "error",
     });
     assert(
-      [undefined, "roles", "admin", "smoke", "extended"].includes(
+      [undefined, "roles", "admin", "smoke", "extended", "rounds"].includes(
         process.env.QA_SUITE,
       ),
     );
@@ -92,6 +92,7 @@ const base = "http://127.0.0.1:5192";
         // TC1–19 onboarding and session transitions
         await role("unlinked");
         await view("/", "ยืนยันตัวตนครั้งแรก", "หารหัสไม่เจอ");
+        assert.equal(await page.locator('a[href="https://line.me/R/oaMessage/%40944zwqfc/"]').count(), 1);
         const validate = page.locator("button[type=submit]");
         for (const code of ["", "NO01", "N000"]) {
           await field.fill(code);
@@ -135,6 +136,21 @@ const base = "http://127.0.0.1:5192";
           results: { faculty1: "QA-A", faculty2: "QA-B", faculty3: "QA-C" },
         });
         await view("/home", "QA-A", "QA-B", "QA-C");
+        await fake("/me/faculty-results", {status:"revealed",results:{faculty1:"QA-updated"}});
+        await page.evaluate(() => window.events.onmessage());
+        await page.getByText("คณะQA-updated", {exact:true}).waitFor();
+        await page.route("**/api/me", async r => {
+          const res = await r.fetch();
+          const json = await res.json();
+          json.data.features.specialActivities = false;
+          await r.fulfill({json});
+        });
+        for (const url of ["/special","/special/blocked/submit"]) {
+          await go(url);
+          await page.waitForURL(base + "/home");
+          assert.equal(await page.locator("a[href='/special']").count(), 0);
+        }
+        await page.unroute("**/api/me");
         await view("/special", "เปิดอยู่", "ปิดรับ");
         for (const [status, prior] of [
           ["open", "pending"],
@@ -183,7 +199,12 @@ const base = "http://127.0.0.1:5192";
           assert(!page.url().includes("/admin"));
         }
         await role("mentor");
-        await view("/staff", "น้องในกลุ่ม", "ต้องระวัง", "กิจกรรมถัดไป");
+        await view("/staff", "น้องในกลุ่ม", "ต้องระวัง", "กิจกรรมถัดไป", "กิจกรรมพิเศษของกลุ่ม");
+        assert(!(await body()).includes("undefined"));
+        await fake("/staff/home", {nextActivity:{name:"QA-next", startsAt:"2026-12-25T20:00:00Z", endsAt:"2026-12-25T21:00:00Z"}});
+        await view("/staff","QA-next");
+        assert.equal(await page.locator("a[href='/staff/schedule?date=2026-12-26']").count(),1);
+        await page.unroute("**/api/staff/home");
         const at = (min) => new Date(Date.now() + min * 60000).toISOString();
         await fake(
           "/schedule",
@@ -223,8 +244,10 @@ const base = "http://127.0.0.1:5192";
           await view(path, "20 ธ.ค.", "25 ธ.ค.");
           const times = page.locator(".timeline-time");
           await page.locator(".schedule-days button").filter({ hasText: "20 ธ.ค." }).click();
+          await times.filter({hasText:"09:25"}).waitFor();
           assert.deepEqual(await times.allTextContents(), ["09:25"]);
           await page.locator(".schedule-days button").filter({ hasText: "25 ธ.ค." }).click();
+          await times.filter({hasText:"08:45"}).waitFor();
           assert.deepEqual(await times.allTextContents(), ["08:45", "10:15"]);
           await page.locator(".schedule-card").first().click();
           await page.getByRole("dialog").waitFor();
@@ -279,7 +302,7 @@ const base = "http://127.0.0.1:5192";
         await click("ล้างตัวกรอง");
         await click("Staff");
         await view("/staff/staff/s2", "ดูได้อย่างเดียว");
-        await view("/staff/me", "P002", "พี่กลุ่ม", "QR");
+        await view("/staff/me", "P002", "พี่กลุ่ม", "QR", "วันที่ผูก LINE");
         await role("activity");
         await view("/staff", "กิจกรรม");
         await view("/staff/special", "ฉบับร่าง", "เปิดอยู่", "ปิดแล้ว");
@@ -364,7 +387,8 @@ const base = "http://127.0.0.1:5192";
           await score.locator("button").click();
           assert.equal(await score.locator("input").inputValue(),"17");
         }
-        await view("/admin", "เช็คชื่อ", "กิจกรรมตอนนี้");
+        await view("/admin", "เช็คชื่อ", "กิจกรรมตอนนี้", "เขียนประกาศ");
+        assert(!(await body()).includes("undefined"));
         await view("/admin/manage", "สถานะ LINE OA");
         await field.fill("โควตา");
         await check("สถานะ LINE OA");
@@ -957,7 +981,10 @@ const base = "http://127.0.0.1:5192";
               .status,
             "rejected",
           );
-          await post("/admin/checkins", { code: "N001" }, 409);
+          // Seed the active round explicitly, independent of other viewport runs.
+          const entry = await post("/admin/checkins", { code: "N016" }, 201);
+          assert.equal(entry.roundId, (await get("/admin/checkin-rounds/current")).id);
+          await post("/admin/checkins", { code: "N016" }, 409);
           const presence = { subjectType: "participant", subjectId: "p1" };
           await post("/admin/presence", {
             ...presence,
@@ -1052,6 +1079,18 @@ const base = "http://127.0.0.1:5192";
           await post("/admin/camp/close", { confirm: "ปิดค่าย26" });
           assert((await get("/admin/settings")).closedAt);
         }
+      }
+      if (!process.env.QA_SUITE || process.env.QA_SUITE === "rounds") {
+        await role("admin");
+        await go("/admin/checkin");
+        await page.evaluate(() => fetch("/api/admin/settings", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({checkinRoundsPerDay:4})}));
+        const button = name => page.getByRole("button",{name,exact:true});
+        await button("จบรอบเช็กชื่อ").click();
+        await button("ยืนยันจบรอบ").click();
+        await button("เปิดรอบเช็กชื่อ").waitFor();
+        await page.getByPlaceholder("เช่น รอบเช้า").fill("QA-round");
+        await button("เปิดรอบเช็กชื่อ").click();
+        await page.getByText(/วันที่ 1 · QA-round/).first().waitFor();
       }
       assert.deepEqual(faults, []);
 

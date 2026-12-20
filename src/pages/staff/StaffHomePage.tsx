@@ -6,7 +6,7 @@ import { endpoints } from "../../api/endpoints";
 import { useMe } from "../../auth/SessionProvider";
 import { Async, Avatar, Badge, Card, List, ProfileHeader, Row, SectionTitle, Stat, StatsGrid } from "../../components/ui";
 import { Page } from "../../layouts/Shell";
-import { formatRemaining, formatTime } from "../../lib/time";
+import { campDate, formatDate, formatRemaining, formatTime } from "../../lib/time";
 
 export function StaffHomePage() {
   const me = useMe();
@@ -69,18 +69,26 @@ export function StaffHomePage() {
 
             <SectionTitle title="กิจกรรมถัดไป" action={<Link to="/staff/schedule">ตารางทั้งหมด</Link>} />
             {h.nextActivity ? (
-              <Link to="/staff/schedule" className="card card--pad">
+              <Link to={h.nextActivity.startsAt ? `/staff/schedule?date=${campDate(h.nextActivity.startsAt)}` : "/staff/schedule"} className="card card--pad">
                 <span><Badge tone="dark">{formatRemaining(h.nextActivity.startsAt)}</Badge></span>
                 <strong style={{ font: "600 18px var(--font-heading)" }}>{h.nextActivity.name}</strong>
                 <span className="muted" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
-                  <CalendarDays size={14} aria-hidden="true" /> {formatTime(h.nextActivity.startsAt)}–{formatTime(h.nextActivity.endsAt)} · {h.nextActivity.location}
+                  <CalendarDays size={14} aria-hidden="true" /> {formatDate(h.nextActivity.startsAt)} · {formatTime(h.nextActivity.startsAt)}–{formatTime(h.nextActivity.endsAt)} · {h.nextActivity.location}
                 </span>
               </Link>
-            ) : <p className="muted">ไม่มีกิจกรรมถัดไปวันนี้</p>}
-            {h.special && (h.special.open ?? 0) > 0 && (
-              <List>
-                <Row lead={<Sparkles size={18} className="accent-text" />} title="ดูกิจกรรมพิเศษที่เปิดอยู่" to="/staff/special" />
-              </List>
+            ) : <p className="muted">ไม่มีกิจกรรมถัดไป</p>}
+            {(h.myGroup || h.special) && me.features?.specialActivities !== false && (
+              <>
+                <SectionTitle title={h.myGroup ? "กิจกรรมพิเศษของกลุ่ม" : "กิจกรรมพิเศษที่เปิดอยู่"} />
+                {h.openActivities?.length ? <List>
+                  {h.openActivities.map(a => (
+                    <Row key={a.id} lead={<Sparkles size={18} className="accent-text" />} title={a.title}
+                      sub={`ปิดรับ ${formatDate(a.closesAt)} · ${formatTime(a.closesAt)}`}
+                      trail={h.myGroup ? <Badge>{a.submitted ? "ส่งแล้ว" : "ยังไม่ส่ง"}</Badge> : undefined}
+                      to={h.special ? "/staff/special" : undefined} />
+                  ))}
+                </List> : <p className="muted">ยังไม่มีกิจกรรมที่เปิดอยู่</p>}
+              </>
             )}
           </>
         )}

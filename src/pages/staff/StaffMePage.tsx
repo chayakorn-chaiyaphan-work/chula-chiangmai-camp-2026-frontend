@@ -31,6 +31,7 @@ export function StaffMePage() {
         </Card>
       )}
       <KeyValues items={[
+        ["วันที่ผูก LINE", s?.lineLinkedAt ? formatWhen(s.lineLinkedAt) : "–"],
         ["เบอร์ติดต่อ", p?.phone],
         ["ผู้ติดต่อฉุกเฉิน", [p?.emergencyContactName, p?.emergencyContactPhone].filter(Boolean).join(" · ")],
         ["อาหาร / แพ้", [DIET_LABEL[p?.dietType ?? ""] ?? p?.dietType, p?.foodAllergies && `แพ้${p.foodAllergies}`].filter(Boolean).join(" · ")],
