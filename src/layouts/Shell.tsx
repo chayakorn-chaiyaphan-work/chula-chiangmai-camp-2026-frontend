@@ -37,7 +37,8 @@ const TABS: Record<AppRole, Tab[]> = {
   mentor: [
     { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
-    { to: "/staff/my-group", label: "น้องในกลุ่ม", icon: UsersRound },
+    { to: "/staff/my-group", label: "คนในกลุ่ม", icon: UsersRound },
+    { to: "/staff/scoreboard", label: "อันดับ", icon: Trophy },
     { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
     { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/staff/me", label: "ฉัน", icon: UserRound },

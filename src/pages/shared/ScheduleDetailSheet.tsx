@@ -67,7 +67,7 @@ export function ScheduleDetailSheet({ activity: a, next, now, admin, onNext, onC
   return <Sheet open title="รายละเอียดกิจกรรม" onClose={onClose}>
     <div><Badge tone="dark">{status}</Badge></div>
     <h3>{a.name}</h3>
-    <p>{a.campDay === 0 ? "วันซ้อม" : "Day " + a.campDay} · {formatDate(a.startsAt)} · {formatTime(a.startsAt)}{a.endsAt && " – " + formatTime(a.endsAt)}</p>
+    <p>{a.campDay === 0 ? "วันซ้อม" : "วันที่ " + a.campDay} · {formatDate(a.startsAt)} · {formatTime(a.startsAt)}{a.endsAt && " – " + formatTime(a.endsAt)}</p>
     {a.location && <p>สถานที่ · {a.location}</p>}
     {a.targetEnd && <Note>เป้าหมายเวลา · {a.targetEnd}</Note>}
     {a.support && <p>ทีมสนับสนุน · {a.support}</p>}

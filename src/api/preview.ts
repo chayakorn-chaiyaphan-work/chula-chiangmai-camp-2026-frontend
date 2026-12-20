@@ -1,4 +1,4 @@
-import { child, friends, group, members, mentor, myGroup, previewDirectory, previewPresence } from "./previewPeople";
+import { child, friends, group, members, mentor, mentors, myGroup, previewDirectory, previewPresence } from "./previewPeople";
 import type { Me, Department, Announcement, MainActivity, SpecialActivity, CampSettings, Scoreboard, MyFacultyResults, Submission } from "./types";
 
 export const examples = {
@@ -160,7 +160,7 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
     case "/me": return preview;
     case "/groups/me": return myGroup;
     case "/scoreboard": {
-      const board = source.board ?? { visible: false, entries: [] };
+      const board = source.board ?? { visible: !!preview.staff, entries: [] };
       if (!preview.staff) return board;
       return { ...board, entries: [...(board.entries ?? []), { group, rank: myGroup.rank, totalScore: myGroup.totalScore }] };
     }
@@ -193,7 +193,10 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
         return item;
       }
       if (route.startsWith("/special-activities/")) return activities.find(a => a.id === id) ?? null;
-      if (route === "/directory/staff/" + mentor.id) return { ...mentor, profile: mentor };
+      if (route.startsWith("/directory/staff/")) {
+        const person = mentors.find(p => p.id === id);
+        return person ? { ...person, group } : null;
+      }
       if (route.startsWith("/groups/me/members/")) {
         const friend = friends.find(x => x.userId === id);
         if (!friend || !preview.participant || preview.features?.friendProfiles === false) {

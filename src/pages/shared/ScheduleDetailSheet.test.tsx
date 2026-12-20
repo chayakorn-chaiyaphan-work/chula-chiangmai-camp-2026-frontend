@@ -22,7 +22,9 @@ it("shows timed activities and synthetic contacts without calls or writes in pre
   expect(screen.getByText(/เหลืออีก 12 นาที/)).toBeInTheDocument();
   expect(await screen.findByRole("link", { name: /ภาพฐาน/ })).toHaveAttribute("href", "/plan");
   fireEvent.click(screen.getByText(DEPARTMENT_LABEL.GROUP));
-  fireEvent.click(await screen.findByText("ดูเบอร์"));
+  const contacts = await screen.findAllByText("ดูเบอร์");
+  expect(contacts).toHaveLength(3);
+  fireEvent.click(contacts[0]);
   expect(await screen.findByText("0000000000")).toBeInTheDocument();
   expect(document.querySelector('a[href^="tel:"]')).toBeNull();
   expect(screen.queryByText(/แก้ไขกิจกรรม|ยกเลิกกิจกรรม/)).toBeNull();

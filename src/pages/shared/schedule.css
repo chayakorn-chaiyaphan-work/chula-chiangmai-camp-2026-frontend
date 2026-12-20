@@ -1,0 +1,124 @@
+.schedule-days {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(58px, 1fr)
+  );
+  gap: 8px;
+}
+.schedule-days button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  border-radius: 12px;
+  min-height: 50px;
+  padding: 6px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.schedule-days small,
+.schedule-info small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.schedule-days button[aria-pressed="true"] {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--text-on-dark);
+}
+.schedule-days button[aria-pressed="true"] small {
+  color: var(--text-on-dark-muted);
+}
+.schedule-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.schedule-slot {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.timeline-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+  padding-top: 3px;
+}
+.schedule-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  min-height: 62px;
+  padding: 12px;
+  font-size: 14px;
+}
+.schedule-info {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.schedule-card .badge {
+  flex-shrink: 0;
+}
+.schedule-slot.is-live .schedule-card {
+  border-color: var(--action-primary);
+  box-shadow: inset 0 0 0 1px var(--action-primary);
+  background: var(--bg-subtle);
+}
+.schedule-slot.is-past .schedule-card {
+  background: rgba(255, 255, 255, 0.42);
+}
+.schedule-slot.is-past {
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+.schedule-slot.is-past:focus-within,
+.schedule-slot.is-past:hover {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .schedule-card:hover,
+  .schedule-days button:hover {
+    border-color: var(--action-primary);
+  }
+}
+@media (min-width: 700px) {
+  .schedule-days {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .schedule-days button {
+    min-width: 100px;
+    padding: 8px 18px;
+    font-size: 15px;
+  }
+  .schedule-slot {
+    gap: 18px;
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .timeline-time {
+    padding-top: 14px;
+    font-size: 16px;
+  }
+  .schedule-card {
+    padding: 14px 18px;
+    font-size: 16px;
+  }
+  .schedule-info small,
+  .schedule-days small {
+    font-size: 14px;
+  }
+}

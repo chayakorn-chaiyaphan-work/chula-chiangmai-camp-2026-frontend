@@ -47,9 +47,13 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
   const [notes, setNotes] = useState(current?.staffNotes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const schedule = useQuery(adminScheduleQuery);
-  const existingDay = schedule.data?.find(a => a.id !== current?.id && a.status !== "cancelled" && a.campDay === Number(campDay));
-  const expectedDate = isoToParts(existingDay?.startsAt).date;
-  const mismatch = expectedDate && date && date !== expectedDate;
+  const datesForDay = (day: number) => new Set((schedule.data ?? [])
+    .filter(a => a.id !== current?.id && a.status !== "cancelled" && a.campDay === day && a.startsAt)
+    .map(a => isoToParts(a.startsAt).date));
+  const dates = datesForDay(Number(campDay));
+  const expectedDate = [...dates].sort().join(" หรือ ");
+  const originalDate = current?.campDay === Number(campDay) && date === isoToParts(current?.startsAt).date;
+  const mismatch = !originalDate && dates.size > 0 && !!date && !dates.has(date);
   const valid = !mismatch && name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
   const done = async () => { await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes("schedule") || q.queryKey.includes("camp-map") }); navigate("/admin/activities", { replace: true }); };
   const save = useMutation({
@@ -65,7 +69,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
     <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
       <FieldPair>
-        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={e => { const day = e.target.value; setCampDay(day); const item = schedule.data?.find(a => a.status !== "cancelled" && a.campDay === Number(day)); if (item?.startsAt) setDate(isoToParts(item.startsAt).date); }} />
+        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={e => { const day = e.target.value; setCampDay(day); const options = datesForDay(Number(day)); if (options.size === 1) setDate([...options][0]); else if (options.size > 1 && !options.has(date)) setDate(""); }} />
         <TextInput label="วันที่" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </FieldPair>
       <FieldPair>

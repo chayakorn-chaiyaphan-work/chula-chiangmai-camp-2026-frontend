@@ -23,11 +23,11 @@ const staff = () => import("./pages/staff/index");
 const shared = () => import("./pages/shared/index");
 const admin = () => import("./pages/admin/index");
 
-function GroupOnly() {
+function GroupOnly({ staffDetail = false }: { staffDetail?: boolean }) {
   const { id } = useParams();
   const term = useState("");
   const { search } = useLocation();
-  return useMe().staff?.departments?.includes("GROUP") ? <RosterSearch.Provider value={term}><Split list={<MyGroupPage />} detail={id ? <ParticipantDetailPage /> : undefined} closeTo={"/staff/my-group" + search} /></RosterSearch.Provider> : <Navigate to="/staff" replace />;
+  return useMe().staff?.departments?.includes("GROUP") ? <RosterSearch.Provider value={term}><Split list={<MyGroupPage />} detail={id ? (staffDetail ? <StaffDetailPage /> : <ParticipantDetailPage />) : undefined} closeTo={"/staff/my-group" + search} /></RosterSearch.Provider> : <Navigate to="/staff" replace />;
 }
 
 const CampMapPage = lazy(() => import("./pages/shared/CampMapPage"));
@@ -146,6 +146,8 @@ export default function App() {
               <Route index element={<StaffHomePage />} />
               <Route path="schedule" element={<StaffSchedule />} />
               <Route path="my-group/:id?" element={<GroupOnly />} />
+              <Route path="my-group/staff/:id" element={<GroupOnly staffDetail />} />
+              <Route path="scoreboard" element={<RoleGuard allow={["mentor"]}><ScoreboardPage /></RoleGuard>} />
               <Route path="participants/:id" element={<ParticipantDetailPage />} />
               <Route path="staff/:id" element={<StaffDetailPage />} />
               <Route path="status" element={<StaffPresence />} />

@@ -8,7 +8,7 @@ import { formatTime, serverNow } from "../../lib/time";
 
 export function ScoreboardPage() {
   const me = useMe();
-  const myGroupId = me.participant?.group?.id;
+  const myGroupId = me.participant?.group?.id ?? me.staff?.groupId ?? me.staff?.profile?.group?.id;
   const query = useQuery({ ...scoreboardQuery, refetchInterval: 60_000, refetchOnWindowFocus: true });
   return (
     <Page title="อันดับกลุ่ม">
@@ -25,7 +25,7 @@ export function ScoreboardPage() {
               <div className="podium">
                 {top.map((e, i) => e && (
                   <div key={e.group?.id} className={`podium__col podium__col--${e.rank}`}>
-                    <strong>{e.group?.name}{e.group?.id === myGroupId ? " (เรา)" : ""}</strong>
+                    <strong>{e.group?.name}{myGroupId && e.group?.id === myGroupId ? " (เรา)" : ""}</strong>
                     <span className="muted">{e.totalScore} คะแนน</span>
                     <div className="podium__bar" style={{ order: i }}>{e.rank}</div>
                   </div>
@@ -36,7 +36,7 @@ export function ScoreboardPage() {
                   <Row
                     key={e.group?.id}
                     lead={<span className="rank">{e.rank}</span>}
-                    title={<>{e.group?.name} {e.group?.id === myGroupId && <Badge tone="pink">กลุ่มของน้อง</Badge>}</>}
+                    title={<>{e.group?.name} {myGroupId && e.group?.id === myGroupId && <Badge tone="pink">{me.staff ? "กลุ่มของเรา" : "กลุ่มของน้อง"}</Badge>}</>}
                     sub={e.group?.code}
                     trail={<strong>{e.totalScore}</strong>}
                   />

@@ -29,7 +29,7 @@ const participants = NICK.map((nick, i) => ({
   foodAllergies: i % 5 === 0 ? "กุ้ง, ปู" : "", medicalConditions: i % 6 === 0 ? "หอบหืด (พกยาพ่น)" : "", drugAllergies: i % 9 === 4 ? "เพนนิซิลลิน" : "",
   lineLinkedAt: i === 1 ? null : at(-3000), pictureUrl: "",
 }));
-const STAFF = [["ต้น", ["GROUP", "ACTIVITY"], "g1"], ["มิ้นท์", ["GROUP"], "g2"], ["บอส", ["GROUP"], "g3"], ["แพร", ["NURSE"], null], ["ภูมิ", ["GROUP"], "g4"], ["ฝ้าย", ["GROUP"], "g5"], ["โอม", ["WELFARE"], null], ["เจ", ["ORGANIZER"], null], ["ฟาร์", ["ACTIVITY"], null], ["แอดมิน", ["ORGANIZER"], null]];
+const STAFF = [["ต้น", ["GROUP", "ACTIVITY"], "g1"], ["มิ้นท์", ["GROUP"], "g2"], ["บอส", ["GROUP"], "g3"], ["แพร", ["NURSE"], null], ["ภูมิ", ["GROUP"], "g4"], ["ฝ้าย", ["GROUP"], "g5"], ["โอม", ["WELFARE"], null], ["เจ", ["ORGANIZER"], null], ["ฟาร์", ["ACTIVITY"], null], ["แอดมิน", ["ORGANIZER"], null], ["พิม", ["GROUP"], "g2"], ["เมฆ", ["GROUP"], "g2"]];
 const staff = STAFF.map(([nick, departments, groupId], i) => ({
   id: `s${i + 1}`, userId: `u-s${i + 1}`, staffCode: "P" + String(i + 1).padStart(3, "0"), firstName: `พี่${nick}`, lastName: "ตัวอย่าง", nickname: nick,
   faculty: ["วิศวะ", "อักษรฯ", "สถาปัตย์", "พยาบาล", "บัญชี"][i % 5], academicYear: 2 + (i % 3), departments, groupId,
@@ -243,7 +243,7 @@ on("GET", "/directory", ({ v, url }) => {
   const people = [
     ...(type !== "staff" ? participants.map((p) => ({ x: p, item: { id: p.id, type: "participant", name: `${p.firstName} ${p.lastName}`, nickname: p.nickname, groupName: groupRef(p.groupId).name, departments: [], tags: tagsOf(p) } })) : []),
     ...(type !== "participant" ? staff.map((s) => ({ x: s, item: { id: s.id, type: "staff", name: `${s.firstName} ${s.lastName}`, nickname: s.nickname, groupName: s.groupId ? groupRef(s.groupId).name : null, departments: s.departments, tags: tagsOf(s) } })) : []),
-  ].filter(({ item }) => match(`${item.nickname} ${item.name} ${item.groupName ?? ""}`, q(url, "q")) && (!q(url, "department") || item.departments.includes(q(url, "department"))));
+  ].filter(({ x, item }) => (!q(url, "groupId") || x.groupId === q(url, "groupId")) && match(`${item.nickname} ${item.name} ${item.groupName ?? ""}`, q(url, "q")) && (!q(url, "department") || item.departments.includes(q(url, "department"))));
   const counts = {};
   for (const { item } of people) for (const t of item.tags) counts[t] = (counts[t] ?? 0) + 1;
   const items = people.filter(({ item }) => tags.every((t) => item.tags.includes(t))).map(({ item }) => item);

@@ -27,7 +27,7 @@ export function StaffHomePage() {
               </div>
             </ProfileHeader>
 
-            {h.myGroup && h.special && <Link className="button button--secondary" to="/staff/my-group">น้องในกลุ่ม</Link>}
+            {h.myGroup && h.special && <Link className="button button--secondary" to="/staff/my-group">คนในกลุ่ม</Link>}
             {h.myGroup && (
               <Card pad tone="dark">
                 <span style={{ fontSize: 13, color: "var(--text-on-dark-muted)" }}>{h.myGroup.group?.name} · {h.myGroup.group?.code}</span>
@@ -36,6 +36,7 @@ export function StaffHomePage() {
                   <Stat tone="dark" value={h.myGroup.rank ? `#${h.myGroup.rank}` : "-"} label="อันดับ" />
                   <Stat tone="dark" value={h.myGroup.totalScore ?? 0} label="คะแนน" />
                 </StatsGrid>
+                {!h.special && <Link to="/staff/scoreboard" style={{ alignSelf: "flex-end", color: "inherit" }}>ดูอันดับทั้งหมด ›</Link>}
               </Card>
             )}
             {h.myGroup && (h.myGroup.attentionCount ?? 0) > 0 && (

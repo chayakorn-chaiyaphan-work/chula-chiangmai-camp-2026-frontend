@@ -38,6 +38,8 @@ const dateFmt = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short
 const dateYearFmt = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: TZ });
 
+export function campDate(value: string | number) { return dayKeyFmt.format(new Date(value)); }
+
 /** 13:05 */
 export function formatTime(value?: string | null): string {
   return value ? timeFmt.format(new Date(value)) : "";

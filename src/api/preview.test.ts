@@ -76,9 +76,10 @@ it("opens the other camper by userId and only shares public profile fields", asy
 it("counts only filtered people present for meals, including overlapping allergies", async () => {
   startExample("mentor");
   const all = await endpoints.directory({ type: "all" });
-  expect(all.total).toBe(3);
+  expect(all.total).toBe(5);
   expect(all.mealSummary).toEqual({
-    all: { total: 2, staff: 1, participants: 1 },
+    all: { total: 4, staff: 3, participants: 1 },
+    normal: { total: 2, staff: 2, participants: 0 },
     halal: { total: 1, staff: 0, participants: 1 },
     foodAllergy: { total: 1, staff: 0, participants: 1 },
     vegetarian: { total: 1, staff: 1, participants: 0 },
@@ -99,7 +100,7 @@ it("filters preview presence by group, status, department and name", async () =>
   expect(result.summary).toEqual({ temporarily_out: 1 });
   expect((await endpoints.presence({ type: "participant", groupId: "other" })).items).toEqual([]);
   expect((await endpoints.presence({ type: "staff", department: "ACTIVITY" })).items).toEqual([]);
-  expect((await endpoints.presence({ type: "staff", department: "GROUP" })).summary).toEqual({ in_camp: 1 });
+  expect((await endpoints.presence({ type: "staff", department: "GROUP" })).summary).toEqual({ in_camp: 3 });
 });
 
 it("respects the emergency flag and resets faculty results on a new preview", async () => {
@@ -142,4 +143,16 @@ it("hides internal plans and schedule links from participant previews", async ()
   expect(await endpoints.campMap()).toEqual({ items: [{ ...image, activityIds: [] }] });
   startExample("staff", { map });
   expect(await endpoints.campMap()).toEqual(map);
+});
+
+it("shows both fellow mentors and the assigned group in the mentor preview", async () => {
+  const me = startExample("mentor");
+  const groupId = me.staff?.profile?.group?.id;
+  const { items } = await endpoints.directory({ type: "all", groupId });
+  const others = items?.filter(p => p.type === "staff" && p.id !== me.staff?.profile?.id);
+  expect(others?.map(p => p.nickname)).toEqual(["พิม", "เมฆ"]);
+  for (const p of others ?? []) {
+    expect(await endpoints.staffDetail(p.id!)).toMatchObject({ nickname: p.nickname, group: { id: groupId } });
+  }
+  expect(await endpoints.scoreboard()).toMatchObject({ visible: true, entries: [{ group: { id: groupId } }] });
 });

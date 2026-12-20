@@ -187,19 +187,19 @@ const base = "http://127.0.0.1:5192";
         const at = (min) => new Date(Date.now() + min * 60000).toISOString();
         await fake(
           "/schedule",
-          [-3, 6].map((m, i) => ({
+          [-3, 6, 1440].map((m, i) => ({
             name: "Reminder" + i,
             id: "r" + i,
             startsAt: at(m),
             endsAt: at(m + 8),
-            campDay: i + 1,
+            campDay: i === 2 ? 2 : 1,
             status: "published",
           })),
         );
         await view(
           "/staff/schedule",
-          "Day 1",
-          "Day 2",
+          "วันที่ 1",
+          "วันที่ 2",
           "ฝ่ายของฉัน",
           "กำลังจัด",
           "เริ่มในอีก",
@@ -207,14 +207,53 @@ const base = "http://127.0.0.1:5192";
         await click("ปิดเตือน");
         assert(!(await body()).includes("เริ่มในอีก"));
         await page.unroute("**/api/schedule");
-        await view("/staff/my-group", "ต้องระวัง", "น้องมายด์");
+        await role("admin");
+        await fake("/special-activities", []);
+        await fake("/admin/activities", [
+          ["mini", "25", "10:15", "draft"],
+          ["test", "20", "09:25", "published"],
+          ["reg", "25", "08:45", "draft"],
+        ].map(([name, day, time, status]) => ({
+          id: name, name, campDay: 0, status,
+          startsAt: `2026-12-${day}T${time}:00+07:00`,
+          endsAt: `2026-12-${day}T11:00:00+07:00`,
+          responsibleDepartments: [],
+        })));
+        for (const path of ["/admin/schedule", "/admin/activities"]) {
+          await view(path, "20 ธ.ค.", "25 ธ.ค.");
+          const times = page.locator(".timeline-time");
+          await page.locator(".schedule-days button").filter({ hasText: "20 ธ.ค." }).click();
+          assert.deepEqual(await times.allTextContents(), ["09:25"]);
+          await page.locator(".schedule-days button").filter({ hasText: "25 ธ.ค." }).click();
+          assert.deepEqual(await times.allTextContents(), ["08:45", "10:15"]);
+          await page.locator(".schedule-card").first().click();
+          await page.getByRole("dialog").waitFor();
+        }
+        await view("/admin/activities/main/reg", "วันที่ของค่าย");
+        assert.equal(await page.locator('input[type="date"]').inputValue(), "2026-12-25");
+        assert(!(await body()).includes("วันที่ไม่ตรง"));
+        await page.unroute("**/api/admin/activities");
+        await page.unroute("**/api/special-activities");
+        await role("mentor");
+        await view("/staff/my-group", "คนในกลุ่ม", "ต้องระวัง", "น้องมายด์");
+        await check("พี่พิม", "พี่เมฆ", "พี่กลุ่มคนอื่น (2)");
+        assert(!(await body()).includes("พี่มิ้นท์"));
+        assert(!(await body()).includes("พี่บอส"));
+        await page.locator('a[href*="/staff/my-group/staff/s11"]').first().click();
+        await page.getByText("ข้อมูล Staff", { exact: true }).first().waitFor();
+        await page.locator('nav a[href="/staff/scoreboard"]').click();
+        await page.getByText("กลุ่มของเรา", { exact: true }).waitFor();
+        await view("/staff/my-group", "น้องมายด์");
         await field.fill("เจได");
         await page.waitForTimeout(450);
         await check("เจได");
         assert(!(await body()).includes("มายด์"));
         await field.fill("");
         await click("ต้องระวัง");
-        await check("แพ้ยา");
+        await page.waitForURL("**/staff/my-group?attention=1");
+        await page.getByText("พี่กลุ่มคนอื่น", { exact: false }).waitFor({ state: "hidden" });
+        await page.getByText("แพ้ยา", { exact: true }).first().waitFor();
+        assert(!(await body()).includes("พี่กลุ่มคนอื่น"));
         await view(
           "/staff/participants/p1",
           "ดูได้อย่างเดียว",
