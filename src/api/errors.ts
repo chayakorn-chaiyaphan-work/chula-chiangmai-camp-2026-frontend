@@ -2,6 +2,7 @@ import { ApiError } from "./client";
 
 /** Thai messages for backend error codes (see docs/design/openapi.yaml ErrorEnvelope). */
 const MESSAGES: Record<string, string> = {
+  GROUP_IN_USE: "ลบกลุ่มไม่ได้ เพราะยังมีลูกค่าย สมาชิกเดิม ประวัติคะแนน หลักฐาน เช็กชื่อ หรือประกาศที่อ้างถึงกลุ่มนี้",
   UNAUTHENTICATED: "กรุณาเข้าสู่ระบบผ่าน LINE อีกครั้ง",
   FORBIDDEN: "บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้",
   READ_ONLY_IMPERSONATION: "กำลังดูในมุมมองของคนอื่น แก้ไขข้อมูลไม่ได้",

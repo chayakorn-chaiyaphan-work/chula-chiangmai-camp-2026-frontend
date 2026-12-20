@@ -104,7 +104,7 @@ function PeopleRoute() {
 }
 function GroupsRoute() {
   const { id } = useParams();
-  return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage /> : undefined} closeTo="/admin/groups" />;
+  return <Split list={<AdminGroupsPage />} detail={id ? <GroupDetailPage key={id} /> : undefined} closeTo="/admin/groups" />;
 }
 function AccountsRoute() {
   const { userId } = useParams();

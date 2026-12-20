@@ -90,7 +90,7 @@ button { cursor: pointer; }
 .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--border-default); background: none; width: 100%; text-align: left; }
 .list > .row:last-child { border-bottom: 0; }
 a.row:hover, button.row:hover { background: #fffdf1; }
-.row__body { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.row__body { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 1px; }
 .row__title { font-weight: 500; font-size: 15px; }
 .row__sub { font-size: 12px; color: var(--text-muted); }
 .row__chev { color: var(--text-muted); flex: none; }
@@ -137,7 +137,8 @@ button.stat.is-active { outline: 2px solid var(--action-primary); }
 
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: var(--radius-chip); border: 1px solid var(--border-default); background: var(--bg-surface); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .pill--danger { color: var(--status-danger); }
-button.pill { min-height: 32px; }
+button.pill, a.pill { min-height: 36px; }
+@media (pointer: coarse) { button.pill, a.pill { min-height: 44px; } }
 
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-chip); font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bg-subtle); color: var(--text-primary); }
 .badge--dark { background: var(--action-primary); color: var(--text-on-dark); }
@@ -151,7 +152,8 @@ button.pill { min-height: 32px; }
 .chips--wrap { flex-wrap: wrap; overflow: visible; }
 .chip { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: var(--radius-chip); border: 1px solid var(--border-default); background: var(--bg-surface); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .chip.is-on { background: var(--action-primary); border-color: var(--action-primary); color: var(--text-on-dark); }
-.chip select { border: 0; background: none; font-weight: 500; appearance: none; padding-right: 2px; }
+.chips--wrap .chip { max-width: 100%; }
+.chip select { min-width: 0; max-width: 100%; border: 0; background: none; font-weight: 500; appearance: none; padding-right: 2px; }
 .chip-sep { flex: none; width: 1px; align-self: stretch; background: var(--border-default); margin: 6px 0; }
 
 .segmented { display: flex; padding: 4px; border-radius: 12px; background: var(--bg-subtle); }
@@ -238,10 +240,11 @@ button.pill { min-height: 32px; }
 .progress { height: 8px; border-radius: 8px; background: rgb(255 255 255 / .2); overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--pink-300); }
 
-.score-input { width: 104px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; min-height: 40px; border-radius: 10px; border: 1px solid var(--border-default); background: var(--bg-surface); }
+.score-input { width: 124px; max-width: 100%; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 0; min-height: 40px; border-radius: 10px; border: 1px solid var(--border-default); background: var(--bg-surface); }
 .score-input input { width: 100%; min-width: 0; border: 0; background: none; font-weight: 600; font-size: 16px; text-align: right; }
 .score-input input:focus { outline: none; }
-.score-input:focus-within { border-color: var(--action-primary); box-shadow: inset 0 0 0 1px var(--action-primary); }
+.score-input:focus-within { border-color: var(--action-primary); outline: 2px solid var(--action-primary); outline-offset: 1px; }
+.score-input button:focus-visible { outline-offset: -4px; }
 .score-input span { font-size: 11px; color: var(--text-muted);  flex: none; }
 .big-number { font: 600 30px/1.1 var(--font-heading); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -366,7 +369,7 @@ button.pill { min-height: 32px; }
 .plan-choices label { display:flex; gap:8px; align-items:center; padding:8px; }
 .sheet > * { flex-shrink:0; }
 
-.score-input { width: 124px; max-width: 100%; padding: 0 8px 0 0; }
+
 .score-input button { background: var(--bg-surface); color: inherit; min-width:44px; min-height:44px; font-size:22px; border:0; border-right:1px solid var(--border-default); border-radius:10px 0 0 10px; }
 .score-input button[aria-pressed=true] { background:var(--pink-100,#fbe1ea); color:#a02232; }
 main :is(h1,h2,h3,strong,p,.card,.row), .sheet { overflow-wrap:anywhere; }

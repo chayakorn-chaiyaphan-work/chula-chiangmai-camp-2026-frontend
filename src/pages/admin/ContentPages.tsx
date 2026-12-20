@@ -51,11 +51,11 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
     .filter(a => a.id !== current?.id && a.status !== "cancelled" && a.campDay === day && a.startsAt)
     .map(a => isoToParts(a.startsAt).date));
   const dates = datesForDay(Number(campDay));
-  const expectedDate = [...dates].sort().join(" หรือ ");
+  const newDate = dates.size > 0 && date && !dates.has(date);
   const originalDate = current?.campDay === Number(campDay) && date === isoToParts(current?.startsAt).date;
-  const mismatch = !originalDate && dates.size > 0 && !!date && !dates.has(date);
-  const valid = !mismatch && name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
-  const done = async () => { await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes("schedule") || q.queryKey.includes("camp-map") }); navigate("/admin/activities", { replace: true }); };
+
+  const valid = Number.isInteger(Number(campDay)) && name.trim() && date && from && (!to || to > from) && campDay !== "" && Number(campDay) >= 0;
+  const done = async () => { await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes("schedule") || q.queryKey.includes("camp-map") }); navigate("/admin/activities?date=" + date, { replace: true }); };
   const save = useMutation({
     mutationFn: () => {
       const input = { name: name.trim(), campDay: Number(campDay), startsAt: partsToIso(date, from), endsAt: partsToIso(date, to || from), openEnd: !to, location: location.trim(), responsibleDepartments: depts, staffNotes: notes.trim(), status: publish ? ("published" as const) : ("draft" as const) };
@@ -69,7 +69,7 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
     <Page title={current ? "แก้ไขกิจกรรมหลัก" : "เพิ่มกิจกรรมหลัก"} back="/admin/activities">
       <TextInput label="ชื่อกิจกรรม" value={name} onChange={(e) => setName(e.target.value)} />
       <FieldPair>
-        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={e => { const day = e.target.value; setCampDay(day); const options = datesForDay(Number(day)); if (options.size === 1) setDate([...options][0]); else if (options.size > 1 && !options.has(date)) setDate(""); }} />
+        <TextInput label="วันที่ของค่าย (0 = วันซ้อม)" type="number" min={0} inputMode="numeric" value={campDay} onChange={e => { const day = e.target.value; setCampDay(day); const options = datesForDay(Number(day)); if (day && !date && options.size === 1) setDate([...options][0]); }} />
         <TextInput label="วันที่" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </FieldPair>
       <FieldPair>
@@ -83,7 +83,8 @@ function MainActivityForm({ current }: { current?: MainActivity }) {
       <TextArea label="รายละเอียดสำหรับพี่ ๆ" value={notes} onChange={(e) => setNotes(e.target.value)} />
       <label><input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} /> เผยแพร่ให้ทีมงานเห็น</label>
       {(save.error || remove.error) && <Alert>{errorMessage(save.error || remove.error)}</Alert>}
-      {!valid && <small className="danger-text">{mismatch ? "วันที่ไม่ตรงกับตารางวันนี้ กรุณาเลือก " + expectedDate : !name.trim() ? "กรุณาระบุชื่อกิจกรรม" : "ตรวจสอบวันที่ วันค่าย และเวลาสิ้นสุดที่ต้องอยู่หลังเวลาเริ่ม"}</small>}
+      {newDate && !originalDate && <small>วันที่นี้จะแสดงแยกจากวันอื่นที่ใช้เลขวันค่ายเดียวกัน</small>}
+      {!valid && <small className="danger-text">{!name.trim() ? "กรุณาระบุชื่อกิจกรรม" : "ตรวจสอบวันที่ วันค่าย และเวลาสิ้นสุดที่ต้องอยู่หลังเวลาเริ่ม"}</small>}
       <Button loading={save.isPending} disabled={!valid || readOnly} onClick={() => save.mutate()}>บันทึกกิจกรรม</Button>
       {current && !readOnly && <Button variant="ghost" className="danger-text" onClick={() => setConfirmDelete(true)}>ยกเลิกกิจกรรมนี้</Button>}
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="ยกเลิกกิจกรรมหลัก?">

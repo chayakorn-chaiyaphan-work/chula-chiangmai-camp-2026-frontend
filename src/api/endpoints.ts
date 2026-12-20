@@ -113,6 +113,7 @@ export const endpoints = {
     groups: (signal?: Sig) => api.get<AdminGroup[]>("/admin/groups", signal),
     group: (id: string, signal?: Sig) => api.get<AdminGroupDetail>(`/admin/groups/${encodeURIComponent(id)}`, signal),
     createGroup: (input: { code: string; name: string; color?: string }) => api.post<void>("/admin/groups", input),
+    deleteGroup: (id: string) => api.delete<void>(`/admin/groups/${encodeURIComponent(id)}`),
     updateGroup: (id: string, input: { name?: string; color?: string }) => api.patch<void>(`/admin/groups/${encodeURIComponent(id)}`, input),
     setMentor: (groupId: string, userId: string, replaceId?: string) => api.put<void>(`/admin/groups/${encodeURIComponent(groupId)}/mentor`, { userId, replaceId }),
     moveParticipant: (participantId: string, groupId: string) => api.post<void>(`/admin/participants/${encodeURIComponent(participantId)}/move`, { groupId }),

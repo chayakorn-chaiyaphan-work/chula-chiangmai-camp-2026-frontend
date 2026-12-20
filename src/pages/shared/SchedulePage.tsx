@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { DEPARTMENT_LABEL, type MainActivity } from "../../api/types";
 import { useMe } from "../../auth/SessionProvider";
@@ -99,6 +99,8 @@ export function SchedulePage({
   const readOnly = useReadOnly();
   const [mine, setMine] = useState(false);
   const query = useQuery({
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
     queryKey: [admin ? "admin" : "staff", "schedule"],
     queryFn: ({ signal }) =>
       admin
@@ -118,7 +120,13 @@ export function SchedulePage({
     const timer = window.setInterval(() => setNow(serverNow()), 10000);
     return () => window.clearInterval(timer);
   }, []);
-  const [day, setDay] = useState<string>();
+  const [params, setParams] = useSearchParams();
+  const day = params.get("date");
+  const setDay = (date: string) => {
+    const next = new URLSearchParams(params);
+    next.set("date", date);
+    setParams(next, { replace: true });
+  };
   const days = useMemo(() => scheduleDays(query.data ?? []), [query.data]);
   const current =
     days.find((d) => d.key === day) ??

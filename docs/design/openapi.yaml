@@ -461,6 +461,12 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, color: { type: string } } } } } }
       responses: { "200": { description: ok } }
+    delete:
+      tags: [admin]
+      x-roles: [admin]
+      summary: ลบกลุ่มที่ไม่มีลูกค่ายหรือประวัติและปลดการมอบหมายพี่กลุ่ม
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { description: ok }, "404": { description: Not found }, "409": { description: Group in use } }
   /admin/groups/{id}/mentor:
     put:
       tags: [admin]

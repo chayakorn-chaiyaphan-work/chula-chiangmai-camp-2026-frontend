@@ -4,7 +4,7 @@ import { adminGroupsQuery } from "../../api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, FileSpreadsheet, Trophy, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { DirectoryItem, ImportPreview, ImportType } from "../../api/types";
@@ -16,6 +16,7 @@ import { PersonRow } from "../shared/people";
 export function PeoplePage() {
   const groups = useQuery(adminGroupsQuery);
   const staff = useQuery({ queryKey: ["admin", "users", "staff-count"], queryFn: ({ signal }) => endpoints.admin.users({ type: "staff" }, signal) });
+  const readOnly = useReadOnly();
   const [adding, setAdding] = useState(false);
   const participants = (groups.data ?? []).reduce((s, g) => s + (g.participantCount ?? 0), 0);
   return (
@@ -34,8 +35,8 @@ export function PeoplePage() {
           </List>
         )}
       </Async>
-      <Button variant="secondary" onClick={() => setAdding(true)}>+ เพิ่มกลุ่ม</Button>
-      <AddGroupSheet open={adding} onClose={() => setAdding(false)} />
+      {!readOnly && <Button variant="secondary" onClick={() => setAdding(true)}>+ เพิ่มกลุ่ม</Button>}
+      {adding && <AddGroupSheet open onClose={() => setAdding(false)} />}
     </Page>
   );
 }
@@ -57,6 +58,8 @@ function AddGroupSheet({ open, onClose }: { open: boolean; onClose: () => void }
 
 /** 4.18 */
 export function GroupDetailPage() {
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
   const { pathname } = useLocation();
   const from = pathname.startsWith("/admin/groups/") ? "groups" : "people";
   const { id = "" } = useParams();
@@ -71,6 +74,15 @@ export function GroupDetailPage() {
   const [mentorOpen, setMentorOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["admin","users"] }), queryClient.invalidateQueries({queryKey:["directory"]}),queryClient.invalidateQueries({ queryKey: ["admin", "group"] }), queryClient.invalidateQueries({ queryKey: ["admin", "groups"] })]);
+  const remove = useMutation({
+    mutationFn: () => endpoints.admin.deleteGroup(id),
+    onSuccess: async () => {
+      navigate("/admin/" + from, { replace: true });
+      await Promise.all(["groups", "scoreboard", "directory", "users", "home", "dashboard"].map(key =>
+        queryClient.invalidateQueries({ predicate: q => q.queryKey.includes(key) })));
+      queryClient.removeQueries({ queryKey: ["admin", "group", id], exact: true });
+    },
+  });
   const setMentor = useMutation({ mutationFn: (userId: string) => endpoints.admin.setMentor(id, userId, replaceId), onSuccess: async () => { await refresh(); setMentorOpen(false); } });
   const move = useMutation({ mutationFn: (groupId: string) => endpoints.admin.moveParticipant(moving!.id!, groupId), onSuccess: async () => { await refresh(); setMoving(null); } });
   const [name, setName] = useState("");
@@ -83,9 +95,10 @@ export function GroupDetailPage() {
           <>
             <Card pad>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <strong style={{ flex: 1, fontSize: 16 }}>อันดับ {g.rank} · {g.totalScore} คะแนน</strong>
+                <strong style={{ flex: "1 1 100%", fontSize: 16 }}>อันดับ {g.rank} · {g.totalScore} คะแนน</strong>
                 {!readOnly && <Link className="pill" to={`/admin/scores/adjust?groupId=${id}`}><Trophy size={14} aria-hidden="true" /> ปรับคะแนน</Link>}
                 {!readOnly && <Pill onClick={() => { setName(g.group?.name ?? ""); setRenaming(true); }}>แก้ชื่อกลุ่ม</Pill>}
+                {!readOnly && <Pill danger onClick={() => { remove.reset(); setDeleting(true); }}>ลบกลุ่ม</Pill>}
               </div>
               <span className="muted" style={{ fontSize: 12 }}>น้อง {g.participantCount} คน · อยู่ในค่าย {g.inCampCount} · รหัสกลุ่ม {g.group?.code}</span>
             </Card>
@@ -95,8 +108,8 @@ export function GroupDetailPage() {
             {mentors.length ? (
               <List>
                 {mentors.map(m => (
-                  <div key={m.id} style={{display:"flex",alignItems:"center"}}><div style={{flex:1}}><PersonRow item={m} to={m.id && !readOnly ? `/admin/staff/${m.id}/edit?from=${from}&group=${id}` : undefined} /></div>
-                  {!readOnly && m.id && <Pill onClick={() => { setReplaceId(m.id); setMentorOpen(true); }}>เปลี่ยน</Pill>}</div>
+                  <div key={m.id} style={{display:"flex",alignItems:"center"}}><div style={{flex:1,minWidth:0}}><PersonRow item={m} to={m.id && !readOnly ? `/admin/staff/${m.id}/edit?from=${from}&group=${id}` : undefined} /></div>
+                  {!readOnly && m.id && <Pill style={{ marginRight: 12 }} onClick={() => { setReplaceId(m.id); setMentorOpen(true); }}>เปลี่ยน</Pill>}</div>
                 ))}
               </List>
             ) : <p className="muted">ยังไม่มีพี่กลุ่ม</p>}
@@ -104,7 +117,7 @@ export function GroupDetailPage() {
             <List>
               {(g.members ?? []).map((m) => (
                 <div key={m.id} style={{ display: "flex", alignItems: "center" }}>
-                  <div style={{ flex: 1 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit?from=${from}&group=${id}`} /></div>
+                  <div style={{ flex: 1, minWidth: 0 }}><PersonRow item={m} to={`/admin/participants/${m.id}/edit?from=${from}&group=${id}`} /></div>
                   {!readOnly && <Pill onClick={() => setMoving(m)} style={{ marginRight: 12 }}>ย้ายกลุ่ม</Pill>}
                 </div>
               ))}
@@ -112,6 +125,18 @@ export function GroupDetailPage() {
           </>
         )}
       </Async>
+      <Sheet open={deleting} onClose={() => !remove.isPending && setDeleting(false)} title="ลบกลุ่มนี้?">
+        <strong>{query.data?.group?.name} · {query.data?.group?.code}</strong>
+        {query.data?.participantCount ? <Alert>กรุณาย้ายลูกค่ายทั้ง {query.data.participantCount} คนออกก่อนลบกลุ่ม</Alert> : (
+          <>
+            <p>การลบย้อนกลับไม่ได้ ระบบจะปลดพี่กลุ่มออกจากกลุ่มนี้และเก็บบัญชีไว้ทั้งหมด</p>
+            {mentors.length > 0 && <p>พี่กลุ่มที่ดูแลอยู่ ได้แก่ {mentorNames(query.data!)}</p>}
+            {remove.error && <Alert>{errorMessage(remove.error)}</Alert>}
+            <Button variant="danger" disabled={!query.data || readOnly} loading={remove.isPending} onClick={() => remove.mutate()}>ยืนยันลบกลุ่ม</Button>
+          </>
+        )}
+        <Button variant="secondary" disabled={remove.isPending} onClick={() => setDeleting(false)}>ยกเลิก</Button>
+      </Sheet>
       <Sheet open={mentorOpen} onClose={() => setMentorOpen(false)} title="เลือกพี่กลุ่ม">
         {setMentor.error && <Alert>{errorMessage(setMentor.error)}</Alert>}
         <List>

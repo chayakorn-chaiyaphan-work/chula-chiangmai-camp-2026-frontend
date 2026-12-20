@@ -9,7 +9,7 @@ import { ApiError } from "../../api/client";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { AdminGroup } from "../../api/types";
-import { Alert, Async, Badge, Button, Card, Chip, ChipSep, Chips, EmptyState, List, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, Toggle } from "../../components/ui";
+import { Alert, Async, Badge, Button, Card, Chip, Chips, EmptyState, List, Note, Pill, Row, Segmented, SelectInput, Sheet, TextArea, Toggle } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
 import { hasInvalidScore, parseInteger, parseScore, scoreEntries } from "../../lib/score";
@@ -90,6 +90,7 @@ export function ScoreGivePage() {
         options={[{ value: "", label: "เลือกกิจกรรม (จำเป็น)" }, ...(activities.data ?? []).filter(a => a.status !== "cancelled").map((a) => ({ value: a.id ?? "", label: `${a.name}${a.campDay ? ` · วันที่ ${a.campDay}` : ""}` }))]}
       />
       {!activityId && <small>กรุณาเลือกกิจกรรมก่อนบันทึกคะแนน</small>}
+      <small className="muted">แตะ + หรือ − เพื่อสลับระหว่างเพิ่มและหักคะแนน</small>
       <Async query={groups}>
         {(list) => (
           <List>
@@ -151,9 +152,8 @@ export function ScoreHistoryPage() {
       </List>
       {updateSettings.error && <Alert>{errorMessage(updateSettings.error)}</Alert>}
       <Link className="card list" to="/admin/scores/adjust"><Row lead={<Trophy size={18} className="accent-text" />} title="ปรับคะแนนรวมของกลุ่มโดยตรง" chevron /></Link>
-      <Chips>
+      <Chips wrap>
         <GroupFilter value={groupId} onChange={setGroupId} groups={groups.data} />
-        <ChipSep />
         {([["", "ทั้งหมด"], ["add", "เพิ่ม"], ["deduct", "หัก"], ["reversed", "ยกเลิกแล้ว"]] as const).map(([k, label]) => <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{label}</Chip>)}
       </Chips>
       {reverse.error && <Alert>{errorMessage(reverse.error)}</Alert>}

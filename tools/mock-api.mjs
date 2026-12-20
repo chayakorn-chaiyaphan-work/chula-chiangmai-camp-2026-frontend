@@ -408,6 +408,15 @@ const adminGroup = (g) => {
 on("GET", "/admin/groups", ({ v }) => { needAdmin(v); return groups.map(adminGroup); });
 on("POST", "/admin/groups", ({ v, body }) => { needAdmin(v); groups.push({ id: nextId("g"), code: body.code, name: body.name, color: body.color ?? "#505A38", mentorId: null }); }, 201);
 on("GET", "/admin/groups/:id", ({ v, params }) => { needAdmin(v); const g = groupRef(params.id) ?? fail(404, "NOT_FOUND"); return { ...adminGroup(g), members: participants.filter((p) => p.groupId === g.id).map((p) => ({ id: p.id, type: "participant", name: `${p.firstName} ${p.lastName}`, nickname: p.nickname, groupName: g.name, tags: tagsOf(p) })) }; });
+on("DELETE", "/admin/groups/:id", ({ v, params }) => {
+  needAdmin(v);
+  const i = groups.findIndex(g => g.id === params.id);
+  if (i < 0) fail(404, "NOT_FOUND");
+  if ([...participants, ...scores, ...submissions].some(p => p.groupId === params.id)) fail(409, "GROUP_IN_USE");
+  for (const person of staff) if (person.groupId === params.id) person.groupId = null;
+  groups.splice(i, 1);
+  return {};
+});
 on("PATCH", "/admin/groups/:id", ({ v, params, body }) => { needAdmin(v); Object.assign(groupRef(params.id) ?? fail(404, "NOT_FOUND"), body); });
 on("PUT", "/admin/groups/:id/mentor", ({ v, params, body }) => { needAdmin(v); const s = staff.find((x) => x.id === body.userId || x.userId === body.userId) ?? fail(404, "NOT_FOUND"); for (const g of groups) if (g.mentorId === s.id) g.mentorId = null; groupRef(params.id).mentorId = s.id; s.groupId = params.id; });
 on("POST", "/admin/participants/:id/move", ({ v, params, body }) => { needAdmin(v); (participants.find((p) => p.id === params.id) ?? fail(404, "NOT_FOUND")).groupId = body.groupId; });
