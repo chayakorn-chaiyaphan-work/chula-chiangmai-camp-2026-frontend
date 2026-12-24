@@ -35,14 +35,25 @@ it("keeps all-staff events and the user's department in the filtered schedule", 
   expect(slots.map(s => s.activity.id)).toEqual(["everyone", "group"]);
 });
 
-it("includes the full assigned sheet and central fallback without duplicating parallel activities", () => {
+it("includes assigned tasks and central fallback without duplicating parallel activities", () => {
   const slot = { campDay: 0, startsAt: "2026-12-25T21:45:00+07:00" };
   const [date] = scheduleDays([
-    { ...slot, id: "a", departmentPlans: { GROUP: {}, PR: { main: true } } },
+    { ...slot, id: "a", name: "Central event", departmentPlans: { GROUP: {}, PR: { main: true } } },
     { ...slot, id: "b", departmentPlans: { GROUP: { detail: "brief" } } },
     { ...slot, id: "c", departmentPlans: { AV: { detail: "audio" } } },
   ]);
   expect(timeline(date, [], ["GROUP", "PR"]).map(s => s.activity.id)).toEqual(["a", "b"]);
   expect(timeline(date, [], ["PR"]).map(s => s.activity.id)).toEqual(["a"]);
   expect(timeline(date, [], ["ACTIVITY"])).toHaveLength(0);
+});
+
+it("hides empty and free slots even with shared notes, colors or central assignments", () => {
+  const slot = { campDay: 1, startsAt: "2026-12-26T09:30:00+07:00", support: "ALL STAFF" };
+  const [date] = scheduleDays([
+    { ...slot, id: "empty", departmentPlans: { REGISTRATION: { color: "FFFF00" } } },
+    { ...slot, id: "free", departmentPlans: { REGISTRATION: { detail: " ว่าง ", note: "เกม" } } },
+    { ...slot, id: "work", departmentPlans: { REGISTRATION: { detail: "ลงทะเบียน" } } },
+  ]);
+  expect(timeline(date, [], ["REGISTRATION"]).map(s => s.activity.id)).toEqual(["work"]);
+  expect(timeline(date, [])).toHaveLength(3);
 });

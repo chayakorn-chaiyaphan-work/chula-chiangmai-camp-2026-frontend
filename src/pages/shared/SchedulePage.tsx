@@ -53,7 +53,7 @@ function ScheduleCard({
           .join(", ");
   const sub = special
     ? "ปิดรับ " + formatWhen(special.closesAt)
-    : [a.location, departments].filter(Boolean).join(" · ");
+    : [a.location, !mine && departments].filter(Boolean).join(" · ");
   return (
     <li
       className={"schedule-slot" + (live ? " is-live" : past ? " is-past" : "")}

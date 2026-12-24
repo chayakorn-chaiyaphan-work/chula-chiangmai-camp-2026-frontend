@@ -36,6 +36,16 @@ export function scheduleDays(list: MainActivity[]): Day[] {
   }
   return Array.from(days, ([key, items]) => ({ key, items }));
 }
+export function departmentWork(activity: MainActivity, code: Department): string[] {
+  const plan = activity.departmentPlans?.[code];
+  if (!plan) return [];
+  const tasks = plan.main
+    ? [activity.staffNotes?.trim() || activity.name]
+    : [plan.welfare, plan.supply, plan.detail];
+  return [...new Set(tasks.map(value => value?.trim() ?? "")
+    .filter(value => value && !/^(ว่าง|[-–—]+)$/.test(value)))];
+}
+
 export function timeline(
   day: Day | undefined,
   specials: SpecialActivity[],
@@ -43,13 +53,11 @@ export function timeline(
 ): Slot[] {
   if (!day) return [];
   const slots: Slot[] = day.items
-    .filter(
-      (a) =>
-        !mine ||
-        mine.some((code) => a.departmentPlans?.[code]) ||
-        a.support === "ALL STAFF" ||
-        a.responsibleDepartments?.some((d) => mine.includes(d)),
-    )
+    .filter(a => !mine || mine.some(code =>
+      a.departmentPlans?.[code]
+        ? departmentWork(a, code).length > 0
+        : a.support === "ALL STAFF" || a.responsibleDepartments?.includes(code),
+    ))
     .map((activity) => ({
       activity,
       start: Date.parse(activity.startsAt!),
