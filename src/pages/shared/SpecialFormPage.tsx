@@ -3,6 +3,7 @@ import { Clock, Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useMe } from "../../auth/SessionProvider";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import type { SpecialActivity, SpecialActivityInput } from "../../api/types";
@@ -15,6 +16,7 @@ type Evidence = "IMAGE" | "TEXT";
 /** 3.2 — create / edit a special activity. Admin edits from 4.13 reuse it. */
 export function SpecialFormPage({ admin = false }: { admin?: boolean }) {
   const { id } = useParams();
+  const me = useMe();
   const editing = Boolean(id);
   const list = useQuery({
     queryKey: [admin ? "admin" : "staff", "special", ""],
@@ -24,10 +26,12 @@ export function SpecialFormPage({ admin = false }: { admin?: boolean }) {
   const current = list.data?.find((a) => a.id === id);
   if (editing && list.isPending) return <Page title="แก้ไขกิจกรรมพิเศษ" back><Skeletons /></Page>;
   if (editing && !current) return <Page title="แก้ไขกิจกรรมพิเศษ" back><Alert>ไม่พบกิจกรรมนี้</Alert></Page>;
-  return <SpecialForm key={id ?? "new"} admin={admin} current={current} />;
+  const canOpen = !current || admin || !!me.impersonating || (!!me.user?.id && current.createdBy?.id === me.user.id);
+  if (!canOpen && !current?.canManage) return <Page title="แก้ไขกิจกรรมพิเศษ" back><Alert>ไม่มีสิทธิ์แก้ไขกิจกรรมนี้</Alert></Page>;
+  return <SpecialForm key={id ?? "new"} admin={admin} current={current} canOpen={canOpen} />;
 }
 
-function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActivity }) {
+function SpecialForm({ admin, current, canOpen }: { admin: boolean; current?: SpecialActivity; canOpen: boolean }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const readOnly = useReadOnly("activity");
@@ -77,8 +81,11 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
       <form onSubmit={submit(false)} style={{ display: "grid", gap: 12 }}>
         <TextInput label="ชื่อกิจกรรม" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} error={show("title")} placeholder="เช่น สัมภาษณ์คนท้องถิ่นเรื่องล้านนา" />
         <TextArea label="รายละเอียด / เงื่อนไข" value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} placeholder="น้องต้องทำอะไร ส่งหลักฐานแบบไหน" />
-        <TextInput disabled={pointsLocked} label="คะแนนที่กลุ่มจะได้" type="number" inputMode="numeric" min={1} step={1} value={points} onChange={(e) => setPoints(e.target.value)} suffix="คะแนน" error={show("points")} />
+        <TextInput disabled={pointsLocked} label="คะแนนตั้งต้นของมิชชั่น" type="number" inputMode="numeric" min={1} step={1} value={points} onChange={(e) => setPoints(e.target.value)} suffix="คะแนน" error={show("points")} />
+        <p className="muted">โบนัสส่งไวสำหรับหลักฐานที่ผ่าน 3 กลุ่มแรก +10% · +5% · +3% ตามลำดับ ปัดเป็นคะแนนเต็ม</p>
         {!admin && <p className="muted">กำหนดคะแนนได้ก่อนเปิดกิจกรรม กลุ่มจะได้รับคะแนนเมื่อ Admin อนุมัติหลักฐาน</p>}
+        {pointsLocked && <Note>เปิดกิจกรรมแล้ว แก้ได้เฉพาะชื่อและรายละเอียด</Note>}
+        <fieldset disabled={pointsLocked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "grid", gap: 12 }}>
         <Field label="ปิดรับหลังเปิด" error={show("duration")} hint={duration > 0 ? `ถ้าเปิดตอน 13:00 จะปิดรับเวลา ${addMinutesToClock("13:00", duration)} (ตามเวลาเซิร์ฟเวอร์)` : undefined}>
           <FieldPair>
             <div className="input-wrap"><Clock size={16} aria-hidden="true" /><input className="input" aria-label="ชั่วโมง" type="number" inputMode="numeric" min={0} value={hours} onChange={(e) => setHours(e.target.value)} /><span className="input-suffix">ชั่วโมง</span></div>
@@ -91,13 +98,14 @@ function SpecialForm({ admin, current }: { admin: boolean; current?: SpecialActi
             <Chip on={evidence.includes("TEXT")} onClick={() => toggleEvidence("TEXT")}>ข้อความ</Chip>
           </Chips>
         </Field>
+        </fieldset>
         {current?.status === "open" && <Note>กิจกรรมนี้เปิดอยู่ น้องจะเห็นข้อมูลที่แก้ทันที</Note>}
         {!current?.status || current.status === "draft" ? <Note tone="pink" icon={<Sparkles size={16} />}>บันทึกเป็นฉบับร่างได้ น้องยังไม่เห็นจนกว่าจะกดเปิด</Note> : null}
         {save.error && <Alert>{errorMessage(save.error)}</Alert>}
         <Button type="submit" loading={save.isPending && save.variables === false} disabled={readOnly}>
           {current?.status && current.status !== "draft" ? "บันทึกการแก้ไข" : "บันทึกเก็บไว้ (ยังไม่เปิด)"}
         </Button>
-        {(!current?.status || current.status === "draft") && (
+        {canOpen && (!current?.status || current.status === "draft") && (
           <Button variant="secondary" loading={save.isPending && save.variables === true} disabled={readOnly} onClick={() => submit(true)()}>บันทึกและเปิดให้น้องเห็นทันที</Button>
         )}
       </form>

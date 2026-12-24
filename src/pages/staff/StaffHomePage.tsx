@@ -1,3 +1,4 @@
+import { MyRoom } from "../../components/MyRoom";
 import { AnnouncementList } from "../../components/AnnouncementList";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Sparkles, CircleAlert, UsersRound } from "lucide-react";
@@ -26,6 +27,7 @@ export function StaffHomePage() {
                 </p>
               </div>
             </ProfileHeader>
+            <MyRoom />
 
             {h.myGroup && h.special && <Link className="button button--secondary" to="/staff/my-group">คนในกลุ่ม</Link>}
             {h.myGroup && (
@@ -56,6 +58,7 @@ export function StaffHomePage() {
               </Link>
             )}
 
+            {h.special && <Link className="button button--secondary" to="/staff/scoreboard">ดูอันดับกลุ่ม</Link>}
             {h.presenceSummary && (
               <List>
                 <Row

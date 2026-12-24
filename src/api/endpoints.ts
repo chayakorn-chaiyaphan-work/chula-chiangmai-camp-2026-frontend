@@ -66,6 +66,7 @@ export const endpoints = {
   // activity staff
   staffSpecial: (status?: SpecialStatus, signal?: Sig) => api.get<SpecialActivity[]>(`/staff/special-activities${qs({ status })}`, signal),
   createSpecial: (input: SpecialActivityInput) => api.post<SpecialActivity>("/staff/special-activities", input),
+  deleteSpecial: (id: string) => api.delete<void>(`/staff/special-activities/${pathPart(id)}`),
   updateSpecial: (id: string, input: SpecialActivityInput) => api.patch<SpecialActivity>(`/staff/special-activities/${pathPart(id)}`, input),
   openSpecial: (id: string) => api.post<SpecialActivity>(`/staff/special-activities/${pathPart(id)}/open`),
   closeSpecial: (id: string) => api.post<SpecialActivity>(`/staff/special-activities/${pathPart(id)}/close`),

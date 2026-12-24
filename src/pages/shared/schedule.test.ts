@@ -34,3 +34,15 @@ it("keeps all-staff events and the user's department in the filtered schedule", 
   const slots = timeline(day, [{ ...times, id: "special", status: "open" }], ["GROUP"]);
   expect(slots.map(s => s.activity.id)).toEqual(["everyone", "group"]);
 });
+
+it("includes the full assigned sheet and central fallback without duplicating parallel activities", () => {
+  const slot = { campDay: 0, startsAt: "2026-12-25T21:45:00+07:00" };
+  const [date] = scheduleDays([
+    { ...slot, id: "a", departmentPlans: { GROUP: {}, PR: { main: true } } },
+    { ...slot, id: "b", departmentPlans: { GROUP: { detail: "brief" } } },
+    { ...slot, id: "c", departmentPlans: { AV: { detail: "audio" } } },
+  ]);
+  expect(timeline(date, [], ["GROUP", "PR"]).map(s => s.activity.id)).toEqual(["a", "b"]);
+  expect(timeline(date, [], ["PR"]).map(s => s.activity.id)).toEqual(["a"]);
+  expect(timeline(date, [], ["ACTIVITY"])).toHaveLength(0);
+});

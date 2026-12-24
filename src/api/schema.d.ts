@@ -907,7 +907,26 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Activity removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch: {
@@ -3633,6 +3652,11 @@ export interface components {
             user?: components["schemas"]["User"];
             staffRequestRef?: string | null;
             /** @description Staff request awaiting verification for up to 24 hours */
+            room?: {
+                dorm: string;
+                floor: number;
+                number: number;
+            } | null;
             pendingStaffCode?: string | null;
             /** @description participant ผูกรหัสแล้วหรือยัง */
             linked?: boolean;
@@ -3767,6 +3791,7 @@ export interface components {
             /** @description staff/admin เท่านั้น */
             submittedGroups?: number;
             totalGroups?: number;
+            canManage?: boolean;
             /** @description participant — การส่งของกลุ่มตัวเอง */
             mySubmission?: components["schemas"]["Submission"] | null;
         };
@@ -3779,6 +3804,10 @@ export interface components {
             evidenceTypes: ("IMAGE" | "TEXT")[];
         };
         Submission: {
+            waitingForEarlier?: boolean;
+            speedRank?: number | null;
+            bonusPoints?: number;
+            awardedPoints?: number | null;
             id?: string;
             specialActivity?: {
                 id?: string;
@@ -3880,6 +3909,16 @@ export interface components {
             endsAt?: string;
             location?: string;
             responsibleDepartments?: components["schemas"]["Department"][];
+            departmentPlans?: {
+                [key: string]: {
+                    detail?: string;
+                    note?: string;
+                    color?: string;
+                    main?: boolean;
+                    welfare?: string;
+                    supply?: string;
+                };
+            };
             staffNotes?: string;
             /** @enum {string} */
             status?: "draft" | "published" | "cancelled";

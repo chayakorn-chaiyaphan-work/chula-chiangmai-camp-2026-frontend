@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
-import { DEPARTMENT_LABEL, type MainActivity } from "../../api/types";
+import { DEPARTMENT_LABEL, type Department, type MainActivity } from "../../api/types";
 import { useMe } from "../../auth/SessionProvider";
 import {
   Async,
@@ -27,14 +27,17 @@ import { ActivityTabs } from "../admin/ActivityTabs";
 import { ImportSchedule } from "../admin/ImportSchedule";
 import { ScheduleDetailSheet } from "./ScheduleDetailSheet";
 import { scheduleDays, timeline, type Slot } from "./schedule";
+import { DepartmentPlans } from "./DepartmentPlans";
 import "./schedule.css";
 
 function ScheduleCard({
   slot,
   now,
+  departments: mine,
   onSelect,
 }: {
   slot: Slot;
+  departments?: Department[];
   now: number;
   onSelect: () => void;
 }) {
@@ -80,6 +83,7 @@ function ScheduleCard({
         <span className="schedule-info">
           <span>{a.name}</span>
           {sub && <small>{sub}</small>}
+          <DepartmentPlans activity={a} departments={mine} compact />
         </span>
         {live && <Badge tone="dark">กำลังจัด</Badge>}
         {special && <Badge tone="pink">พิเศษ</Badge>}
@@ -153,7 +157,7 @@ export function SchedulePage({
   const next =
     active &&
     days
-      .flatMap((d) => d.items)
+      .flatMap((d) => mine ? timeline(d, [], departments).map(s => s.activity) : d.items)
       .find(
         (a) =>
           a.status === "published" &&
@@ -217,6 +221,7 @@ export function SchedulePage({
                   <ScheduleCard
                     key={(slot.special ? "special" : "main") + slot.activity.id}
                     slot={slot}
+                    departments={mine ? departments : undefined}
                     now={now}
                     onSelect={() =>
                       slot.special
@@ -233,6 +238,7 @@ export function SchedulePage({
               <ScheduleDetailSheet
                 key={active.id}
                 activity={active}
+                departments={mine ? departments : undefined}
                 admin={admin}
                 now={now}
                 next={next}

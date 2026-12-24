@@ -46,6 +46,7 @@ export function timeline(
     .filter(
       (a) =>
         !mine ||
+        mine.some((code) => a.departmentPlans?.[code]) ||
         a.support === "ALL STAFF" ||
         a.responsibleDepartments?.some((d) => mine.includes(d)),
     )

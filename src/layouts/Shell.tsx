@@ -47,6 +47,7 @@ const TABS: Record<AppRole, Tab[]> = {
     { to: "/staff", label: "หน้าหลัก", icon: House, end: true },
     { to: "/staff/schedule", label: "ตาราง", icon: CalendarDays },
     { to: "/staff/special", label: "กิจกรรม", icon: Sparkles },
+    { to: "/staff/scoreboard", label: "อันดับ", icon: Trophy },
     { to: "/staff/directory", label: "รายชื่อ", icon: ClipboardCheck },
     { to: "/map", label: "แผนที่", icon: MapPin },
     { to: "/staff/me", label: "ฉัน", icon: UserRound },

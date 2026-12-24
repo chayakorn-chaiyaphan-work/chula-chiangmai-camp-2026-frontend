@@ -1,3 +1,4 @@
+import { MyRoom } from "../../components/MyRoom";
 import { MentorList } from "../../components/MentorList";
 import { myGroupQuery, participantSpecialQuery } from "../../api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ export function HomePage() {
           <p className="muted" style={{ fontSize: 13 }}>{p?.group?.name}{p?.group?.code ? ` · ${p.group.code}` : ""}</p>
         </div>
       </ProfileHeader>
+      <MyRoom />
 
       <FacultyCard />
 

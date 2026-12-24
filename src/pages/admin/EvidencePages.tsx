@@ -3,11 +3,16 @@ import { Camera } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMe } from "../../auth/SessionProvider";
+import type { Submission } from "../../api/types";
 import { endpoints } from "../../api/endpoints";
 import { errorMessage } from "../../api/errors";
 import { Alert, Async, Badge, Button, Chip, Chips, EmptyState, KeyValues, List, Row, TextArea } from "../../components/ui";
 import { Page, useReadOnly } from "../../layouts/Shell";
 import { formatWhen } from "../../lib/time";
+
+function totalPoints(s: Submission) {
+  return s.awardedPoints ?? ((s.specialActivity?.points ?? 0) + (s.bonusPoints ?? 0));
+}
 
 type Status = "pending" | "approved" | "rejected";
 const LABEL: Record<Status, string> = { pending: "รอตรวจ", approved: "อนุมัติ", rejected: "ไม่อนุมัติ" };
@@ -52,10 +57,11 @@ export function EvidenceReviewPage() {
   const staff = useMe().user?.role === "staff";
   const readOnly = useReadOnly() || staff;
   const [reason, setReason] = useState("");
-  const query = useQuery({ queryKey: [staff ? "staff" : "admin", "submission", id], queryFn: ({ signal }) => staff ? endpoints.staffSubmission(id, signal) : endpoints.admin.submission(id, signal) });
+  const query = useQuery({ queryKey: [staff ? "staff" : "admin", "submission", id], queryFn: ({ signal }) => staff ? endpoints.staffSubmission(id, signal) : endpoints.admin.submission(id, signal), refetchInterval: 30_000 });
   const done = async () => {
     await queryClient.invalidateQueries({ queryKey: ["admin", "submissions"] });
     await queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+    await queryClient.invalidateQueries({ queryKey: ["scoreboard"] });
     navigate("/admin/evidence", { replace: true });
   };
   const approve = useMutation({ mutationFn: () => endpoints.admin.approve(id), onSuccess: done });
@@ -79,7 +85,8 @@ export function EvidenceReviewPage() {
               ["กลุ่ม", `${s.group?.name ?? ""} (${s.group?.code ?? ""})`],
               ["ส่งโดย", `น้อง${s.submittedBy?.nickname ?? ""} · ${formatWhen(s.createdAt)}`],
               ["ข้อความ", s.text || "-"],
-              ["คะแนน", s.specialActivity?.points ? `+${s.specialActivity.points} เข้ากลุ่ม` : "รอผู้ดูแลกำหนด"],
+              ["คะแนน", s.status === "rejected" ? "ไม่ได้รับคะแนน" : s.waitingForEarlier ? "รอตรวจรายการก่อนหน้า" : totalPoints(s) ? `+${totalPoints(s)} เข้ากลุ่ม` : "รอผู้ดูแลกำหนด"],
+              ["โบนัสส่งไว", s.speedRank ? `อันดับ ${s.speedRank} · รวมโบนัส +${s.bonusPoints} คะแนนแล้ว` : undefined],
               ["เหตุผลที่ไม่อนุมัติ", s.rejectReason || undefined],
             ]} />
             {error && <Alert>{errorMessage(error)}</Alert>}
@@ -87,10 +94,11 @@ export function EvidenceReviewPage() {
             {s.status === "pending" && !readOnly && !s.specialActivity?.points && <Button onClick={() => navigate(`/admin/activities/special/${s.specialActivity?.id}`)}>กำหนดคะแนนก่อนอนุมัติ</Button>}
             {s.status === "pending" && !readOnly && !!s.specialActivity?.points && (
               <>
+                {s.waitingForEarlier && <p className="muted">ตรวจหลักฐานที่ส่งก่อนในมิชชั่นนี้ก่อน เพื่อจัดอันดับโบนัสส่งไว</p>}
                 <TextArea label="เหตุผล (ต้องใส่ถ้าไม่อนุมัติ)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น รูปไม่ชัด เห็นสมาชิกไม่ครบ" />
                 <div className="button-row">
                   <Button variant="secondary" loading={reject.isPending} disabled={!reason.trim()} onClick={() => reject.mutate()}>ไม่อนุมัติ</Button>
-                  <Button loading={approve.isPending} onClick={() => approve.mutate()}>อนุมัติ +{s.specialActivity?.points ?? 0}</Button>
+                  <Button disabled={s.waitingForEarlier} loading={approve.isPending} onClick={() => approve.mutate()}>{s.waitingForEarlier ? "รอคิวก่อนหน้า" : `อนุมัติ +${totalPoints(s)}`}</Button>
                 </div>
               </>
             )}

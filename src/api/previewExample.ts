@@ -52,7 +52,7 @@ function previewActivities(data: Source, key: Example): SpecialActivity[] {
         ...shared,
         submittedGroups: a.submittedGroups,
         totalGroups: a.totalGroups,
-        createdBy: { name: "พี่กิจกรรมจำลอง" },
+        canManage: true, createdBy: { name: "พี่กิจกรรมจำลอง" },
       };
     });
 }
@@ -115,12 +115,16 @@ function editActivity(state: PreviewSession, route: string, method: string, body
   const [, id, action] = match;
   const input: Partial<SpecialActivity> = typeof body === "string" ? JSON.parse(body) : {};
   if (!id && method === "POST") {
-    const item: SpecialActivity = { ...input, id: crypto.randomUUID(), status: "draft", createdBy: preview.user && { name: preview.user.displayName } };
+    const item: SpecialActivity = { ...input, id: crypto.randomUUID(), status: "draft", canManage: true, createdBy: preview.user && { name: preview.user.displayName } };
     state.activities = [item, ...activities];
     return item;
   }
   const current = activities.find(a => a.id === id);
   if (!current) throw new Error("ไม่พบกิจกรรม");
+  if (method === "DELETE" && !action) {
+    state.activities = activities.filter(a => a !== current);
+    return;
+  }
   let updated: SpecialActivity;
   if (method === "PATCH" && !action) updated = { ...current, ...input };
   else if (method === "POST" && action) updated = action === "close"

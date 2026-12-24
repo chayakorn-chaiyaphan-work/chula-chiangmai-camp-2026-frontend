@@ -203,6 +203,11 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SpecialActivityInput" } } } }
       responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SpecialActivity" } } } } } }, "422": { $ref: "#/components/responses/Error" } }
   /staff/special-activities/{id}:
+    delete:
+      tags: [activity-staff]
+      x-roles: [staff:ACTIVITY, admin]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { description: Activity removed, awarded scores retained } }
     patch:
       tags: [activity-staff]
       x-roles: [staff:ACTIVITY, admin]
@@ -679,6 +684,13 @@ components:
       properties:
         user: { $ref: "#/components/schemas/User" }
         staffRequestRef: { type: [string, "null"] }
+        room:
+          type: [object, "null"]
+          required: [dorm, floor, number]
+          properties:
+            dorm: { type: string }
+            floor: { type: integer }
+            number: { type: integer }
         pendingStaffCode: { type: [string, "null"], description: Staff request awaiting verification for up to 24 hours }
         linked: { type: boolean, description: participant ผูกรหัสแล้วหรือยัง }
         impersonating: { type: [object, "null"], properties: { userId: { type: string }, displayName: { type: string }, role: { type: string } } }
@@ -761,6 +773,7 @@ components:
         createdBy: { type: object, properties: { id: { type: string }, name: { type: string } } }
         submittedGroups: { type: integer, description: staff/admin เท่านั้น }
         totalGroups: { type: integer }
+        canManage: { type: boolean }
         mySubmission: { oneOf: [{ $ref: "#/components/schemas/Submission" }, { type: "null" }], description: participant — การส่งของกลุ่มตัวเอง }
     SpecialActivityInput:
       type: object
@@ -774,6 +787,10 @@ components:
     Submission:
       type: object
       properties:
+        waitingForEarlier: { type: boolean }
+        speedRank: { type: [integer, "null"] }
+        bonusPoints: { type: integer }
+        awardedPoints: { type: [integer, "null"] }
         id: { type: string }
         specialActivity: { type: object, properties: { id: { type: string }, title: { type: string }, points: { type: integer } } }
         group: { $ref: "#/components/schemas/GroupRef" }
@@ -842,6 +859,17 @@ components:
         endsAt: { type: string, format: date-time }
         location: { type: string }
         responsibleDepartments: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        departmentPlans:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              detail: { type: string }
+              note: { type: string }
+              color: { type: string }
+              main: { type: boolean }
+              welfare: { type: string }
+              supply: { type: string }
         staffNotes: { type: string }
         status: { type: string, enum: [draft, published, cancelled] }
     MainActivityInput:

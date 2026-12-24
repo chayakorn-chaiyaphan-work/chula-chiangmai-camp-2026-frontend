@@ -43,6 +43,8 @@ it("keeps activity changes local to one preview", async () => {
   const item = await api.post<{ id: string }>(path, { title: "Demo" });
   await api.post(path + "/" + item.id + "/open");
   expect(await api.get(path + "?status=open")).toMatchObject([{ title: "Demo" }]);
+  await api.delete(path + "/" + item.id);
+  expect(await api.get(path)).toEqual([]);
   startExample("activity");
   expect(await api.get(path)).toEqual([]);
 });

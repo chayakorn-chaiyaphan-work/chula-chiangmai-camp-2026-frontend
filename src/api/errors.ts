@@ -3,6 +3,7 @@ import { ApiError } from "./client";
 
 /** Thai messages for backend error codes (see docs/design/openapi.yaml ErrorEnvelope). */
 const MESSAGES: Record<string, string> = {
+  EARLIER_PENDING: "กรุณาตรวจหลักฐานที่ส่งก่อนในมิชชั่นนี้ก่อน เพื่อคำนวณโบนัสส่งไว",
   GROUP_IN_USE: "ลบกลุ่มไม่ได้ เพราะยังมีลูกค่าย สมาชิกเดิม ประวัติคะแนน หลักฐาน เช็กชื่อ หรือประกาศที่อ้างถึงกลุ่มนี้",
   UNAUTHENTICATED: "กรุณาเข้าสู่ระบบผ่าน LINE อีกครั้ง",
   FORBIDDEN: "บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้",

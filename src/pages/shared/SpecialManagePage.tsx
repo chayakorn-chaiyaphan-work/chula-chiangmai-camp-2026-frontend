@@ -1,3 +1,4 @@
+import { useMe } from "../../auth/SessionProvider";
 import { ActivityTabs } from "../admin/ActivityTabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Plus, Sparkles } from "lucide-react";
@@ -29,6 +30,7 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
   const readOnly = useReadOnly("activity");
   const [status, setStatus] = useState<SpecialStatus | "">("");
   const [extending, setExtending] = useState<SpecialActivity | null>(null);
+  const me = useMe();
   const key = [admin ? "admin" : "staff", "special", status];
   const query = useQuery({
     queryKey: key,
@@ -48,8 +50,8 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["special"] }).then(() => queryClient.invalidateQueries({ queryKey: [admin ? "admin" : "staff", "special"] })),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => endpoints.admin.deleteSpecial(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "special"] }),
+    mutationFn: (id: string) => admin ? endpoints.admin.deleteSpecial(id) : endpoints.deleteSpecial(id),
+    onSuccess: () => queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey.some(key => ["special", "submissions", "home", "dashboard"].includes(String(key))) }),
   });
   const [confirmDelete, setConfirmDelete] = useState<SpecialActivity | null>(null);
 
@@ -67,26 +69,31 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
       <Async query={query}>
         {(list) => list.length ? (
           <div style={{ display: "grid", gap: 10 }}>
-            {list.map((a) => (
-              <Card pad key={a.id} className={a.status === "open" ? undefined : ""}>
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <Link to={admin ? `/admin/activities/special/${a.id}` : `/staff/special/${a.id}/edit`} style={{ flex: 1, fontWeight: 600 }}>{a.title}</Link>
-                  <Toggle label={a.status === "open" ? "ปิดรับ" : "เปิดให้น้องเห็น"} checked={a.status === "open"} disabled={readOnly || toggle.isPending} onChange={() => toggle.mutate(a)} />
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <Badge tone="pink">{a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน"}</Badge>
-                  {a.status && <Badge tone={TONE[a.status]}>{SPECIAL_STATUS_LABEL[a.status]}</Badge>}
-                </div>
-                <span className="muted" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}><Clock size={12} aria-hidden="true" />{meta(a)}</span>
-                {admin && !readOnly && (
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {a.status === "open" && <Pill onClick={() => setExtending(a)}>+ ขยายเวลา</Pill>}
-                    <Pill onClick={() => navigate(`/admin/activities/special/${a.id}`)}>แก้ไข</Pill>
-                    <Pill danger onClick={() => setConfirmDelete(a)}>ลบ</Pill>
+            {list.map((a) => {
+              const owner = admin || Boolean(me.impersonating) || (!!me.user?.id && a.createdBy?.id === me.user.id);
+              const editable = !readOnly && (owner || a.canManage);
+              const editPath = admin ? `/admin/activities/special/${a.id}` : `/staff/special/${a.id}/edit`;
+              return (
+                <Card pad key={a.id} className={a.status === "open" ? undefined : ""}>
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <strong style={{ flex: 1, overflowWrap: "anywhere" }}>{editable ? <Link to={editPath}>{a.title}</Link> : a.title}</strong>
+                    <Toggle label={a.status === "open" ? "ปิดรับ" : "เปิดให้น้องเห็น"} checked={a.status === "open"} disabled={!owner || readOnly || toggle.isPending || remove.isPending} onChange={() => toggle.mutate(a)} />
                   </div>
-                )}
-              </Card>
-            ))}
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <Badge tone="pink">{a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน"}</Badge>
+                    {a.status && <Badge tone={TONE[a.status]}>{SPECIAL_STATUS_LABEL[a.status]}</Badge>}
+                  </div>
+                  <span className="muted" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}><Clock size={12} aria-hidden="true" />{meta(a)}</span>
+                  {editable && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {admin && a.status === "open" && <Pill onClick={() => setExtending(a)}>+ ขยายเวลา</Pill>}
+                      <Pill onClick={() => navigate(editPath)}>แก้ไข</Pill>
+                      <Pill danger onClick={() => { remove.reset(); setConfirmDelete(a); }}>ลบ</Pill>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         ) : <EmptyState icon={<Sparkles />} title="ยังไม่มีกิจกรรมพิเศษ" />}
       </Async>
@@ -95,7 +102,7 @@ export function SpecialManagePage({ admin = false }: { admin?: boolean }) {
       <Sheet open={Boolean(confirmDelete)} onClose={() => setConfirmDelete(null)} title="ลบกิจกรรมพิเศษ?">
         <p>ลบ “{confirmDelete?.title}” น้องจะไม่เห็นกิจกรรมนี้อีก คะแนนที่อนุมัติไปแล้วยังอยู่ในประวัติ</p>
         {remove.error && <Alert>{errorMessage(remove.error)}</Alert>}
-        <Button variant="danger" loading={remove.isPending} onClick={() => confirmDelete?.id && remove.mutate(confirmDelete.id, { onSuccess: () => setConfirmDelete(null) })}>ลบกิจกรรม</Button>
+        <Button variant="danger" disabled={readOnly || remove.isPending} loading={remove.isPending} onClick={() => confirmDelete?.id && remove.mutate(confirmDelete.id, { onSuccess: () => setConfirmDelete(null) })}>ลบกิจกรรม</Button>
       </Sheet>
     </Page>
   );

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { DepartmentPlans } from "./DepartmentPlans";
 import { MapGallery } from "./MapGallery";
 import { Link } from "react-router-dom";
 import { endpoints } from "../../api/endpoints";
@@ -38,6 +39,7 @@ function DepartmentContacts({ department }: { department: Department }) {
 
 interface Props {
   activity: MainActivity;
+  departments?: Department[];
   next?: MainActivity;
   now: number;
   admin: boolean;
@@ -45,7 +47,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function ScheduleDetailSheet({ activity: a, next, now, admin, onNext, onClose }: Props) {
+export function ScheduleDetailSheet({ activity: a, departments, next, now, admin, onNext, onClose }: Props) {
   const [department, choose] = useState<Department>();
   const [confirm, setConfirm] = useState(false);
   const readOnly = useReadOnly();
@@ -68,6 +70,7 @@ export function ScheduleDetailSheet({ activity: a, next, now, admin, onNext, onC
     <div><Badge tone="dark">{status}</Badge></div>
     <h3>{a.name}</h3>
     <p>{a.campDay === 0 ? "วันซ้อม" : "วันที่ " + a.campDay} · {formatDate(a.startsAt)} · {formatTime(a.startsAt)}{a.endsAt && " – " + formatTime(a.endsAt)}</p>
+    <DepartmentPlans activity={a} departments={departments} />
     {a.location && <p>สถานที่ · {a.location}</p>}
     {a.targetEnd && <Note>เป้าหมายเวลา · {a.targetEnd}</Note>}
     {a.support && <p>ทีมสนับสนุน · {a.support}</p>}

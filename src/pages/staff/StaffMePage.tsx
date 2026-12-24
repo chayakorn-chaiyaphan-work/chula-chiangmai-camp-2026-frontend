@@ -1,3 +1,4 @@
+import { MyRoom } from "../../components/MyRoom";
 import { CheckinCard } from "../../components/CheckinCard";
 import { CircleCheck, Info, LogOut } from "lucide-react";
 import { DEPARTMENT_LABEL, DIET_LABEL, PRESENCE_LABEL } from "../../api/types";
@@ -25,6 +26,7 @@ export function StaffMePage() {
             </p>
           </div>
         </ProfileHeader>
+        <MyRoom />
       {presence?.status && (
         <Card pad tone="dark">
           <strong style={{ display: "flex", gap: 8, alignItems: "center" }}><CircleCheck size={18} aria-hidden="true" /> สถานะของฉัน: {PRESENCE_LABEL[presence.status]}</strong>

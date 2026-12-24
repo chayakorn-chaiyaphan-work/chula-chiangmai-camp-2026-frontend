@@ -1,3 +1,4 @@
+import { MyRoom } from "../../components/MyRoom";
 import { CheckinCard } from "../../components/CheckinCard";
 import { Info, LogOut } from "lucide-react";
 import { DIET_LABEL } from "../../api/types";
@@ -20,6 +21,7 @@ export function MePage() {
           <p className="muted" style={{ fontSize: 13 }}>{p?.group?.name} · {p?.group?.code}</p>
         </div>
       </ProfileHeader>
+      <MyRoom />
       <Note icon={<Info size={16} />}>ข้อมูลผิด? แจ้งพี่กลุ่มหรือทีมจัดค่ายให้แก้ไข</Note>
       <SectionTitle title="ข้อมูลส่วนตัว" />
       <KeyValues items={[["ชื่อเล่น", info?.nickname ?? p?.nickname], ["เบอร์โทร", info?.phone], ["โรงเรียน", [p?.school, p?.grade].filter(Boolean).join(" · ")], ["ศาสนา", info?.religion]]} />

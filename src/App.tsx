@@ -154,7 +154,7 @@ export default function App() {
               <Route path="schedule" element={<StaffSchedule />} />
               <Route path="my-group/:id?" element={<GroupOnly />} />
               <Route path="my-group/staff/:id" element={<GroupOnly staffDetail />} />
-              <Route path="scoreboard" element={<RoleGuard allow={["mentor"]}><ScoreboardPage /></RoleGuard>} />
+              <Route path="scoreboard" element={<RoleGuard allow={["mentor", "activity"]}><ScoreboardPage /></RoleGuard>} />
               <Route path="participants/:id" element={<ParticipantDetailPage />} />
               <Route path="staff/:id" element={<StaffDetailPage />} />
               <Route path="status" element={<StaffPresence />} />

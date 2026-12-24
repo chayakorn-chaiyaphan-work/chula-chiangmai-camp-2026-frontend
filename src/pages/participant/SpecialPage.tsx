@@ -21,10 +21,11 @@ export function canSubmit(a: SpecialActivity): boolean {
 
 export function SpecialRow({ activity: a }: { activity: SpecialActivity }) {
   const s = a.mySubmission;
-  let sub = a.points ? `+${a.points} คะแนน` : "รอกำหนดคะแนน";
+  const points = s?.awardedPoints ?? a.points;
+  let sub = points ? `+${points} คะแนน` : "รอกำหนดคะแนน";
   if (a.status === "open") sub += ` · ปิดรับ ${formatWhen(a.closesAt)} (${formatRemaining(a.closesAt)})`;
   if (s?.status === "pending") sub += ` · ส่งแล้วโดย น้อง${s.submittedBy?.nickname ?? ""}`;
-  if (s?.status === "approved") sub += " · ได้คะแนนเข้ากลุ่มแล้ว";
+  if (s?.status === "approved") sub += s.speedRank ? ` · ส่งไวอันดับ ${s.speedRank} (รวมโบนัส +${s.bonusPoints})` : " · ได้คะแนนเข้ากลุ่มแล้ว";
   if (s?.status === "rejected" && s.rejectReason) sub += ` · ${s.rejectReason}`;
   return (
     <Row
@@ -41,12 +42,12 @@ export function SpecialPage() {
   const query = useQuery(participantSpecialQuery);
   return (
     <Page title="กิจกรรมพิเศษ">
-      <p className="muted">ทำกิจกรรมพิเศษ รับคะแนนเข้ากลุ่ม</p>
+      <p className="muted">ส่งหลักฐานให้ผ่าน 3 กลุ่มแรก รับโบนัส 10% · 5% · 3% ตามเวลาส่ง หากส่งใหม่จะใช้เวลาใหม่</p>
       <Async query={query}>
         {(list) => {
           const open = list.filter((a) => a.status === "open");
           const closed = list.filter((a) => a.status === "closed");
-          const earned = list.reduce((sum, a) => sum + (a.mySubmission?.status === "approved" ? a.points ?? 0 : 0), 0);
+          const earned = list.reduce((sum, a) => sum + (a.mySubmission?.status === "approved" ? a.mySubmission.awardedPoints ?? a.points ?? 0 : 0), 0);
           return (
             <>
               <Card pad tone="accent"><strong>เปิดอยู่ {open.length} กิจกรรม · ได้แล้ว +{earned} คะแนน</strong></Card>

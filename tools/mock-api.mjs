@@ -130,15 +130,33 @@ const presenceItem = (type, x) => { const l = latest(type, x.id); return { subje
 const staffDetail = (s) => ({ ...info(s), id: s.id, faculty: s.faculty, academicYear: s.academicYear, departments: s.departments, group: s.groupId ? groupRef(s.groupId) : null, presence: presenceItem("staff", s), staffCode: s.staffCode });
 const participantDetail = (p, admin) => ({ ...info(p), id: p.id, school: p.school, grade: p.grade, group: groupRef(p.groupId), presence: presenceItem("participant", p), ...(admin ? { camperCode: p.camperCode, lineLinkedAt: p.lineLinkedAt, linkedUserId: p.lineLinkedAt ? p.userId : null } : {}) });
 const effectiveStatus = (a) => (a.status === "open" && a.closesAt && Date.parse(a.closesAt) <= Date.now() ? "closed" : a.status);
+const retiredSpecial = new Map();
+const removeSpecial = (id) => {
+  const i = special.findIndex(a => a.id === id);
+  if (i < 0) fail(404, "NOT_FOUND");
+  retiredSpecial.set(id, special.splice(i, 1)[0]);
+  for (let j = submissions.length - 1; j >= 0; --j) {
+    if (submissions[j].activityId === id && submissions[j].status !== "approved") submissions.splice(j, 1);
+  }
+};
+const speedPreview = (s, points) => {
+  if (s.status !== "pending") return s.award ?? {};
+  const earlier = submissions.filter(x => x.activityId === s.activityId &&
+    (x.createdAt < s.createdAt || (x.createdAt === s.createdAt && x.id < s.id)));
+  const rank = 1 + earlier.filter(x => x.status === "approved").length;
+  if (rank > 3) return { bonusPoints: 0 };
+  if (earlier.some(x => x.status === "pending")) return { waitingForEarlier: true };
+  return { speedRank: rank, bonusPoints: Math.round(points * [10,5,3][rank - 1] / 100) };
+};
 const submissionView = (s) => {
-  const a = special.find((x) => x.id === s.activityId);
+  const a = special.find((x) => x.id === s.activityId) ?? retiredSpecial.get(s.activityId);
   const by = participants.find((p) => p.id === s.by);
-  return { id: s.id, specialActivity: { id: a.id, title: a.title, points: a.points }, group: groupRef(s.groupId), submittedBy: { id: by?.id, nickname: by?.nickname }, text: s.text || null, imageUrls: s.images, status: s.status, rejectReason: s.rejectReason, canResubmit: s.canResubmit, createdAt: s.createdAt, reviewedAt: null };
+  return { ...speedPreview(s, a.points), id: s.id, specialActivity: { id: a.id, title: a.title, points: a.points }, group: groupRef(s.groupId), submittedBy: { id: by?.id, nickname: by?.nickname }, text: s.text || null, imageUrls: s.images, status: s.status, rejectReason: s.rejectReason, canResubmit: s.canResubmit, createdAt: s.createdAt, reviewedAt: null };
 };
 const specialView = (a, viewerGroupId) => {
   const subs = submissions.filter((s) => s.activityId === a.id && s.status !== "rejected");
   const mine = viewerGroupId ? submissions.filter((s) => s.activityId === a.id && s.groupId === viewerGroupId).at(-1) : undefined;
-  return { ...a, status: effectiveStatus(a), createdBy: { id: a.createdBy, name: staffName(a.createdBy) }, submittedGroups: subs.length, totalGroups: groups.length, mySubmission: mine ? submissionView(mine) : null };
+  return { ...a, status: effectiveStatus(a), canManage: true, createdBy: { id: staff.find(x => x.id === a.createdBy)?.userId, name: staffName(a.createdBy) }, submittedGroups: subs.length, totalGroups: groups.length, mySubmission: mine ? submissionView(mine) : null };
 };
 const scoreView = (e) => ({ id: e.id, batchId: e.batchId ?? null, group: groupRef(e.groupId), points: e.points, reason: e.reason, source: e.source, activityName: e.activityId ? (activities.find((a) => a.id === e.activityId)?.name ?? special.find((a) => a.id === e.activityId)?.title) : null, reversalOf: e.reversalOf, reversedBy: scores.find((x) => x.reversalOf === e.id)?.id ?? null, createdByName: staffName(e.by), createdAt: e.createdAt });
 const roundView = () => {
@@ -271,6 +289,10 @@ on("GET", "/presence", ({ v, url }) => {
 const ensureActivity = (v) => { if (v.role !== "admin" && !v.s?.departments.includes("ACTIVITY")) fail(403, "FORBIDDEN"); };
 on("GET", "/staff/special-activities", ({ v, url }) => { ensureActivity(v); return special.filter((a) => !q(url, "status") || effectiveStatus(a) === q(url, "status")).map((a) => specialView(a)); });
 on("POST", "/staff/special-activities", ({ v, body }) => { ensureActivity(v); const a = { id: nextId("sa"), ...body, status: "draft", openedAt: null, closesAt: null, createdBy: v.s?.id ?? "s10" }; special.unshift(a); return specialView(a); }, 201);
+on("DELETE", "/staff/special-activities/:id", ({ v, params }) => {
+  ensureActivity(v);
+  removeSpecial(params.id);
+}, 204);
 on("PATCH", "/staff/special-activities/:id", ({ v, params, body }) => { ensureActivity(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); Object.assign(a, body); return specialView(a); });
 on("POST", "/staff/special-activities/:id/open", ({ v, params }) => { ensureActivity(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); a.status = "open"; a.openedAt = iso(Date.now()); a.closesAt = iso(Date.now() + a.durationMinutes * MIN); return specialView(a); });
 on("POST", "/staff/special-activities/:id/close", ({ v, params }) => { ensureActivity(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); a.status = "closed"; a.closesAt = iso(Date.now()); return specialView(a); });
@@ -301,8 +323,12 @@ on("POST", "/admin/submissions/:id/approve", ({ v, params }) => {
   needAdmin(v); if (settings.scoresLocked) fail(423, "SCORES_LOCKED");
   const s = submissions.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND");
   if (s.status !== "pending") fail(409, "ALREADY_REVIEWED");
+  const points = special.find(a => a.id === s.activityId).points;
+  const preview = speedPreview(s, points);
+  if (preview.waitingForEarlier) fail(409, "EARLIER_PENDING");
+  s.award = { ...preview, awardedPoints: points + preview.bonusPoints };
   s.status = "approved";
-  scores.push({ id: nextId("e"), groupId: s.groupId, points: special.find((a) => a.id === s.activityId).points, reason: "", source: "submission", activityId: s.activityId, reversalOf: null, by: "s10", createdAt: iso(Date.now()) });
+  scores.push({ id: nextId("e"), groupId: s.groupId, points: s.award.awardedPoints, reason: "", source: "submission", activityId: s.activityId, reversalOf: null, by: "s10", createdAt: iso(Date.now()) });
   return submissionView(s);
 });
 on("POST", "/admin/submissions/:id/reject", ({ v, params, body }) => { needAdmin(v); const s = submissions.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); if (!body.reason) fail(422, "VALIDATION_FAILED"); s.status = "rejected"; s.rejectReason = body.reason; return submissionView(s); });
@@ -418,7 +444,7 @@ on("PATCH", "/admin/activities/:id", ({ v, params, body }) => { needAdmin(v); co
 on("DELETE", "/admin/activities/:id", ({ v, params }) => { needAdmin(v); const i = activities.findIndex((x) => x.id === params.id); if (i >= 0) activities.splice(i, 1); });
 on("GET", "/admin/special-activities", ({ v, url }) => { needAdmin(v); return special.filter((a) => !q(url, "status") || effectiveStatus(a) === q(url, "status")).map((a) => specialView(a)); });
 on("PATCH", "/admin/special-activities/:id", ({ v, params, body }) => { needAdmin(v); Object.assign(special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"), body); });
-on("DELETE", "/admin/special-activities/:id", ({ v, params }) => { needAdmin(v); const i = special.findIndex((x) => x.id === params.id); if (i >= 0) special.splice(i, 1); });
+on("DELETE", "/admin/special-activities/:id", ({ v, params }) => { needAdmin(v); removeSpecial(params.id); });
 on("POST", "/admin/special-activities/:id/extend", ({ v, params, body }) => { needAdmin(v); const a = special.find((x) => x.id === params.id) ?? fail(404, "NOT_FOUND"); a.closesAt = iso(Date.parse(a.closesAt) + body.minutes * MIN); return specialView(a); });
 on("GET", "/admin/announcements", ({ v, url }) => { needAdmin(v); return announcements.filter((a) => (!q(url, "status") || a.status === q(url, "status")) && (!q(url, "pinned") || a.pinned)).map((a) => ({ ...a, createdByName: staffName(a.by) })); });
 on("POST", "/admin/announcements", ({ v, body }) => { needAdmin(v); const a = { id: nextId("n"), ...body, by: "s10", publishedAt: body.status === "draft" ? null : iso(Date.now()) }; announcements.unshift(a); return { ...a, createdByName: staffName(a.by) }; }, 201);
