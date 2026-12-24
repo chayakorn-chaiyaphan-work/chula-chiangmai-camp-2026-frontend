@@ -1204,6 +1204,8 @@ const base = "http://127.0.0.1:5192";
           json: {data: {id:"photo", title:"Photo", evidenceTypes:["IMAGE"], status:"open", points:1}}
         }));
         await go("/special/photo/submit");
+        await page.locator('input[type="file"]').waitFor({state:"attached"});
+        assert.equal(await page.locator("textarea").count(), 0);
         const input = page.locator('input[type="file"]');
         const tiny = { name:"tiny.heic", mimeType:"image/heic", buffer:Buffer.from("fixture") };
         await input.setInputFiles(Array(5).fill(tiny));
@@ -1235,6 +1237,31 @@ const base = "http://127.0.0.1:5192";
         await page.waitForURL(base+"/special");
         assert(payload.length < bytes && payload.includes("image/jpeg"));
         console.log("JPEG original / multipart bytes", width, bytes, payload.length);
+        assert(!payload.includes('name="text"'));
+        for (const mixed of [false, true]) {
+          const id = mixed ? "mixed" : "words";
+          const url = "**/api/special-activities/" + id;
+          const evidenceTypes = mixed ? ["IMAGE","TEXT"] : ["TEXT"];
+          await page.route(url, r => r.fulfill({json:{data:{id,title:id,evidenceTypes,status:"open"}}}));
+          await page.route(url+"/submissions", r => {
+            payload = r.request().postDataBuffer();
+            return r.fulfill({status:201,json:{data:{id:"done"}}});
+          });
+          await go("/special/"+id+"/submit");
+          const send = page.getByText("ส่งหลักฐานของกลุ่ม",{exact:true});
+          await page.locator("textarea").fill("   ");
+          assert(await send.isDisabled());
+          assert.equal(await input.count(),mixed ? 1 : 0);
+          if (mixed) {
+            await input.setInputFiles(tiny);
+            assert(await send.isEnabled());
+          }
+          await page.locator("textarea").fill("hello");
+          await send.click();
+          await page.waitForURL(base+"/special");
+          assert(payload.includes('name="text"') && payload.includes("hello"));
+          assert.equal(payload.includes('name="images"'),mixed);
+        }
       }
       assert.deepEqual(faults, []);
 

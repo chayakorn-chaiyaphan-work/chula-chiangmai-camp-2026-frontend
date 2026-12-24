@@ -32,6 +32,8 @@ export function SubmitEvidencePage() {
     queryKey: ["special", "detail", id],
     queryFn: ({ signal }) => endpoints.specialActivity(id, signal),
   });
+  const needImage = query.data?.evidenceTypes?.includes("IMAGE");
+  const needText = query.data?.evidenceTypes?.includes("TEXT");
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");
   const [fileError, setFileError] = useState("");
@@ -53,9 +55,11 @@ export function SubmitEvidencePage() {
     retry: false,
     mutationFn: async () => {
       const form = new FormData();
-      if (text.trim()) form.set("text", text.trim());
+      if (needText && text.trim()) form.set("text", text.trim());
       if (!navigator.onLine) throw new TypeError("offline");
-      for (const file of files) form.append("images", await compressEvidence(file));
+      if (needImage) {
+        for (const file of files) form.append("images", await compressEvidence(file));
+      }
       return endpoints.submitEvidence(id, form);
     },
     onSuccess: async () => {
@@ -82,11 +86,7 @@ export function SubmitEvidencePage() {
     <Page title="ส่งหลักฐาน" back="/special">
       <Async query={query}>
         {(a) => {
-          const needImage = a.evidenceTypes?.includes("IMAGE");
-          const needText = a.evidenceTypes?.includes("TEXT");
-          const ready =
-            (!needImage || files.length > 0) &&
-            (!needText || text.trim().length > 0 || needImage);
+          const ready = needImage ? files.length > 0 : Boolean(needText && text.trim());
           const onSubmit = (e: FormEvent) => {
             e.preventDefault();
             if (ready && !readOnly && !sending.current) {
@@ -120,7 +120,7 @@ export function SubmitEvidencePage() {
               </Card>
               <Note tone="pink" icon={<CircleCheck size={16} />}>
                 ส่งได้ครั้งเดียวต่อกลุ่ม ใครในกลุ่มก็ส่งแทนได้
-                ตรวจรูปให้ดีก่อนส่งนะ
+                ตรวจหลักฐานให้ดีก่อนส่งนะ
               </Note>
               {needImage && (
                 <>
@@ -166,18 +166,14 @@ export function SubmitEvidencePage() {
                   )}
                 </>
               )}
-              {(needText || needImage) && (
+              {needText && (
                 <TextArea
-                  label={
-                    needText && !needImage
-                      ? "ข้อความ"
-                      : "เล่าสั้น ๆ (ไม่บังคับ)"
-                  }
+                  label={needImage ? "เล่าสั้น ๆ (ไม่บังคับ)" : "ข้อความ"}
                   value={text}
                   maxLength={2000}
                   disabled={submit.isPending}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="เช่น ถ่ายตอนพระอาทิตย์ตก ทุกคนอยู่ครบ"
+                  placeholder={needImage ? "เช่น ถ่ายตอนพระอาทิตย์ตก ทุกคนอยู่ครบ" : "กรอกข้อความหลักฐาน"}
                 />
               )}
               {submit.isPending && needImage && <p role="status">กำลังเตรียมและส่งรูป…</p>}
