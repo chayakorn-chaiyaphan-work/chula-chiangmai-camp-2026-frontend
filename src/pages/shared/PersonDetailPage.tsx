@@ -1,3 +1,4 @@
+import { RoomCard } from "../../components/MyRoom";
 import { PhoneLink } from "../../components/PhoneLink";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
@@ -51,6 +52,7 @@ export function ParticipantDetailPage() {
                 <p className="muted" style={{ fontSize: 13 }}>{p.firstName} {p.lastName} · {p.school} {p.grade} · {p.group?.name}</p>
               </div>
             </ProfileHeader>
+            <RoomCard room={p.room} />
             {p.presence?.status && <Note>สถานะ: {PRESENCE_LABEL[p.presence.status]}{p.presence.note ? ` · ${p.presence.note}` : ""}</Note>}
             <HealthAndContact info={p} />
             <AdminEdit to={`/admin/participants/${id}/edit`} />
@@ -78,6 +80,7 @@ export function StaffDetailPage() {
                 <p className="muted" style={{ fontSize: 13 }}>{s.firstName} {s.lastName} · {(s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")}</p>
               </div>
             </ProfileHeader>
+            <RoomCard room={s.room} />
             <KeyValues items={[["ฝ่าย", (s.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(", ")], ["กลุ่มที่ดูแล", s.group?.name], ["คณะ / ชั้นปี", [s.faculty, s.academicYear && (s.academicYear === "บัณฑิต" ? "บัณฑิต" : `ปี ${s.academicYear}`)].filter(Boolean).join(" ")]]} />
             <HealthAndContact info={s} />
             <AdminEdit to={`/admin/staff/${id}/edit`} />

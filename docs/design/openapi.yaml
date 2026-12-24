@@ -679,18 +679,19 @@ components:
         displayName: { type: string }
         pictureUrl: { type: string }
         role: { type: string, enum: [participant, staff, admin] }
+    Room:
+      type: [object, "null"]
+      required: [dorm, floor, number]
+      properties:
+        dorm: { type: string }
+        floor: { type: integer }
+        number: { type: integer }
     Me:
       type: object
       properties:
         user: { $ref: "#/components/schemas/User" }
         staffRequestRef: { type: [string, "null"] }
-        room:
-          type: [object, "null"]
-          required: [dorm, floor, number]
-          properties:
-            dorm: { type: string }
-            floor: { type: integer }
-            number: { type: integer }
+        room: { $ref: "#/components/schemas/Room" }
         pendingStaffCode: { type: [string, "null"], description: Staff request awaiting verification for up to 24 hours }
         linked: { type: boolean, description: participant ผูกรหัสแล้วหรือยัง }
         impersonating: { type: [object, "null"], properties: { userId: { type: string }, displayName: { type: string }, role: { type: string } } }
@@ -930,6 +931,7 @@ components:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
           properties:
+            room: { $ref: "#/components/schemas/Room" }
             pictureUrl: { type: string }
             id: { type: string }
             school: { type: string }
@@ -944,6 +946,7 @@ components:
         - $ref: "#/components/schemas/PersonalInfo"
         - type: object
           properties:
+            room: { $ref: "#/components/schemas/Room" }
             pictureUrl: { type: string }
             id: { type: string }
             faculty: { type: string }

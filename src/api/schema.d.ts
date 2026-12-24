@@ -3648,15 +3648,16 @@ export interface components {
             /** @enum {string} */
             role?: "participant" | "staff" | "admin";
         };
+        Room: {
+            dorm: string;
+            floor: number;
+            number: number;
+        } | null;
         Me: {
             user?: components["schemas"]["User"];
             staffRequestRef?: string | null;
             /** @description Staff request awaiting verification for up to 24 hours */
-            room?: {
-                dorm: string;
-                floor: number;
-                number: number;
-            } | null;
+            room?: components["schemas"]["Room"];
             pendingStaffCode?: string | null;
             /** @description participant ผูกรหัสแล้วหรือยัง */
             linked?: boolean;
@@ -3990,6 +3991,7 @@ export interface components {
             academicYear?: number | "บัณฑิต";
         };
         ParticipantDetail: components["schemas"]["PersonalInfo"] & {
+            room?: components["schemas"]["Room"];
             pictureUrl?: string;
             id?: string;
             school?: string;
@@ -4010,6 +4012,7 @@ export interface components {
             presence?: components["schemas"]["PresenceItem"];
         };
         StaffDetail: components["schemas"]["PersonalInfo"] & {
+            room?: components["schemas"]["Room"];
             pictureUrl?: string;
             id?: string;
             faculty?: string;

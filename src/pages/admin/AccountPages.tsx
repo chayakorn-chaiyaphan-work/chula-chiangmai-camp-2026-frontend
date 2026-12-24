@@ -1,3 +1,5 @@
+import { RoomCard } from "../../components/MyRoom";
+import type { Me } from "../../api/types";
 import { useSearch } from "../../lib/useSearch";
 import { validPhone } from "../../lib/phone";
 import { PhoneInput } from "../../components/PhoneInput";
@@ -149,7 +151,7 @@ export function PersonEditPage({ kind }: { kind: Kind }) {
   );
 }
 
-function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: PersonalInfoInput & Record<string, unknown> }) {
+function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: PersonalInfoInput & Record<string, unknown> & { room?: Me["room"] } }) {
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const [form, setForm] = useState<PersonalInfoInput>({
@@ -184,6 +186,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
   return (
     <>
       <div className="card card--pad"><ProfileHeader><Avatar name={form.nickname || form.firstName} size="large" tone={kind === "participant" ? "pink" : undefined} /><div><h2>{kind === "participant" ? "น้อง" : "พี่"}{form.nickname} · {form.firstName}</h2><p className="muted" style={{ fontSize: 13 }}>{[group?.name, form.school, form.grade].filter(Boolean).join(" · ")}</p></div></ProfileHeader></div>
+      <RoomCard room={data.room} />
       {kind === "participant" && (
         <List>
           <Row lead={<KeyRound size={18} className="accent-text" />} title={`รหัสประจำตัว ${code ?? "-"}`} sub="ใช้ยืนยันตัวตนและเช็คชื่อ" trail={!readOnly ? <Pill onClick={() => setConfirm("code")}>ออกรหัสใหม่</Pill> : undefined} />
