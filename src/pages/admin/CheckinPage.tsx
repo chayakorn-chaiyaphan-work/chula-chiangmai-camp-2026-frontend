@@ -187,7 +187,7 @@ export function CheckinPage() {
       <Sheet open={showMissing} onClose={() => setShowMissing(false)} title={`ยังไม่เช็คชื่อ (${type === "staff" ? "staff" : "น้อง"})`}>
         {missing.isPending ? <p className="muted">กำลังโหลด…</p> : missing.error ? <Alert>{errorMessage(missing.error)}</Alert> : (
           <List>
-            {(missing.data ?? []).map((p) => <Row key={p.id} lead={<Avatar name={p.nickname || p.name} size="small" />} title={p.nickname || p.name} sub={p.groupName || p.department} />)}
+            {(missing.data ?? []).map((p) => <Row key={p.id} lead={<Avatar src={p.pictureUrl} name={p.nickname || p.name} size="small" />} title={p.nickname || p.name} sub={p.groupName || p.department} />)}
             {!(missing.data ?? []).length && <Row title="ทุกคนเช็คชื่อแล้ว" />}
           </List>
         )}

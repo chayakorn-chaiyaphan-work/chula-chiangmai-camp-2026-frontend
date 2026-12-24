@@ -71,7 +71,7 @@ export function FacultyPage() {
             {(data.items ?? []).map((it) => {
               const r = it.results;
               const text = r ? [r.faculty1, r.faculty2, r.faculty3].filter(Boolean).join(" · ") : "ยังไม่มีผล";
-              return <Row key={it.participant?.id} lead={<Avatar name={it.participant?.nickname || it.participant?.name} size="small" tone="pink" />} title={`น้อง${it.participant?.nickname || it.participant?.name} · ${it.participant?.groupName ?? ""}`} sub={r ? text : <span className="danger-text">{text}</span>} to={`/admin/faculty/${it.participant?.id}`} />;
+              return <Row key={it.participant?.id} lead={<Avatar src={it.participant?.pictureUrl} name={it.participant?.nickname || it.participant?.name} size="small" tone="pink" />} title={`น้อง${it.participant?.nickname || it.participant?.name} · ${it.participant?.groupName ?? ""}`} sub={r ? text : <span className="danger-text">{text}</span>} to={`/admin/faculty/${it.participant?.id}`} />;
             })}
           </List>
         ) : <EmptyState title="ไม่พบน้องตามตัวกรองนี้" />}
@@ -115,13 +115,13 @@ export function FacultyEditPage() {
   return (
     <Page title="แก้ผลคณะรายคน" back="/admin/faculty">
       <Async query={query}>
-        {() => item ? <FacultyForm key={participantId} participantId={participantId} name={`น้อง${item.participant?.nickname || item.participant?.name} · ${item.participant?.groupName ?? ""}`} initial={[item.results?.faculty1 ?? "", item.results?.faculty2 ?? "", item.results?.faculty3 ?? ""]} revealed={Boolean(query.data?.reveal?.revealed)} readOnly={readOnly} onSaved={async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "faculty"] }); navigate("/admin/faculty"); }} /> : <Alert>ไม่พบน้องคนนี้</Alert>}
+        {() => item ? <FacultyForm pictureUrl={item.participant?.pictureUrl} key={participantId} participantId={participantId} name={`น้อง${item.participant?.nickname || item.participant?.name} · ${item.participant?.groupName ?? ""}`} initial={[item.results?.faculty1 ?? "", item.results?.faculty2 ?? "", item.results?.faculty3 ?? ""]} revealed={Boolean(query.data?.reveal?.revealed)} readOnly={readOnly} onSaved={async () => { await queryClient.invalidateQueries({ queryKey: ["admin", "faculty"] }); navigate("/admin/faculty"); }} /> : <Alert>ไม่พบน้องคนนี้</Alert>}
       </Async>
     </Page>
   );
 }
 
-function FacultyForm({ participantId, name, initial, revealed, readOnly, onSaved }: { participantId: string; name: string; initial: string[]; revealed: boolean; readOnly: boolean; onSaved: () => void }) {
+function FacultyForm({ pictureUrl, participantId, name, initial, revealed, readOnly, onSaved }: { pictureUrl?: string; participantId: string; name: string; initial: string[]; revealed: boolean; readOnly: boolean; onSaved: () => void }) {
   const [values, setValues] = useState(initial);
   const save = useMutation({
     mutationFn: () => endpoints.admin.setFaculty(participantId, { faculty1: values[0].trim() || null, faculty2: values[1].trim() || null, faculty3: values[2].trim() || null }),
@@ -129,7 +129,7 @@ function FacultyForm({ participantId, name, initial, revealed, readOnly, onSaved
   });
   return (
     <>
-      <ProfileHeader><Avatar name={name} size="large" tone="pink" /><h2>{name}</h2></ProfileHeader>
+      <ProfileHeader><Avatar src={pictureUrl} name={name} size="large" tone="pink" /><h2>{name}</h2></ProfileHeader>
       {values.map((v, i) => (
         <TextInput key={i} label={`คณะที่ ${i + 1}`} value={v} onChange={(e) => setValues(values.map((x, j) => (j === i ? e.target.value : x)))} placeholder="เช่น วิศวกรรมศาสตร์" />
       ))}

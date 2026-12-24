@@ -62,7 +62,7 @@ export function PresencePage({ admin = false }: { admin?: boolean }) {
             {(data.items ?? []).map((it) => (
               <Row
                 key={it.subject?.id}
-                lead={<Avatar name={it.subject?.nickname || it.subject?.name} size="small" tone={type === "participant" ? "pink" : undefined} />}
+                lead={<Avatar src={it.subject?.pictureUrl} name={it.subject?.nickname || it.subject?.name} size="small" tone={type === "participant" ? "pink" : undefined} />}
                 title={<>{type === "participant" ? "น้อง" : "พี่"}{it.subject?.nickname || it.subject?.name} {it.status && <Badge tone={STATUS_TONE[it.status]}>{PRESENCE_LABEL[it.status]}</Badge>}</>}
                 sub={<>
                   {type === "participant" ? it.subject?.groupName : it.subject?.department}

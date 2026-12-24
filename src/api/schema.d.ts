@@ -3720,6 +3720,7 @@ export interface components {
         };
         PersonRef: {
             id?: string;
+            pictureUrl?: string;
             /** @enum {string} */
             type?: "participant" | "staff";
             name?: string;

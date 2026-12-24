@@ -732,7 +732,7 @@ components:
       properties: { id: { type: string }, code: { type: string }, name: { type: string }, color: { type: string } }
     PersonRef:
       type: object
-      properties: { id: { type: string }, type: { type: string, enum: [participant, staff] }, name: { type: string }, nickname: { type: string }, groupName: { type: string }, department: { type: string } }
+      properties: { id: { type: string }, pictureUrl: { type: string }, type: { type: string, enum: [participant, staff] }, name: { type: string }, nickname: { type: string }, groupName: { type: string }, department: { type: string } }
     FacultyTriple:
       type: object
       properties: { faculty1: { type: [string, "null"] }, faculty2: { type: [string, "null"] }, faculty3: { type: [string, "null"] } }
