@@ -4189,6 +4189,7 @@ export interface components {
             role?: "participant" | "staff" | "admin";
             departments?: components["schemas"]["Department"][];
             group?: components["schemas"]["GroupRef"] | null;
+            pictureUrl?: string;
             lineLinked?: boolean;
             lineDisplayName?: string | null;
             suspended?: boolean;

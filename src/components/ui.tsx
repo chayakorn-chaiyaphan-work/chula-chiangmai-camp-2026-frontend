@@ -1,3 +1,4 @@
+import { useState } from "react";
 import clsx from "clsx";
 import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useId } from "react";
@@ -20,7 +21,8 @@ export function BrandMark() {
 
 export function Avatar({ src, name, size = "medium", tone }: { src?: string | null; name?: string; size?: "small" | "medium" | "large"; tone?: "pink" }) {
   const cls = clsx("avatar", size !== "medium" && `avatar--${size}`, tone && `avatar--${tone}`);
-  if (src) return <img className={cls} src={src} alt="" referrerPolicy="no-referrer" />;
+  const [failed, setFailed] = useState<string>();
+  if (src && src !== failed) return <img key={src} onError={() => setFailed(src)} className={cls} src={src} alt="" referrerPolicy="no-referrer" />;
   return <span className={cls} aria-hidden="true">{initials(name || "")}</span>;
 }
 

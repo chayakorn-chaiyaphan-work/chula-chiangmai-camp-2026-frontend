@@ -45,7 +45,7 @@ export function AccountsPage() {
             {list.map((u) => (
               <Row
                 key={u.id}
-                lead={<Avatar name={u.name} size="small" tone={type === "participant" ? "pink" : undefined} />}
+                lead={<Avatar src={u.pictureUrl} name={u.name} size="small" tone={type === "participant" ? "pink" : undefined} />}
                 title={u.name}
                 sub={<>{[(u.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(" + "), u.group?.name].filter(Boolean).join(" · ")} · <span className={u.lineLinked ? undefined : "danger-text"}>{u.lineLinked ? "LINE ผูกแล้ว" : "ยังไม่ผูก LINE"}</span></>}
                 trail={roleBadge(u)}
@@ -110,7 +110,7 @@ function AccountForm({ user }: { user: AdminUser }) {
   const unlink = useMutation({ mutationFn: () => endpoints.admin.unlinkLine(user.id!), onSuccess: async () => { setUnlinkOpen(false); await queryClient.invalidateQueries({ queryKey: ["admin", "users"] }); } });
   return (
     <Page title="แก้ไขบัญชี" back="/admin/accounts">
-      <div className="card card--pad"><ProfileHeader><Avatar name={user.name} size="large" /><div><h2>{user.name}</h2><p className="muted" style={{ fontSize: 13 }}>{(user.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(" + ")}</p></div></ProfileHeader></div>
+      <div className="card card--pad"><ProfileHeader><Avatar src={user.pictureUrl} name={user.name} size="large" /><div><h2>{user.name}</h2><p className="muted" style={{ fontSize: 13 }}>{(user.departments ?? []).map((d) => DEPARTMENT_LABEL[d]).join(" + ")}</p></div></ProfileHeader></div>
       <Field label="บทบาท"><Segmented label="บทบาท" value={role} onChange={setRole} options={[{ value: "staff", label: "Staff" }, { value: "admin", label: "Admin" }]} /></Field>
       <Field label="ฝ่าย (เลือกได้หลายฝ่าย)"><Chips wrap>{DEPTS.map((d) => <Chip key={d} on={depts.includes(d)} onClick={() => setDepts(depts.includes(d) ? depts.filter((x) => x !== d) : [...depts, d])}>{DEPARTMENT_LABEL[d]}</Chip>)}</Chips></Field>
       {depts.includes("GROUP") && <SelectInput label="กลุ่มที่ดูแล (ฝ่ายกลุ่ม)" value={groupId} onChange={(e) => setGroupId(e.target.value)} options={[{ value: "", label: "ยังไม่กำหนด" }, ...(groups.data ?? []).map((g) => ({ value: g.group?.id ?? "", label: `${g.group?.name} (${mentorNames(g)})` }))]} />}
@@ -151,7 +151,7 @@ export function PersonEditPage({ kind }: { kind: Kind }) {
   );
 }
 
-function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: PersonalInfoInput & Record<string, unknown> & { room?: Me["room"] } }) {
+function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: PersonalInfoInput & Record<string, unknown> & { room?: Me["room"]; pictureUrl?: string } }) {
   const queryClient = useQueryClient();
   const readOnly = useReadOnly();
   const [form, setForm] = useState<PersonalInfoInput>({
@@ -185,7 +185,7 @@ function PersonForm({ kind, id, data }: { kind: Kind; id: string; data: Personal
 
   return (
     <>
-      <div className="card card--pad"><ProfileHeader><Avatar name={form.nickname || form.firstName} size="large" tone={kind === "participant" ? "pink" : undefined} /><div><h2>{kind === "participant" ? "น้อง" : "พี่"}{form.nickname} · {form.firstName}</h2><p className="muted" style={{ fontSize: 13 }}>{[group?.name, form.school, form.grade].filter(Boolean).join(" · ")}</p></div></ProfileHeader></div>
+      <div className="card card--pad"><ProfileHeader><Avatar src={data.pictureUrl} name={form.nickname || form.firstName} size="large" tone={kind === "participant" ? "pink" : undefined} /><div><h2>{kind === "participant" ? "น้อง" : "พี่"}{form.nickname} · {form.firstName}</h2><p className="muted" style={{ fontSize: 13 }}>{[group?.name, form.school, form.grade].filter(Boolean).join(" · ")}</p></div></ProfileHeader></div>
       <RoomCard room={data.room} />
       {kind === "participant" && (
         <List>
