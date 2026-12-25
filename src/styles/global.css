@@ -121,6 +121,27 @@ button.stat.is-active { outline: 2px solid var(--action-primary); }
 
 .note { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); color: var(--text-muted); font-size: 12px; font-weight: 500; }
 .note > svg { flex: none; }
+.schedule-reminder { padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 0; }
+.desk__content > .schedule-reminder { max-width: 1180px; padding: 16px 36px 0; }
+.schedule-reminder__banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+  background: var(--bg-subtle);
+  color: var(--action-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.schedule-reminder__banner > svg, .schedule-reminder__banner > .pill { flex: none; }
+.schedule-reminder__banner > .pill { margin-left: auto; min-height: 44px; }
+.schedule-reminder__banner > [role="status"] { min-width: 0; overflow-wrap: anywhere; }
+.schedule-reminder__banner span { display: inline-block; font-size: 13px; }
+@media (max-width: 520px) {
+  .schedule-reminder__banner { gap: 8px; padding-inline: 10px 8px; }
+  .schedule-reminder__banner strong { display: block; }
+}
 .note--pink { background: var(--bg-accent-soft); color: var(--accent-text); }
 .note--danger { background: var(--bg-accent-soft); color: var(--status-danger); }
 

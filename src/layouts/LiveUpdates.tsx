@@ -6,7 +6,8 @@ import { apiBaseUrl } from "../api/client";
 import { scheduleQuery, setConnected } from "../api/queries";
 import { serverNow } from "../lib/time";
 import { inPreview } from "../api/preview";
-import { Note } from "../components/ui";
+import { BellRing, X } from "lucide-react";
+import { Pill } from "../components/ui";
 
 const scores = ["scoreboard", "group", "groups", "scores", "score-history", "dashboard", "home"];
 const topics: Record<string, string[]> = {
@@ -71,20 +72,20 @@ function Reminder({ admin }: { admin: boolean }) {
     })
     .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))[0];
   if (!next) return null;
+  const minutes = Math.ceil((Date.parse(next.startsAt!) - now) / 60000);
   return (
-    <div role="status">
-      <Note>
-        {next.name} เริ่มในอีก{" "}
-        {Math.ceil((Date.parse(next.startsAt!) - now) / 60000)} นาที
-        <button
-          className="ml-3 underline"
-          onClick={() =>
-            setDismissed([...dismissed, next.id + ":" + next.startsAt])
-          }
-        >
+    <div className="schedule-reminder">
+      <div className="schedule-reminder__banner">
+        <BellRing size={20} aria-hidden="true" />
+        <div role="status" aria-atomic="true">
+          <strong>{next.name}</strong>{" "}
+          <span>เริ่มในอีก {minutes} นาที</span>
+        </div>
+        <Pill onClick={() => setDismissed(ids => [...ids, next.id + ":" + next.startsAt])}>
+          <X size={16} aria-hidden="true" />
           ปิดเตือน
-        </button>
-      </Note>
+        </Pill>
+      </div>
     </div>
   );
 }
