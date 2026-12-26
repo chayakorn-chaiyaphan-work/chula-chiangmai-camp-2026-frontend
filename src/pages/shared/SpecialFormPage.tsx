@@ -1,3 +1,4 @@
+import { SpeedBonusNote } from "../../components/SpeedBonusNote";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -82,7 +83,7 @@ function SpecialForm({ admin, current, canOpen }: { admin: boolean; current?: Sp
         <TextInput label="ชื่อกิจกรรม" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} error={show("title")} placeholder="เช่น สัมภาษณ์คนท้องถิ่นเรื่องล้านนา" />
         <TextArea label="รายละเอียด / เงื่อนไข" value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} placeholder="น้องต้องทำอะไร ส่งหลักฐานแบบไหน" />
         <TextInput disabled={pointsLocked} label="คะแนนตั้งต้นของมิชชั่น" type="number" inputMode="numeric" min={1} step={1} value={points} onChange={(e) => setPoints(e.target.value)} suffix="คะแนน" error={show("points")} />
-        <p className="muted">โบนัสส่งไวสำหรับหลักฐานที่ผ่าน 3 กลุ่มแรก +10% · +5% · +3% ตามลำดับ ปัดเป็นคะแนนเต็ม</p>
+        <SpeedBonusNote />
         {!admin && <p className="muted">กำหนดคะแนนได้ก่อนเปิดกิจกรรม กลุ่มจะได้รับคะแนนเมื่อ Admin อนุมัติหลักฐาน</p>}
         {pointsLocked && <Note>เปิดกิจกรรมแล้ว แก้ได้เฉพาะชื่อและรายละเอียด</Note>}
         <fieldset disabled={pointsLocked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "grid", gap: 12 }}>

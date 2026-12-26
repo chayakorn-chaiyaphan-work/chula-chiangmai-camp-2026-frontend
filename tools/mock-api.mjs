@@ -144,9 +144,10 @@ const speedPreview = (s, points) => {
   const earlier = submissions.filter(x => x.activityId === s.activityId &&
     (x.createdAt < s.createdAt || (x.createdAt === s.createdAt && x.id < s.id)));
   const rank = 1 + earlier.filter(x => x.status === "approved").length;
-  if (rank > 3) return { bonusPoints: 0 };
+  if (rank > 10) return { bonusPoints: 0 };
   if (earlier.some(x => x.status === "pending")) return { waitingForEarlier: true };
-  return { speedRank: rank, bonusPoints: Math.round(points * [10,5,3][rank - 1] / 100) };
+  const percent = rank <= 3 ? 10 : rank <= 6 ? 8 : 5;
+  return { speedRank: rank, bonusPoints: Math.round(points * percent / 100) };
 };
 const submissionView = (s) => {
   const a = special.find((x) => x.id === s.activityId) ?? retiredSpecial.get(s.activityId);

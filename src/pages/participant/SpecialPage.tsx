@@ -1,3 +1,4 @@
+import { SpeedBonusNote } from "../../components/SpeedBonusNote";
 import { participantSpecialQuery } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
@@ -42,7 +43,7 @@ export function SpecialPage() {
   const query = useQuery(participantSpecialQuery);
   return (
     <Page title="กิจกรรมพิเศษ">
-      <p className="muted">ส่งหลักฐานให้ผ่าน 3 กลุ่มแรก รับโบนัส 10% · 5% · 3% ตามเวลาส่ง หากส่งใหม่จะใช้เวลาใหม่</p>
+      <SpeedBonusNote />
       <Async query={query}>
         {(list) => {
           const open = list.filter((a) => a.status === "open");
