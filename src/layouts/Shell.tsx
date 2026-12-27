@@ -240,6 +240,9 @@ function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void 
       {inPreview() && <Note>โหมดจำลองปิดการโทรออกทุกเบอร์</Note>}
       <PhoneLink phone="1669" variant="emergency" label="โทร 1669 · เจ็บป่วยฉุกเฉิน" />
       <PhoneLink phone="191" variant="emergency" label="โทร 191 · เหตุด่วนเหตุร้าย" />
+      {group.data?.emergencyNurses?.map(({ name, label, phone }) => (
+        <PhoneLink key={label} phone={phone} variant="emergency" label={`โทรพยาบาล ${name} (${label}) · ${phone}`} />
+      ))}
       {group.data?.emergencyPhones?.map((phone, i) => (
         <PhoneLink key={i} phone={phone} variant="emergency" label={`โทรประธานค่าย ${i + 1} · ${phone}`} />
       ))}

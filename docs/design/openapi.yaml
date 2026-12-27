@@ -748,6 +748,12 @@ components:
     MyGroup:
       type: object
       properties:
+        emergencyNurses:
+          type: [array, "null"]
+          items:
+            type: object
+            required: [name, label, phone]
+            properties: { name: { type: string }, label: { type: string }, phone: { type: string } }
         emergencyPhones: { type: [array, "null"], items: { type: string } }
         participantCount: { type: integer }
         group: { $ref: "#/components/schemas/GroupRef" }

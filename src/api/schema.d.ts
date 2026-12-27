@@ -3756,6 +3756,7 @@ export interface components {
             pictureUrl?: string;
         };
         MyGroup: {
+            emergencyNurses?: { name: string; label: string; phone: string }[] | null;
             emergencyPhones?: string[] | null;
             participantCount?: number;
             group?: components["schemas"]["GroupRef"];
