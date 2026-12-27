@@ -242,6 +242,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** เบอร์ฉุกเฉินสำหรับสตาฟ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: {
+                                emergencyNurses?: {
+                                    name: string;
+                                    label: string;
+                                    phone: string;
+                                }[] | null;
+                                emergencyPhones?: string[] | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups/me": {
         parameters: {
             query?: never;
@@ -3656,8 +3701,8 @@ export interface components {
         Me: {
             user?: components["schemas"]["User"];
             staffRequestRef?: string | null;
-            /** @description Staff request awaiting verification for up to 24 hours */
             room?: components["schemas"]["Room"];
+            /** @description Staff request awaiting verification for up to 24 hours */
             pendingStaffCode?: string | null;
             /** @description participant ผูกรหัสแล้วหรือยัง */
             linked?: boolean;
@@ -3756,7 +3801,11 @@ export interface components {
             pictureUrl?: string;
         };
         MyGroup: {
-            emergencyNurses?: { name: string; label: string; phone: string }[] | null;
+            emergencyNurses?: {
+                name: string;
+                label: string;
+                phone: string;
+            }[] | null;
             emergencyPhones?: string[] | null;
             participantCount?: number;
             group?: components["schemas"]["GroupRef"];

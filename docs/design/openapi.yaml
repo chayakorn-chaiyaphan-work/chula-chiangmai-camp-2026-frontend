@@ -69,6 +69,29 @@ paths:
       summary: ผลคณะ 3 คณะของตัวเอง (การ์ดหน้าหลัก 1.1 / 1.1b)
       description: ก่อนถึง faculty_reveal_at ต้องไม่มี results ใน response
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/MyFacultyResults" }, meta: { $ref: "#/components/schemas/Meta" } } } } } } }
+  /staff/emergency:
+    get:
+      tags: [staff]
+      x-roles: [staff, admin]
+      summary: เบอร์ฉุกเฉินสำหรับสตาฟ
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      emergencyNurses:
+                        type: [array, "null"]
+                        items:
+                          type: object
+                          required: [name, label, phone]
+                          properties: { name: { type: string }, label: { type: string }, phone: { type: string } }
+                      emergencyPhones: { type: [array, "null"], items: { type: string } }
   /groups/me:
     get:
       tags: [participant]

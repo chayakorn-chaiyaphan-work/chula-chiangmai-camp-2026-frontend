@@ -43,6 +43,7 @@ export const endpoints = {
 
   // participant
   myFaculty: read<MyFacultyResults>("/me/faculty-results"),
+  staffEmergency: read<Pick<MyGroup, "emergencyPhones" | "emergencyNurses">>("/staff/emergency"),
   myGroup: read<MyGroup>("/groups/me"),
   friend: detail<FriendProfile>("/groups/me/members/"),
   specialActivities: read<SpecialActivity[]>("/special-activities"),

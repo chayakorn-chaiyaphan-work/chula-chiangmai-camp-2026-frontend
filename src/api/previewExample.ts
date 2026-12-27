@@ -157,6 +157,7 @@ export function previewData(path: string, method = "GET", body?: BodyInit | null
   if (term) params.set("q", decodeURIComponent(term));
   switch (route) {
     case "/me": return preview;
+    case "/staff/emergency": return { emergencyPhones: myGroup.emergencyPhones, emergencyNurses: myGroup.emergencyNurses };
     case "/groups/me": return myGroup;
     case "/scoreboard": {
       const board = source.board ?? { visible: !!preview.staff, entries: [] };

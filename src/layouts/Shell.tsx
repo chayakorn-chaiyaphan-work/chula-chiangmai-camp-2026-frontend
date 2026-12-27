@@ -6,6 +6,7 @@ import { Bell, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, HeartHand
 import { createContext, Suspense, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { endpoints } from "../api/endpoints";
 import { myGroupQuery } from "../api/queries";
 import { MentorList } from "../components/MentorList";
 import { errorMessage } from "../api/errors";
@@ -96,29 +97,25 @@ export function Shell() {
   const role = resolveRole(me);
   const isDesktop = useIsDesktop();
   const [emergency, setEmergency] = useState(false);
-  if (role === "admin" && isDesktop) {
-    return (
-      <ShellContext.Provider value={{ role, openEmergency: () => undefined, desk: true }}>
-        <DeskShell />
-      </ShellContext.Provider>
-    );
-  }
+  const desk = role === "admin" && isDesktop;
   return (
-    <ShellContext.Provider value={{ role, openEmergency: () => setEmergency(true), desk: false }}>
-      <div className="app">
-        <ViewAsBar />
-        <LiveUpdates />
-        <Outlet />
-        <nav className="tabbar" aria-label="เมนูหลัก">
-          {TABS[role].filter(tab => tab.to !== "/special" || me.features?.specialActivities !== false).map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx("tab", isActive && "is-active")}>
-              <span className="tab__icon"><Icon size={21} aria-hidden="true" /></span>
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        {role === "participant" && me.features?.emergencyButton !== false && <EmergencySheet open={emergency} onClose={() => setEmergency(false)} />}
-      </div>
+    <ShellContext.Provider value={{ role, openEmergency: () => setEmergency(true), desk }}>
+      {desk ? <DeskShell /> : (
+        <div className="app">
+          <ViewAsBar />
+          <LiveUpdates />
+          <Outlet />
+          <nav className="tabbar" aria-label="เมนูหลัก">
+            {TABS[role].filter(tab => tab.to !== "/special" || me.features?.specialActivities !== false).map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx("tab", isActive && "is-active")}>
+                <span className="tab__icon"><Icon size={21} aria-hidden="true" /></span>
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      )}
+      {me.features?.emergencyButton !== false && <EmergencySheet open={emergency} onClose={() => setEmergency(false)} />}
     </ShellContext.Provider>
   );
 }
@@ -185,7 +182,7 @@ function DeskBack({ back }: { back: boolean | string }) {
 
 /** Page frame: top bar + main content (mobile), header + wide main (admin desktop), or a side pane inside <Split>. */
 export function Page({ title, subtitle, back, action, children }: { title: string; subtitle?: ReactNode; back?: boolean | string; action?: ReactNode; children: ReactNode }) {
-  const { role, openEmergency, desk } = useShell();
+  const { openEmergency, desk } = useShell();
   const pane = useContext(PaneContext);
   const me = useMe();
   const { pathname } = useLocation();
@@ -203,6 +200,12 @@ export function Page({ title, subtitle, back, action, children }: { title: strin
       </section>
     );
   }
+  const sos = me.features?.emergencyButton !== false && (
+    <button type="button" className="sos-button" aria-label="ฉุกเฉิน" onClick={openEmergency}>
+      <Phone size={16} aria-hidden="true" />
+      {(desk || !action) && "ฉุกเฉิน"}
+    </button>
+  );
   if (desk) {
     return (
       <>
@@ -210,21 +213,15 @@ export function Page({ title, subtitle, back, action, children }: { title: strin
           {deskBack && <DeskBack back={back} />}
           <div className="desk-head__title"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
           {action}
+          {sos}
         </header>
         <main className="desk-main">{children}</main>
       </>
     );
   }
-  const sos = role === "participant" && me.features?.emergencyButton !== false;
   return (
     <>
-      <TopBar
-        title={title}
-        back={back}
-        action={action ?? (sos ? (
-          <button type="button" className="sos-button" onClick={openEmergency}><Phone size={16} aria-hidden="true" /> ฉุกเฉิน</button>
-        ) : undefined)}
-      />
+      <TopBar title={title} back={back} action={<>{action}{sos}</>} />
       <main className="app__main">
         {subtitle && <p className="muted" style={{ fontSize: 13 }}>{subtitle}</p>}
         {children}
@@ -234,21 +231,30 @@ export function Page({ title, subtitle, back, action, children }: { title: strin
 }
 
 function EmergencySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const group = useQuery({ ...myGroupQuery, enabled: open });
+  const participant = useShell().role === "participant";
+  const group = useQuery({ ...myGroupQuery, enabled: open && participant });
+  const staff = useQuery({
+    queryKey: ["staff", "emergency"],
+    queryFn: ({ signal }) => endpoints.staffEmergency(signal),
+    enabled: open && !participant,
+    refetchOnMount: "always",
+    staleTime: 0,
+  });
+  const contacts = participant ? group : staff;
   return (
     <Sheet open={open} onClose={onClose} title="ฉุกเฉิน">
       {inPreview() && <Note>โหมดจำลองปิดการโทรออกทุกเบอร์</Note>}
       <PhoneLink phone="1669" variant="emergency" label="โทร 1669 · เจ็บป่วยฉุกเฉิน" />
       <PhoneLink phone="191" variant="emergency" label="โทร 191 · เหตุด่วนเหตุร้าย" />
-      {group.data?.emergencyNurses?.map(({ name, label, phone }) => (
+      {contacts.data?.emergencyNurses?.map(({ name, label, phone }) => (
         <PhoneLink key={label} phone={phone} variant="emergency" label={`โทรพยาบาล ${name} (${label}) · ${phone}`} />
       ))}
-      {group.data?.emergencyPhones?.map((phone, i) => (
+      {contacts.data?.emergencyPhones?.map((phone, i) => (
         <PhoneLink key={i} phone={phone} variant="emergency" label={`โทรประธานค่าย ${i + 1} · ${phone}`} />
       ))}
-      {group.isPending && <p className="muted">กำลังโหลดเบอร์พี่กลุ่ม…</p>}
-      {group.error && <Note tone="danger">{errorMessage(group.error)}</Note>}
-      {group.data && <MentorList group={group.data} />}
+      {contacts.isPending && <p className="muted">กำลังโหลดเบอร์ฉุกเฉิน…</p>}
+      {contacts.error && <Note tone="danger">{errorMessage(contacts.error)}</Note>}
+      {participant && group.data && <MentorList group={group.data} />}
       <Button variant="secondary" onClick={onClose}>ปิด</Button>
     </Sheet>
   );
